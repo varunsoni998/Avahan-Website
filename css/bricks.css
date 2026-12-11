@@ -123,25 +123,13 @@
 /* ---------- Brick-row dividers between sections ---------- */
 .hero, .section { position: relative; }
 .brick-row {
-    position: absolute; left: -10px; right: 0; bottom: 0; height: 34px; z-index: 6;
-    display: flex; align-items: flex-end; overflow: hidden; pointer-events: none;
+    position: absolute; left: -10px; bottom: 0; height: 36px; z-index: 6; display: block; pointer-events: none;
+    opacity: 0; transform: translateY(-24px);
+    transition: opacity 400ms ease, transform 600ms cubic-bezier(.3,1.4,.5,1);
 }
-.brick-row .bk {
-    position: relative; flex: none; width: calc(var(--n) * 28px); height: 22px;
-    background: var(--c); border: 2px solid var(--ink); border-radius: 3px; margin-right: -2px;
-    box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.14);
-    transform: translateY(-140px); opacity: 0;
-}
-.brick-row .bk::before { content: ''; position: absolute; left: -2px; right: -2px; top: -14px; height: 12px; background: var(--studs) repeat-x 0 0 / 28px 12px; }
-.brick-row.built .bk { animation: bkDrop 520ms cubic-bezier(.3,.9,.4,1) both; animation-delay: calc(var(--i) * 28ms); }
-@keyframes bkDrop {
-    0% { transform: translateY(-140px); opacity: 0; }
-    60% { transform: translateY(3px) scaleY(.94); opacity: 1; }
-    80% { transform: translateY(-2px); }
-    100% { transform: none; opacity: 1; }
-}
+.brick-row.built { opacity: 1; transform: none; }
 .section { border-bottom: 0; }
-@media (prefers-reduced-motion: reduce) { .brick-row .bk { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .brick-row { transform: none; opacity: 1; transition: none; } }
 
 /* ---------- Standings bars as stacked bricks ---------- */
 .pts .bar { height: 14px; border-radius: 3px; }
@@ -149,8 +137,15 @@
 
 /* ---------- Floating bricks behind the whole page ---------- */
 .has-floaters { overflow-x: clip; }
-.float-brick { position: absolute; z-index: 1; pointer-events: none; }
-.floaters-live > .float-brick { will-change: transform; }
+.float-brick { position: absolute; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 600ms ease; }
+.float-brick.on { opacity: var(--o, 1); }
+.float-brick canvas { display: block; width: 100%; height: 100%; animation: fbFloat 7s ease-in-out infinite alternate; animation-play-state: paused; }
+.floaters-live > .float-brick canvas { animation-play-state: running; }
+@keyframes fbFloat {
+    from { transform: translate(0, 0) rotate(var(--r0)); }
+    to   { transform: translate(var(--ax), var(--ay)) rotate(var(--r1)); }
+}
+@media (prefers-reduced-motion: reduce) { .float-brick canvas { animation: none; transform: rotate(var(--r0)); } }
 .hero > .wrap, .section > .wrap, .footer > .wrap, .scoreboard > .wrap { position: relative; z-index: 2; }
 .scoreboard, .tape, .nav, .notice { position: relative; z-index: 3; }
 .nav { z-index: 30; }
@@ -194,3 +189,10 @@
     .tc-arrow { width: 44px; height: 44px; font-size: 20px; }
 }
 @media (max-width: 700px) { .b-lane { display: none; } }
+
+/* stud headings and buttons fade in once, drawn a single time (light on slow devices) */
+.mosaic-text canvas.mosaic, .mosaic-box canvas.mosaic { opacity: 0; transform: translateY(10px); transition: opacity 450ms ease, transform 550ms cubic-bezier(.2,.8,.3,1); }
+.m-shown > canvas.mosaic { opacity: 1; transform: none; }
+.mosaic-box.m-shown:hover canvas.mosaic { transform: translateY(-2px); }
+.mosaic-box.m-shown:active canvas.mosaic { transform: translateY(4px); }
+@media (prefers-reduced-motion: reduce) { .mosaic-text canvas.mosaic, .mosaic-box canvas.mosaic { opacity: 1; transform: none; transition: none; } }

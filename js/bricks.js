@@ -191,7 +191,7 @@
         }
         lineRows = lineRows || rows;
         // draw the words big (4x the grid) in two marker colours, then read back each cell
-        const SS = 4, off = document.createElement('canvas');
+        const SS = 2, off = document.createElement('canvas');
         off.width = cols * SS; off.height = gridH * SS;
         const g = off.getContext('2d');
         g.font = `${wt} ${F / s * SS}px ${fam}`; g.letterSpacing = (SS * 1.4) + 'px';
@@ -268,38 +268,38 @@
         cv.width = Math.ceil(cw * s * dp); cv.height = Math.ceil(ch * s * dp);
         cv.style.width = cw * s + 'px'; cv.style.height = ch * s + 'px';
         if (box) { cv.style.left = Math.floor((el.clientWidth - cw * s) / 2) + 'px'; cv.style.top = Math.floor((el.clientHeight - ch * s) / 2) + 'px'; }
-        const job = { cv, s, dp, cells, end: cw * (box ? 3 : 6) + 450 };
-        el._job = job;                                  // only the newest drawing may play
-        if (el._io) { el._io.disconnect(); el._io = null; }
-        const shown = el.dataset.mShown === '1' || reduce;
-        drawMosaic(job, shown ? 1e9 : 0);
-        if (!shown) {
-            const io = el._io = new IntersectionObserver(es => es.forEach(e => {
-                if (!e.isIntersecting) return; io.disconnect(); el._io = null;
-                el.dataset.mShown = '1';
-                const t0 = performance.now();
-                const step = now => { const j = el._job, t = now - t0; drawMosaic(j, t); if (t < j.end) requestAnimationFrame(step); };
-                requestAnimationFrame(step);
-            }), { rootMargin: '0px 0px -8% 0px' });
-            io.observe(el);
-        }
+        drawMosaic({ cv, s, dp, cells });
+        if (el.dataset.mShown === '1' || reduce) el.classList.add('m-shown');
+        else revealIO.observe(el);
     }
-    function drawMosaic(job, t) {
+    function drawMosaic(job) {
         const { cv, s, dp, cells } = job;
         const c = cv.getContext('2d');
         c.setTransform(dp, 0, 0, dp, 0, 0);
         c.clearRect(0, 0, cv.width, cv.height);
-        for (const st of cells) {
-            const k = clamp((t - st.d) / 170, 0, 1);
-            if (k <= 0) continue;
-            const sp = studSprite(st.c, s);
-            if (k >= 1) { c.drawImage(sp, st.x * s, st.y * s, s, s); continue; }
-            const z = k * (1 + Math.sin(k * Math.PI) * 0.4);
-            c.globalAlpha = k;
-            c.drawImage(sp, st.x * s + s / 2 - s * z / 2, st.y * s + s / 2 - s * z / 2 - (1 - k) * s * 2, s * z, s * z);
-            c.globalAlpha = 1;
+        const pats = new Map();
+        const pat = col => {
+            if (pats.has(col)) return pats.get(col);
+            const sp = studSprite(col, s), pt = c.createPattern(sp, 'repeat');
+            if (pt.setTransform) pt.setTransform(new DOMMatrix([s / sp.width, 0, 0, s / sp.height, 0, 0]));
+            pats.set(col, pt); return pt;
+        };
+        // cells come row by row, left to right: join neighbours of the same colour
+        for (let i = 0; i < cells.length;) {
+            const a = cells[i]; let j = i + 1;
+            while (j < cells.length && cells[j].y === a.y && cells[j].c === a.c && cells[j].x === cells[j - 1].x + 1) j++;
+            c.fillStyle = pat(a.c);
+            c.fillRect(a.x * s, a.y * s, (j - i) * s, s);
+            i = j;
         }
     }
+    // fade a finished mosaic in the first time it scrolls into view
+    const revealIO = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return;
+        revealIO.unobserve(e.target);
+        e.target.dataset.mShown = '1';
+        e.target.classList.add('m-shown');
+    }), { rootMargin: '0px 0px -6% 0px' });
     // colour sets for each place (AVAHAN's own colours)
     const INK = '#16130e', WHITE = '#ffffff', RED = '#d7263d', BLUE = '#2346c8', YEL = '#ffc82c';
     function headingColors(el) {
@@ -317,16 +317,42 @@
     ];
     const watched = new WeakSet();
     const ro = 'ResizeObserver' in window ? new ResizeObserver(() => queueStuds()) : null;
+    const keyOf = el => { const pw = el.parentElement ? el.parentElement.clientWidth : 0; return (el.classList.contains('mosaic-box') ? pw : el.clientWidth + 'x' + el.clientHeight) + '|' + pw; };
+    function build(el) {
+        if (!el._mfn || (!el.offsetParent && !el.closest('.intro'))) return;
+        mosaic(el, el._mfn(el));
+        el.dataset.mKey = keyOf(el);
+        if (ro && !watched.has(el)) { watched.add(el); ro.observe(el.classList.contains('mosaic-box') ? el.parentElement : el); }
+    }
+    const nearIO = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return;
+        nearIO.unobserve(e.target); e.target._near = true;
+        build(e.target);
+    }), { rootMargin: '700px 0px' });
+    const idle = window.requestIdleCallback || (fn => setTimeout(() => fn({ timeRemaining: () => 8 }), 60));
+    let pending = [], idling = false;
+    function drainIdle(dl) {
+        while (pending.length && dl.timeRemaining() > 6) {
+            const el = pending.shift();
+            if (!el._near) { el._near = true; nearIO.unobserve(el); build(el); }
+        }
+        if (pending.length) idle(drainIdle); else idling = false;
+    }
     function applyStuds() {
         MOSAIC_TARGETS.forEach(([sel, fn]) => document.querySelectorAll(sel).forEach(el => {
-            if (!el.offsetParent && !el.closest('.intro')) return;
-            const pw = el.parentElement ? el.parentElement.clientWidth : 0;
-            const key = (el.classList.contains('mosaic-box') ? pw : el.clientWidth + 'x' + el.clientHeight) + '|' + pw;
-            if (el.dataset.mKey === key && el.querySelector(':scope > canvas.mosaic')) return;
-            mosaic(el, fn(el));
-            if (ro && !watched.has(el)) { watched.add(el); ro.observe(el.classList.contains('mosaic-box') ? el.parentElement : el); }
-            el.dataset.mKey = (el.classList.contains('mosaic-box') ? pw : el.clientWidth + 'x' + el.clientHeight) + '|' + pw;
+            el._mfn = fn;
+            if (!el._near) {
+                if (!el._queued) { el._queued = true; nearIO.observe(el); pending.push(el); }
+                return;
+            }
+            if (el.dataset.mKey === keyOf(el) && el.querySelector(':scope > canvas.mosaic')) return;
+            build(el);
         }));
+        if (pending.length && !idling) {
+            idling = true;
+            pending.sort((a, b2) => a.getBoundingClientRect().top - b2.getBoundingClientRect().top);
+            idle(drainIdle);
+        }
     }
     let studTimer;
     const queueStuds = () => { clearTimeout(studTimer); studTimer = setTimeout(applyStuds, 120); };
@@ -409,26 +435,45 @@
     function applyBrickCards() { document.querySelectorAll(CARD_SEL).forEach(brickCard); }
 
     const ROW_COLORS = ['#d7263d', '#2346c8', '#ffc82c', '#1f9e5a', '#fffbf2', '#f26a1b', '#d7263d', '#2346c8', '#ffc82c'];
+    function drawRow(cv, si) {
+        const dp = Math.min(2, window.devicePixelRatio || 1), W = cv.parentElement.clientWidth + 20, H = 36;
+        if (cv._w === W) return;
+        cv._w = W;
+        cv.width = Math.ceil(W * dp); cv.height = H * dp; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+        const g = cv.getContext('2d'); g.setTransform(dp, 0, 0, dp, 0, 0);
+        const top = 13, bh = 22, U = 28;
+        for (let x = 0, i = 0; x < W; i++) {
+            const n = [2, 4, 4, 6, 3][(si * 7 + i * 3) % 5], c = ROW_COLORS[(i * 5 + si * 3 + ((i * i) % 4)) % ROW_COLORS.length];
+            const w = n * U;
+            // studs on top
+            for (let k = 0; k < n; k++) {
+                const sx = x + k * U + 6;
+                g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 2;
+                g.beginPath(); g.moveTo(sx, top + 1); g.lineTo(sx, top - 8); g.quadraticCurveTo(sx, top - 11, sx + 3, top - 11); g.lineTo(sx + 13, top - 11); g.quadraticCurveTo(sx + 16, top - 11, sx + 16, top - 8); g.lineTo(sx + 16, top + 1); g.fill(); g.stroke();
+                g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(sx + 3, top - 8, 3, 8);
+            }
+            // the brick
+            g.fillStyle = c; g.fillRect(x + 1, top, w - 2, bh);
+            g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 2, top + 1, w - 4, 3);
+            g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(x + 2, top + bh - 5, w - 4, 4);
+            g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x + 1, top, w - 2, bh);
+            x += w - 2;
+        }
+    }
     function setupDividers() {
         const blocks = [document.querySelector('.hero'), ...document.querySelectorAll('.section')].filter(Boolean);
+        const rows = [];
         blocks.forEach((sec, si) => {
-            const row = document.createElement('div');
+            const row = document.createElement('canvas');
             row.className = 'brick-row'; row.setAttribute('aria-hidden', 'true');
-            let html = '', w = 0, i = 0;
-            while (w < 2600) {
-                const n = [2, 4, 4, 6, 3][(si * 7 + i * 3) % 5];
-                const c = ROW_COLORS[(i * 5 + si * 3 + ((i * i) % 4)) % ROW_COLORS.length];
-                html += `<span class="bk" style="--n:${n};--c:${c};--i:${i};--studs:${studURI(c).replace(/"/g, '&quot;')}"></span>`;
-                w += n * 28; i++;
-            }
-            row.innerHTML = html;
-            sec.appendChild(row);
+            sec.appendChild(row); drawRow(row, si); rows.push([row, si]);
             if (reduce) { row.classList.add('built'); return; }
             const io = new IntersectionObserver(es => es.forEach(e => {
                 if (!e.isIntersecting) return; io.disconnect(); row.classList.add('built');
-            }), { rootMargin: '0px 0px -6% 0px' });
+            }), { rootMargin: '0px 0px -4% 0px' });
             io.observe(row);
         });
+        let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => rows.forEach(([r, si]) => drawRow(r, si)), 200); });
     }
 
     /* =====================================================================
@@ -559,17 +604,21 @@
                     const x = cd.x, y = cd.y;
                     mine.push({ x, y, rx, ry });
                     const pic = brickPic(palette[(Math.random() * palette.length) | 0], studs, w, h, round);
-                    const el = document.createElement('canvas');
+                    // outer box: moved by the mouse only; inner picture: floats by itself (CSS, on the graphics chip)
+                    const el = document.createElement('div');
                     el.className = 'float-brick'; el.setAttribute('aria-hidden', 'true');
-                    el.width = pic.cv.width; el.height = pic.cv.height;
-                    el.getContext('2d').drawImage(pic.cv, 0, 0);
-                    el.style.width = pic.W2 + 'px'; el.style.height = pic.H2 + 'px';
                     el.style.left = (x - w / 2) + 'px'; el.style.top = (y - h / 2 - pic.top) + 'px';
+                    el.style.width = pic.W2 + 'px'; el.style.height = pic.H2 + 'px';
                     el.style.transformOrigin = `${w / 2}px ${h / 2 + pic.top}px`;
-                    el.style.opacity = '0';
+                    el.style.setProperty('--o', (0.82 + z * 0.18).toFixed(2));
+                    const cvb = document.createElement('canvas');
+                    cvb.width = pic.cv.width; cvb.height = pic.cv.height;
+                    cvb.getContext('2d').drawImage(pic.cv, 0, 0);
+                    const a0 = rand(-0.55, 0.55), amp = 5 + z * 7;
+                    cvb.style.cssText = `transform-origin:${w / 2}px ${h / 2 + pic.top}px;--r0:${a0.toFixed(3)}rad;--r1:${(a0 + rand(-0.16, 0.16)).toFixed(3)}rad;--ax:${rand(-amp, amp).toFixed(1)}px;--ay:${(rand(-1, 1) * amp * 1.3).toFixed(1)}px;animation-duration:${rand(5, 9).toFixed(2)}s;animation-delay:-${rand(0, 9).toFixed(2)}s`;
+                    el.appendChild(cvb);
                     blk.appendChild(el);
-                    bricks.push({ el, blk, bi, x, y, z, a0: rand(-0.55, 0.55), ph: rand(0, 6.28), sp: rand(0.35, 0.6), amp: 5 + z * 7,
-                        dx: 0, dy: 0, vx: 0, vy: 0, a: 0, va: 0, born: 0, alpha: (0.82 + z * 0.18).toFixed(2) });
+                    bricks.push({ el, blk, bi, x, y, z, dx: 0, dy: 0, vx: 0, vy: 0, a: 0, va: 0, on: false });
                 }
             });
         }
@@ -577,14 +626,13 @@
         const io = new IntersectionObserver(es => es.forEach(e => {
             if (e.isIntersecting) live.add(e.target); else live.delete(e.target);
             e.target.classList.toggle('floaters-live', e.isIntersecting);
-            if (live.size && !looping && running) { looping = true; last = 0; requestAnimationFrame(frame); }
+
             if (!e.isIntersecting || seen.has(e.target)) return;
             seen.add(e.target);
-            const now = performance.now();
-            bricks.forEach((b, i) => { if (b.blk === e.target && !b.born) b.born = now + 120 + (i % 7) * 90; });
+            bricks.forEach((b, i) => { if (b.blk === e.target && !b.on) { b.on = true; b.el.style.transitionDelay = (120 + (i % 7) * 90) + 'ms'; b.el.classList.add('on'); } });
         }), { rootMargin: '120px 0px -8% 0px' });
         let px = -9999, py = -9999, pvx = 0, pvy = 0;
-        addEventListener('pointermove', e => { pvx = e.clientX - px; pvy = e.clientY - py; px = e.clientX; py = e.clientY; }, { passive: true });
+        addEventListener('pointermove', e => { pvx = e.clientX - px; pvy = e.clientY - py; px = e.clientX; py = e.clientY; wake(); }, { passive: true });
         document.addEventListener('pointerleave', () => { px = py = -9999; });
         const K = 30, C = 2 * Math.sqrt(K);                                     // critically damped: smooth, no bounce
         function spring(o, fx, fy, dt) {
@@ -600,22 +648,22 @@
             return [ddx / d * f, ddy / d * f, tq];
         }
         let last = 0, running = true, looping = false;
+        function wake() { if (!looping && running && live.size) { looping = true; last = 0; requestAnimationFrame(frame); } }
         function frame(now) {
             if (!running || !live.size) { looping = false; return; }
             const dt = Math.min(0.033, (now - (last || now)) / 1000) || 0.016; last = now;
-            const t = now / 1000;
+            let busy = false;
             // read every position first, then write: no layout thrash
             const rects = blocks.map(b => live.has(b) ? b.getBoundingClientRect() : null);
             for (const b of bricks) {
                 const r = rects[b.bi];
-                if (!r || !b.born || now < b.born) continue;
-                const fx0 = Math.sin(t * b.sp + b.ph) * b.amp, fy0 = Math.cos(t * b.sp * 0.8 + b.ph) * b.amp * 1.3;
-                const [fx, fy, tq] = push(r.left + b.x + fx0 + b.dx, r.top + b.y + fy0 + b.dy, 120 + b.z * 40, 2000 + b.z * 1300);
+                if (!r || !b.on) continue;
+                const [fx, fy, tq] = push(r.left + b.x + b.dx, r.top + b.y + b.dy, 120 + b.z * 40, 2000 + b.z * 1300);
+                const was = Math.abs(b.dx) + Math.abs(b.dy) + Math.abs(b.a) * 40 > 0.08;
+                if (!fx && !fy && !was) { if (b.moved) { b.el.style.transform = ''; b.moved = false; } continue; }
                 spring(b, fx, fy, dt); b.va += tq * 14 * dt; b.a = clamp(b.a, -0.5, 0.5);
-                const k = clamp((now - b.born) / 600, 0, 1), zz = k < 1 ? (1 - Math.pow(1 - k, 3)) * (1 + Math.sin(k * Math.PI) * 0.1) : 1;
-                const ang = b.a0 + Math.sin(t * b.sp * 0.7 + b.ph) * 0.09 + b.a;
-                b.el.style.transform = `translate3d(${(fx0 + b.dx).toFixed(2)}px,${(fy0 + b.dy).toFixed(2)}px,0) rotate(${ang.toFixed(4)}rad) scale(${zz.toFixed(3)})`;
-                if (b.el.style.opacity !== b.alpha) b.el.style.opacity = k < 1 ? (k * b.alpha).toFixed(2) : b.alpha;
+                b.el.style.transform = `translate3d(${b.dx.toFixed(2)}px,${b.dy.toFixed(2)}px,0) rotate(${b.a.toFixed(4)}rad)`;
+                b.moved = true; busy = true;
             }
             const hr = rects[0];
             if (hero && hr) for (const L of letters) {
@@ -624,10 +672,10 @@
                 spring(L, fx, fy, dt); L.va += tq * 40 * dt;
                 const moving = Math.abs(L.dx) + Math.abs(L.dy) + Math.abs(L.a) * 50 > 0.05 || fx || fy;
                 if (moving || L.wasMoving) L.el.style.transform = moving ? `translate3d(${L.dx.toFixed(2)}px,${L.dy.toFixed(2)}px,0) rotate(${L.a.toFixed(4)}rad)` : '';
-                L.wasMoving = moving;
+                L.wasMoving = moving; if (moving) busy = true;
             }
             pvx *= 0.8; pvy *= 0.8;
-            requestAnimationFrame(frame);
+            if (busy || Math.abs(pvx) + Math.abs(pvy) > 0.5) requestAnimationFrame(frame); else looping = false;
         }
         const go = () => {
             layout(); blocks.forEach(b => io.observe(b));
@@ -637,8 +685,8 @@
             mo.observe(root, { attributes: true, attributeFilter: ['class'] });
         }
         else setTimeout(go, 900);
-        document.addEventListener('visibilitychange', () => { if (document.hidden) running = false; else if (!running) { running = true; if (live.size && !looping) { looping = true; last = 0; requestAnimationFrame(frame); } } });
-        let rt; addEventListener('resize', () => { if (Math.abs(innerWidth - VW) < 2) return; clearTimeout(rt); rt = setTimeout(() => { const born = performance.now(); layout(); bricks.forEach(b => { if (seen.has(b.blk)) b.born = born; }); }, 250); });
+        document.addEventListener('visibilitychange', () => { running = !document.hidden; });
+        let rt; addEventListener('resize', () => { if (Math.abs(innerWidth - VW) < 2) return; clearTimeout(rt); rt = setTimeout(() => { layout(); bricks.forEach(b => { if (seen.has(b.blk)) { b.on = true; b.el.classList.add('on'); } }); }, 250); });
     }
 
     /* =====================================================================
