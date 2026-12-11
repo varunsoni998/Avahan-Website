@@ -1,0 +1,226 @@
+/**
+ * AVAHAN · live data through Firebase
+ * -----------------------------------
+ * Everything the committee changes in the admin area (standings, bulletins,
+ * winners, sport forms, media, trivia) is saved to Firebase and shows up
+ * on every open copy of the website within a second or two.
+ *
+ * Firebase project: avahan-vcet (console.firebase.google.com)
+ * These keys are meant to be public. Access is controlled by the
+ * Firestore security rules, which only let committee Google accounts write.
+ */
+const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyCQbKKkIvXPXEd4ECFoqcmPRMCvKJDW0wA",
+    authDomain: "avahan-vcet.firebaseapp.com",
+    projectId: "avahan-vcet",
+    storageBucket: "avahan-vcet.firebasestorage.app",
+    messagingSenderId: "602528987119",
+    appId: "1:602528987119:web:5b048f706055820239a81a"
+};
+
+/* The account that set the site up. It can always get in, and can add other committee members. */
+const OWNER_EMAIL = "varunsoni998@gmail.com";
+
+const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+
+const Cloud = {
+    synced: false,        // true once the first copy of the live data has arrived
+    exists: false,        // true when the live data document exists
+    user: null,
+    isAdmin: false,
+    admins: [],
+    _fs: null, _db: null, _app: null, _authMod: null, _auth: null,
+    _waiters: [],
+    _lastJson: null,
+    _pushTimer: null,
+    _pushing: false
+};
+
+function cloudLoadCore() {
+    if (Cloud._coreLoading) return Cloud._coreLoading;
+    Cloud._coreLoading = Promise.all([
+        import(FIREBASE_SDK + 'firebase-app.js'),
+        import(FIREBASE_SDK + 'firebase-firestore.js')
+    ]).then(([appMod, fs]) => {
+        Cloud._app = appMod.initializeApp(FIREBASE_CONFIG);
+        Cloud._fs = fs;
+        Cloud._db = fs.getFirestore(Cloud._app);
+    });
+    return Cloud._coreLoading;
+}
+
+function cloudWhenSynced() {
+    if (Cloud.synced) return Promise.resolve();
+    return new Promise(res => Cloud._waiters.push(res));
+}
+
+/* Keep only what the public site needs; drawn court art is rebuilt in the browser. */
+function cloudPublicCopy(store) {
+    const copy = JSON.parse(JSON.stringify(store));
+    delete copy.registrations;
+    const strip = (o) => {
+        if (Array.isArray(o)) { o.forEach(strip); return; }
+        if (o && typeof o === 'object') {
+            Object.keys(o).forEach(k => {
+                const v = o[k];
+                if (typeof v === 'string' && v.startsWith('data:image/svg+xml')) o[k] = '';
+                else strip(v);
+            });
+        }
+    };
+    strip(copy);
+    return copy;
+}
+
+function cloudApplyRemote(remote) {
+    const local = getStore();
+    const merged = Object.assign({}, AVAHAN_DEFAULT_DATA, remote, { registrations: local.registrations || [] });
+    const json = JSON.stringify(merged);
+    if (json === Cloud._lastJson) return;
+    Cloud._lastJson = json;
+    localStorage.setItem('avahan_data_2027', json);
+    window.dispatchEvent(new CustomEvent('avahan:data'));
+}
+
+/* Listen for changes. Called once on every page. */
+function cloudStartLive() {
+    cloudLoadCore().then(() => {
+        const { onSnapshot, doc } = Cloud._fs;
+        onSnapshot(doc(Cloud._db, 'site', 'main'), snap => {
+            Cloud.exists = snap.exists();
+            if (snap.exists()) {
+                try { cloudApplyRemote(JSON.parse(snap.data().json || '{}')); } catch (e) { console.warn('Live data could not be read', e); }
+            }
+            if (!Cloud.synced) {
+                Cloud.synced = true;
+                Cloud._waiters.splice(0).forEach(fn => fn());
+            }
+        }, err => {
+            console.warn('Live data unavailable', err);
+            Cloud.synced = true;
+            Cloud._waiters.splice(0).forEach(fn => fn());
+        });
+    }).catch(err => {
+        console.warn('Firebase did not load', err);
+        Cloud.synced = true;
+        Cloud._waiters.splice(0).forEach(fn => fn());
+    });
+}
+
+/* ---------- Committee sign-in ---------- */
+function cloudLoadAuth() {
+    if (Cloud._authLoading) return Cloud._authLoading;
+    Cloud._authLoading = cloudLoadCore()
+        .then(() => import(FIREBASE_SDK + 'firebase-auth.js'))
+        .then(authMod => {
+            Cloud._authMod = authMod;
+            Cloud._auth = authMod.getAuth(Cloud._app);
+            return new Promise(res => {
+                let first = true;
+                authMod.onAuthStateChanged(Cloud._auth, async user => {
+                    Cloud.user = user;
+                    Cloud.isAdmin = user ? await cloudCheckAdmin(user) : false;
+                    if (first) { first = false; res(); }
+                    window.dispatchEvent(new CustomEvent('avahan:auth'));
+                });
+            });
+        });
+    return Cloud._authLoading;
+}
+
+async function cloudReadAdmins() {
+    const { getDoc, doc } = Cloud._fs;
+    try {
+        const snap = await getDoc(doc(Cloud._db, 'config', 'admins'));
+        Cloud.admins = snap.exists() ? (snap.data().emails || []) : [];
+    } catch (e) { Cloud.admins = []; }
+    return Cloud.admins;
+}
+
+async function cloudCheckAdmin(user) {
+    const email = String(user.email || '').toLowerCase();
+    if (!user.emailVerified) return false;
+    if (email === OWNER_EMAIL) { await cloudReadAdmins(); return true; }
+    const list = await cloudReadAdmins();
+    return list.map(e => String(e).toLowerCase()).includes(email);
+}
+
+async function cloudSignIn() {
+    await cloudLoadAuth();
+    const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = Cloud._authMod;
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+        await signInWithPopup(Cloud._auth, provider);
+    } catch (e) {
+        if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+            await signInWithRedirect(Cloud._auth, provider);
+            return;
+        }
+        if (e && e.code === 'auth/popup-closed-by-user') return;
+        throw e;
+    }
+}
+
+async function cloudSignOut() {
+    await cloudLoadAuth();
+    await Cloud._authMod.signOut(Cloud._auth);
+}
+
+async function cloudSaveAdmins(emails) {
+    const { setDoc, doc } = Cloud._fs;
+    const clean = [...new Set(emails.map(e => String(e).trim().toLowerCase()).filter(e => /.+@.+\..+/.test(e)))];
+    await setDoc(doc(Cloud._db, 'config', 'admins'), { emails: clean });
+    Cloud.admins = clean;
+    return clean;
+}
+
+/* ---------- Saving ---------- */
+function cloudQueuePush() {
+    if (!Cloud.isAdmin || !Cloud._fs) return;
+    clearTimeout(Cloud._pushTimer);
+    cloudStatus('saving');
+    Cloud._pushTimer = setTimeout(cloudPushNow, 400);
+}
+
+async function cloudPushNow() {
+    if (!Cloud.isAdmin || !Cloud._fs) return;
+    const { setDoc, doc, serverTimestamp } = Cloud._fs;
+    const data = cloudPublicCopy(getStore());
+    const json = JSON.stringify(data);
+    if (json.length > 950000) {
+        cloudStatus('error', 'Too much data. Remove some large photos and try again.');
+        return;
+    }
+    try {
+        await setDoc(doc(Cloud._db, 'site', 'main'), {
+            json,
+            updatedAt: serverTimestamp(),
+            updatedBy: (Cloud.user && Cloud.user.email) || ''
+        });
+        Cloud.exists = true;
+        cloudStatus('saved');
+    } catch (e) {
+        console.warn(e);
+        cloudStatus('error', e && e.code === 'permission-denied'
+            ? 'This account is not allowed to make changes.'
+            : 'Could not save. Check the internet connection.');
+    }
+}
+
+/* Small status pill in the admin header: Saving… / Live for everyone / error */
+function cloudStatus(state, msg) {
+    const el = document.getElementById('cloudStatus');
+    if (!el) return;
+    el.className = 'cloud-status ' + state;
+    el.textContent = state === 'saving' ? 'Saving…'
+        : state === 'saved' ? 'Saved · live for everyone'
+        : (msg || 'Not saved');
+}
+
+/* Start listening as soon as the browser is free, so the page itself loads first */
+(function () {
+    const start = () => cloudStartLive();
+    if (document.readyState === 'complete') setTimeout(start, 50);
+    else window.addEventListener('load', () => ('requestIdleCallback' in window) ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
+})();

@@ -28,6 +28,20 @@ document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();
 });
 
+// Live updates from the committee: redraw what changed without reloading the page
+window.addEventListener('avahan:data', () => {
+    try {
+        renderTicker();
+        renderSportsTape();
+        renderSportWall();
+        renderLeaderboard();
+        renderNews();
+        renderTournaments();
+        renderGallery();
+        if (typeof refreshIcons === 'function') refreshIcons(); else lucide.createIcons();
+    } catch (e) { console.warn(e); }
+});
+
 // Strip emoji from stored text so older saved notices render cleanly
 function plainText(str) {
     return String(str || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/!+/g, '').replace(/\s{2,}/g, ' ').trim();
@@ -138,7 +152,7 @@ function renderSportsTape() {
     el.innerHTML = run + run;
 }
 
-let currentBoardYear = 'ALL';
+let currentBoardYear = null;   // set to the current edition on first render
 
 function boardEditionsWithData(board) {
     return (board.editions || []).filter(y => {
@@ -167,13 +181,15 @@ function renderLeaderboard() {
     if (!listEl) return;
     const store = getStore();
     const board = store.leaderboard;
-    const withData = boardEditionsWithData(board);
-    const current = (board.editions || [])[0] || '2027';
-    const tabs = ['ALL', ...new Set([current, ...withData])];
-    if (!tabs.includes(currentBoardYear)) currentBoardYear = 'ALL';
+    // Two tabs: last year's edition and this year's edition (newest first in the list)
+    const editions = (board.editions || []).slice().sort((a, b) => b.localeCompare(a));
+    const current = editions[0] || '2027';
+    const last = editions[1] || String(+current - 1);
+    const tabs = [last, current];
+    if (!tabs.includes(currentBoardYear)) currentBoardYear = current;
 
     if (tabsEl) {
-        tabsEl.innerHTML = tabs.map(y => `<button class="${y === currentBoardYear ? 'active' : ''}" onclick="currentBoardYear='${y}'; renderLeaderboard()">${y === 'ALL' ? 'All time' : y}</button>`).join('');
+        tabsEl.innerHTML = tabs.map(y => `<button class="${y === currentBoardYear ? 'active' : ''}" onclick="currentBoardYear='${y}'; renderLeaderboard()">${y === current ? y + ' · now' : y}</button>`).join('');
     }
 
     const rows = boardTotals(board, currentBoardYear);
@@ -212,11 +228,11 @@ function renderLeaderboard() {
         if (empty) {
             sideEl.innerHTML = `
                 <div class="leader-card waiting">
-                    <span class="kick">${currentBoardYear === 'ALL' ? 'All-time table' : 'AVAHAN ' + currentBoardYear}</span>
-                    <h3>Everyone starts on zero</h3>
-                    <p>${currentBoardYear === 'ALL'
-                        ? 'Past results have not been added yet. The table fills up as the committee enters each edition.'
-                        : 'Matches start on 9 January. Every win earns your department points, and this table updates as results come in.'}</p>
+                    <span class="kick">AVAHAN ${currentBoardYear}</span>
+                    <h3>${currentBoardYear === current ? 'Everyone starts on zero' : 'Results coming soon'}</h3>
+                    <p>${currentBoardYear === current
+                        ? 'Matches start on 9 January. Every win earns your department points, and this table updates live as results come in.'
+                        : 'The committee has not entered the ' + currentBoardYear + ' results yet. Check back soon.'}</p>
                     <a href="#registrations" class="btn btn-yellow">Register your squad</a>
                 </div>`;
         } else {
@@ -224,7 +240,7 @@ function renderLeaderboard() {
             const info = DEPT_INFO[lead.code] || {};
             sideEl.innerHTML = `
                 <div class="leader-card" style="--dept:${info.color};--dept-text:${info.text}">
-                    <span class="kick">${currentBoardYear === 'ALL' ? 'All-time leaders' : 'Top of AVAHAN ' + currentBoardYear}</span>
+                    <span class="kick">${currentBoardYear === current ? 'Leading AVAHAN ' + currentBoardYear : 'AVAHAN ' + currentBoardYear + ' champions'}</span>
                     <div class="leader-jersey">${jerseySVG(lead.code)}</div>
                     <h3>${escapeHtml(info.name || lead.code)}</h3>
                     <p><b class="num">${lead.points}</b> points · <b class="num">${lead.gold}</b> gold</p>
@@ -941,9 +957,31 @@ function setupEventListeners() {
     // Contact form submit
     const contactForm = document.getElementById('contactForm');
     if (contactForm) {
+        // Messages go to the Sports Secretary on WhatsApp, already typed out
+        const SECRETARY_WA = '919923016679';
         contactForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            alert('Message sent. The committee will reply on WhatsApp.');
+            const f = contactForm.elements, status = document.getElementById('cfStatus');
+            const phone = (f.phone.value || '').replace(/\D/g, '').slice(-10);
+            if (phone.length !== 10) {
+                if (status) { status.textContent = 'Please enter your 10-digit WhatsApp number.'; status.className = 'cf-status err'; }
+                f.phone.focus();
+                return;
+            }
+            const text = [
+                'Hi, message from the AVAHAN 2027 website:',
+                '',
+                'Name: ' + f.name.value.trim(),
+                'Department: ' + f.department.value,
+                'Roll number: ' + f.roll.value.trim().toUpperCase(),
+                'WhatsApp: +91 ' + phone,
+                '',
+                f.message.value.trim()
+            ].join('\n');
+            const url = 'https://wa.me/' + SECRETARY_WA + '?text=' + encodeURIComponent(text);
+            const win = window.open(url, '_blank', 'noopener');
+            if (!win) location.href = url;   // pop-up blocked: open WhatsApp in this tab
+            if (status) { status.textContent = 'WhatsApp is opening with your message. Press send there to deliver it.'; status.className = 'cf-status ok'; }
             contactForm.reset();
         });
     }

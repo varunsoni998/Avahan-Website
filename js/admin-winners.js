@@ -30,8 +30,8 @@ function renderAdminWinners() {
             </div>
             <div class="tools">
                 ${draft
-                    ? `<span class="draft-tag static">Not published</span><button onclick="deleteWinnerDraft(${i})" class="icon-btn danger" title="Delete draft" aria-label="Delete draft"><i data-lucide="trash-2"></i></button>`
-                    : '<span class="muted" style="font-size:13px;font-weight:600">On the website</span>'}
+                    ? `<span class="muted" style="font-size:13px;font-weight:600">Live</span><button onclick="deleteWinnerDraft(${i})" class="icon-btn danger" title="Remove winner" aria-label="Remove winner"><i data-lucide="trash-2"></i></button>`
+                    : '<span class="muted" style="font-size:13px;font-weight:600">Built into the site</span>'}
             </div>
         </div>`;
     }).join('');
@@ -61,12 +61,12 @@ if (adminWinnerForm) {
         saveStore(store);
         adminWinnerForm.reset();
         renderAdminWinners();
-        alert('Winner added. Download winners.js to publish it on the website.');
+        adminToast('Winner added. It is now live on the Winners page.');
     });
 }
 
 function deleteWinnerDraft(i) {
-    if (!confirm('Delete this draft winner?')) return;
+    if (!confirm('Remove this winner from the website?')) return;
     const store = getStore();
     (store.winners || []).splice(i, 1);
     saveStore(store);

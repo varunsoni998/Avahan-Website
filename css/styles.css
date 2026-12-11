@@ -1844,3 +1844,34 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
     .mow-lanes span { transform: none !important; }
     .floodlights .beam { animation: none !important; }
 }
+
+/* Contact form status line */
+.cf-status { margin-top: 12px; font-size: 14px; font-weight: 600; min-height: 1.4em; }
+.cf-status.ok { color: var(--green); }
+.cf-status.err { color: var(--red); }
+
+/* ---------- Live admin (Firebase) ---------- */
+.google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.google-btn svg { background: #fff; border-radius: 50%; padding: 2px; }
+#adminAuthMsg.err { color: var(--red); font-weight: 600; }
+.cloud-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1.5px solid var(--ink); font-size: 12px; font-weight: 700; background: var(--card); }
+.cloud-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.cloud-status.saved { color: var(--green); }
+.cloud-status.saving { color: var(--orange); }
+.cloud-status.error { color: var(--red); }
+.admin-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); z-index: 9999; max-width: min(92vw, 480px); padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; box-shadow: 4px 4px 0 rgba(0,0,0,.25); transition: transform .25s ease; pointer-events: none; }
+.admin-toast.show { transform: translate(-50%, 0); }
+.admin-toast.err { background: var(--red); }
+.stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--card); }
+.stepper button { width: 34px; height: 36px; border: 0; background: var(--paper-2); font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; color: var(--ink); }
+.stepper button:hover { background: var(--yellow); }
+.stepper button:active { transform: scale(.94); }
+.stepper input { width: 52px; height: 36px; border: 0; border-left: 1.5px solid var(--line); border-right: 1.5px solid var(--line); text-align: center; font: 700 16px var(--font-ui); background: transparent; -moz-appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.reg-steps { display: grid; gap: 12px; }
+.reg-step { display: flex; gap: 14px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); }
+.reg-step > b { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--yellow); border: 1.5px solid var(--ink); }
+.reg-step strong { display: block; font-size: 16px; }
+.reg-step span { display: block; color: var(--ink-2); font-size: 14px; margin: 2px 0 8px; }
+.access-add { display: flex; gap: 10px; flex-wrap: wrap; }
+.access-add .input { flex: 1 1 220px; }

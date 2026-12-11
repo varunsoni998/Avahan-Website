@@ -4,23 +4,55 @@
  * export registered teams to Excel/CSV, add gallery photos/videos, and update trivia.
  */
 
-const ADMIN_DEFAULT_PIN = "avahan@2027";
 let isAdminAuthenticated = false;
 
-// Open the Admin Portal Modal
-function openAdminModal() {
+/* Small message at the bottom of the screen instead of browser pop-ups */
+function adminToast(msg, kind) {
+    let el = document.getElementById('adminToast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'adminToast';
+        el.className = 'admin-toast';
+        el.setAttribute('role', 'status');
+        document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.className = 'admin-toast show ' + (kind || 'ok');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// Open the committee area
+async function openAdminModal() {
     const modal = document.getElementById('adminModal');
     if (!modal) return;
+    modal.classList.remove('hidden');
+    showAuthScreen('checking');
+    refreshIcons();
+    try {
+        await cloudLoadAuth();
+        await refreshAdminAccess();
+    } catch (e) {
+        console.warn(e);
+        showAuthScreen('offline');
+    }
+}
 
-    if (sessionStorage.getItem('avahan_admin_auth') === 'true') {
+async function refreshAdminAccess() {
+    if (Cloud.user && Cloud.isAdmin) {
+        showAuthScreen('loading');
+        await cloudWhenSynced();
+        // The very first time, publish what the site shows now so there is something to edit
+        if (!Cloud.exists) await cloudPushNow();
         isAdminAuthenticated = true;
         showAdminPanel();
+    } else if (Cloud.user) {
+        isAdminAuthenticated = false;
+        showAuthScreen('denied');
     } else {
-        showAuthScreen();
+        isAdminAuthenticated = false;
+        showAuthScreen('signin');
     }
-
-    modal.classList.remove('hidden');
-    refreshIcons();
 }
 
 function closeAdminModal() {
@@ -29,47 +61,59 @@ function closeAdminModal() {
 }
 
 // Shortcut triggers for buttons in other sections
-function openNewsAdminModal() {
-    openAdminModal();
-    if (isAdminAuthenticated) switchAdminTab('news');
-}
-function openTournamentAdminModal() {
-    openAdminModal();
-    if (isAdminAuthenticated) switchAdminTab('tournaments');
-}
-function openGalleryAdminModal() {
-    openAdminModal();
-    if (isAdminAuthenticated) switchAdminTab('gallery');
-}
+async function openNewsAdminModal() { await openAdminModal(); if (isAdminAuthenticated) switchAdminTab('news'); }
+async function openTournamentAdminModal() { await openAdminModal(); if (isAdminAuthenticated) switchAdminTab('tournaments'); }
+async function openGalleryAdminModal() { await openAdminModal(); if (isAdminAuthenticated) switchAdminTab('gallery'); }
 
-// Authentication verification
-function verifyAdminAuth() {
-    const pin = document.getElementById('adminPinInput').value;
-    if (pin === ADMIN_DEFAULT_PIN || pin === "avahan2027") {
-        isAdminAuthenticated = true;
-        sessionStorage.setItem('avahan_admin_auth', 'true');
-        showAdminPanel();
-    } else {
-        alert('That passcode is not right. Try again.');
+async function adminSignIn() {
+    const btn = document.getElementById('adminGoogleBtn');
+    if (btn) btn.disabled = true;
+    try {
+        await cloudSignIn();
+        await refreshAdminAccess();
+    } catch (e) {
+        console.warn(e);
+        adminToast('Sign-in did not finish. Please try again.', 'err');
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 
-function adminLogout() {
+async function adminLogout() {
     isAdminAuthenticated = false;
-    sessionStorage.removeItem('avahan_admin_auth');
-    showAuthScreen();
+    try { await cloudSignOut(); } catch (e) {}
+    showAuthScreen('signin');
 }
 
-function showAuthScreen() {
+function showAuthScreen(state) {
     document.getElementById('adminAuthScreen').classList.remove('hidden');
     document.getElementById('adminDashboardPanel').classList.add('hidden');
-    const pinInput = document.getElementById('adminPinInput');
-    if (pinInput) pinInput.value = '';
+    const msg = document.getElementById('adminAuthMsg');
+    const btn = document.getElementById('adminGoogleBtn');
+    const email = Cloud.user ? Cloud.user.email : '';
+    const text = {
+        checking: 'Checking who is signed in…',
+        loading: 'Loading the latest data…',
+        signin: 'Sign in with the Google account the committee added. Changes you make go live for everyone straight away.',
+        denied: `${email} is not on the committee list. Ask the sports secretary to add this email, or sign in with another account.`,
+        offline: 'The committee area could not load. Check the internet connection and try again.'
+    }[state || 'signin'];
+    if (msg) { msg.textContent = text; msg.classList.toggle('err', state === 'denied' || state === 'offline'); }
+    if (btn) btn.classList.toggle('hidden', state === 'checking' || state === 'loading');
+    const out = document.getElementById('adminSwitchBtn');
+    if (out) out.classList.toggle('hidden', state !== 'denied');
 }
 
 function showAdminPanel() {
     document.getElementById('adminAuthScreen').classList.add('hidden');
     document.getElementById('adminDashboardPanel').classList.remove('hidden');
+    const who = document.getElementById('adminWho');
+    if (who && Cloud.user) who.textContent = Cloud.user.email;
+    renderAllAdmin();
+    cloudStatus('saved');
+}
+
+function renderAllAdmin() {
     updateAdminCounters();
     renderAdminNews();
     renderAdminRegistrations();
@@ -77,9 +121,22 @@ function showAdminPanel() {
     renderAdminGallery();
     renderAdminTrivia();
     renderAdminStandings();
+    renderAdminAccess();
     if (typeof renderAdminWinners === 'function') renderAdminWinners();
     refreshIcons();
 }
+
+// When another committee member changes something, refresh the open admin lists
+window.addEventListener('avahan:data', () => {
+    if (!isAdminAuthenticated) return;
+    const active = document.activeElement;
+    // Don't redraw the standings table while someone is typing in it
+    const typingInBoard = active && active.closest && active.closest('#admBoardBody');
+    updateAdminCounters();
+    renderAdminNews(); renderAdminTournaments(); renderAdminGallery(); renderAdminTrivia();
+    if (!typingInBoard) renderAdminStandings();
+    if (typeof renderAdminWinners === 'function') renderAdminWinners();
+});
 
 // Tab Switching inside Admin Portal
 function switchAdminTab(tabName) {
@@ -103,7 +160,6 @@ function switchAdminTab(tabName) {
 function updateAdminCounters() {
     const store = getStore();
     document.getElementById('adminNewsCount').textContent = (store.news || []).length;
-    document.getElementById('adminRegCount').textContent = (store.registrations || []).length;
     document.getElementById('adminTournCount').textContent = (store.tournaments || []).length;
     document.getElementById('adminGalCount').textContent = (store.gallery || []).length;
     document.getElementById('adminTrivCount').textContent = (store.trivia || []).length;
@@ -188,7 +244,7 @@ if (adminNewsForm) {
         renderNews();
         renderTicker();
 
-        alert('Bulletin published');
+        adminToast('Bulletin published. It is live now.');
     });
 }
 
@@ -205,64 +261,20 @@ function deleteNews(id) {
 // =========================================================================
 // 2. ADMIN REGISTRATIONS MANAGER
 // =========================================================================
+const FORM_EDIT_URL = 'https://docs.google.com/forms/d/17LUEHwQZ3gLYcrCxuArQORjB6eBFt3h6rQaYlj7cPcA/edit';
+
 function renderAdminRegistrations() {
-    const store = getStore();
-    const tbody = document.getElementById('adminRegTableBody');
-    const filterSelect = document.getElementById('adminRegFilter');
-    if (!tbody) return;
-
-    // Populate filter select
-    const selectedFilter = filterSelect ? filterSelect.value : 'ALL';
-    if (filterSelect && filterSelect.options.length <= 1) {
-        (store.tournaments || []).forEach(t => {
-            const opt = document.createElement('option');
-            opt.value = t.id;
-            opt.textContent = t.name;
-            filterSelect.appendChild(opt);
-        });
-    }
-
-    let registrations = store.registrations || [];
-    if (selectedFilter !== 'ALL') {
-        registrations = registrations.filter(r => r.tournamentId === selectedFilter);
-    }
-
-    if (registrations.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="7" style="text-align:center;padding:32px" class="muted">
-                    No registrations for this sport yet
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    tbody.innerHTML = registrations.map(reg => `
-        <tr>
-            <td class="mono strong">${escapeHtml(reg.id)}</td>
-            <td>${escapeHtml(reg.sport || reg.tournamentName)}</td>
-            <td class="strong">${escapeHtml(reg.teamName)}</td>
-            <td><span class="dept-chip" style="background:${(DEPT_INFO[reg.department] || {}).color || '#2346c8'};color:${(DEPT_INFO[reg.department] || {}).text || '#fff'}">${escapeHtml(DEPT_SHORT[reg.department] || reg.department)}</span><span class="sub">${escapeHtml(reg.year)}</span></td>
-            <td class="strong">${escapeHtml(reg.captainName)}<span class="sub mono">${escapeHtml(reg.captainPhone)}</span></td>
-            <td>
-                <button onclick="alert(${JSON.stringify('Squad: ' + reg.playerNames).replace(/"/g, '&quot;')})" class="link" style="font-size:13px">
-                    <span class="num">${reg.playerCount}</span> players
-                </button>
-            </td>
-            <td>
-                <div class="tools" style="display:flex;gap:4px">
-                    <button onclick="showRegistrationSlip(${JSON.stringify(reg).replace(/"/g, '&quot;')})" class="icon-btn" title="Print slip" aria-label="Print slip">
-                        <i data-lucide="printer"></i>
-                    </button>
-                    <button onclick="deleteRegistration('${reg.id}')" class="icon-btn danger" title="Delete" aria-label="Delete">
-                        <i data-lucide="trash-2"></i>
-                    </button>
-                </div>
-            </td>
-        </tr>
-    `).join('');
-
+    const box = document.getElementById('adminRegPanel');
+    if (!box) return;
+    const live = (typeof REGISTRATION_FORMS !== 'undefined' && REGISTRATION_FORMS.all) ? REGISTRATION_FORMS.all : '';
+    box.innerHTML = `
+        <div class="reg-steps">
+            <div class="reg-step"><b>1</b><div><strong>See every squad</strong><span>All squads that registered, with captain details and player lists.</span>
+                <a class="btn btn-primary btn-sm" href="${FORM_EDIT_URL}#responses" target="_blank" rel="noopener"><i data-lucide="users"></i>Open responses</a></div></div>
+            <div class="reg-step"><b>2</b><div><strong>Get a spreadsheet</strong><span>In Responses, press <em>Link to Sheets</em> once. The sheet then fills in by itself for every new squad.</span></div></div>
+            <div class="reg-step"><b>3</b><div><strong>Close or reopen entries</strong><span>In Responses, switch <em>Accepting responses</em> off when entries close on 28 December.</span></div></div>
+        </div>
+        ${live ? `<p class="muted" style="font-size:14px;font-weight:600;margin-top:14px">Form students see: <a href="${live}" target="_blank" rel="noopener">open the registration form</a></p>` : ''}`;
     refreshIcons();
 }
 
@@ -394,7 +406,7 @@ if (adminTournForm) {
         updateAdminCounters();
         renderTournaments();
 
-        alert(`Registration for ${name} is open`);
+        adminToast(`${name} added and open for registration`);
     });
 }
 
@@ -501,7 +513,7 @@ if (adminGalleryForm) {
         updateAdminCounters();
         renderGallery();
 
-        alert('Added to past editions');
+        adminToast('Added to past editions');
     });
 }
 
@@ -575,7 +587,7 @@ if (adminTriviaForm) {
         updateAdminCounters();
         renderTriviaQuestion();
 
-        alert('Question added');
+        adminToast('Question added');
     });
 }
 
@@ -599,34 +611,46 @@ function renderAdminStandings() {
     const body = document.getElementById('admBoardBody');
     if (!yearSel || !body) return;
 
-    const chosen = yearSel.value && board.editions.includes(yearSel.value) ? yearSel.value : board.editions[0];
-    yearSel.innerHTML = board.editions.map(y => `<option ${y === chosen ? 'selected' : ''}>${y}</option>`).join('');
+    const editions = board.editions.slice().sort((a, b) => b.localeCompare(a));
+    const chosen = yearSel.value && editions.includes(yearSel.value) ? yearSel.value : editions[0];
+    yearSel.innerHTML = editions.map((y, i) => `<option value="${y}" ${y === chosen ? 'selected' : ''}>${y}${i === 0 ? ' (this year)' : i === 1 ? ' (last year)' : ''}</option>`).join('');
 
     const rows = board.points[chosen] || {};
     body.innerHTML = AVAHAN_DEPARTMENTS.map(code => {
         const r = rows[code] || { points: 0, gold: 0, silver: 0, bronze: 0 };
         const info = DEPT_INFO[code] || {};
-        const cell = (k) => `<td><input type="number" min="0" class="input board-input" data-dept="${code}" data-k="${k}" value="${+r[k] || 0}" style="width:96px;height:36px"></td>`;
+        const cell = (k, step) => `<td><div class="stepper">
+            <button type="button" onclick="bumpStanding('${code}','${k}',-${step})" aria-label="Less">−</button>
+            <input type="number" min="0" inputmode="numeric" class="board-input" data-dept="${code}" data-k="${k}" value="${+r[k] || 0}" onchange="setStanding('${code}','${k}',this.value)">
+            <button type="button" onclick="bumpStanding('${code}','${k}',${step})" aria-label="More">+</button>
+        </div></td>`;
         return `<tr>
-            <td class="strong"><span class="dept-chip" style="background:${info.color};color:${info.text}">${escapeHtml(DEPT_SHORT[code] || code)}</span> <span class="sub">${escapeHtml(info.name || '')}</span></td>
-            ${cell('points')}${cell('gold')}${cell('silver')}${cell('bronze')}
+            <td class="strong"><span class="dept-chip" style="background:${info.color};color:${info.text}">${escapeHtml(DEPT_SHORT[code] || code)}</span></td>
+            ${cell('points', 1)}${cell('gold', 1)}${cell('silver', 1)}${cell('bronze', 1)}
         </tr>`;
     }).join('');
 }
 
-function saveAdminStandings() {
-    const store = getStore();
+function setStanding(code, key, value) {
     const year = document.getElementById('admBoardYear').value;
-    store.leaderboard.points[year] = store.leaderboard.points[year] || {};
-    document.querySelectorAll('#admBoardBody .board-input').forEach(inp => {
-        const d = inp.dataset.dept, k = inp.dataset.k;
-        store.leaderboard.points[year][d] = store.leaderboard.points[year][d] || { points: 0, gold: 0, silver: 0, bronze: 0 };
-        store.leaderboard.points[year][d][k] = Math.max(0, parseInt(inp.value, 10) || 0);
-    });
+    const store = getStore();
+    const pts = store.leaderboard.points;
+    pts[year] = pts[year] || {};
+    pts[year][code] = pts[year][code] || { points: 0, gold: 0, silver: 0, bronze: 0 };
+    pts[year][code][key] = Math.max(0, parseInt(value, 10) || 0);
     saveStore(store);
+    const input = document.querySelector(`#admBoardBody .board-input[data-dept="${code}"][data-k="${key}"]`);
+    if (input) input.value = pts[year][code][key];
     renderLeaderboard();
-    alert(`Standings for ${year} saved`);
 }
+
+function bumpStanding(code, key, delta) {
+    const input = document.querySelector(`#admBoardBody .board-input[data-dept="${code}"][data-k="${key}"]`);
+    setStanding(code, key, (parseInt(input && input.value, 10) || 0) + delta);
+}
+
+// Kept for older buttons: everything already saves by itself
+function saveAdminStandings() { cloudQueuePush(); }
 
 function addBoardEdition() {
     const year = (prompt('Which year? For example 2021') || '').trim();
@@ -644,6 +668,42 @@ function addBoardEdition() {
     renderAdminStandings();
     document.getElementById('admBoardYear').value = year;
     renderAdminStandings();
+}
+
+// =========================================================================
+// 5c. COMMITTEE ACCESS (which Google accounts can use the admin area)
+// =========================================================================
+function renderAdminAccess() {
+    const list = document.getElementById('adminAccessList');
+    if (!list) return;
+    const emails = [OWNER_EMAIL, ...(Cloud.admins || []).filter(e => e !== OWNER_EMAIL)];
+    list.innerHTML = emails.map(e => `
+        <div class="row">
+            <div class="main"><i data-lucide="user-round"></i><div style="min-width:0"><b>${escapeHtml(e)}</b><span>${e === OWNER_EMAIL ? 'Owner · always has access' : 'Committee member'}</span></div></div>
+            <div class="tools">${e === OWNER_EMAIL ? '' : `<button onclick="removeAdminEmail('${escapeHtml(e)}')" class="icon-btn danger" title="Remove access" aria-label="Remove access"><i data-lucide="trash-2"></i></button>`}</div>
+        </div>`).join('');
+    refreshIcons();
+}
+
+async function addAdminEmail() {
+    const input = document.getElementById('admAccessEmail');
+    const email = (input.value || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { adminToast('Type a full email address, like name@gmail.com', 'err'); return; }
+    try {
+        await cloudSaveAdmins([...(Cloud.admins || []), email]);
+        input.value = '';
+        renderAdminAccess();
+        adminToast(email + ' can now sign in to the admin area');
+    } catch (e) { adminToast('Could not save. Only committee members can change this.', 'err'); }
+}
+
+async function removeAdminEmail(email) {
+    if (!confirm('Remove admin access for ' + email + '?')) return;
+    try {
+        await cloudSaveAdmins((Cloud.admins || []).filter(e => e !== email));
+        renderAdminAccess();
+        adminToast('Access removed for ' + email);
+    } catch (e) { adminToast('Could not save. Try again.', 'err'); }
 }
 
 // =========================================================================
@@ -667,17 +727,35 @@ function importDataJSON(event) {
         try {
             const data = JSON.parse(e.target.result);
             if (data.news && data.tournaments) {
+                if (!confirm('Replace everything on the live website with this backup?')) return;
                 saveStore(data);
-                alert('Backup restored. The page will reload.');
-                window.location.reload();
+                cloudPushNow().then(() => { adminToast('Backup restored and live'); renderAllAdmin(); renderLeaderboard(); renderNews(); renderTournaments(); renderGallery(); });
             } else {
-                alert('This file is not an AVAHAN backup.');
+                adminToast('This file is not an AVAHAN backup.', 'err');
             }
         } catch (err) {
-            alert('This file could not be read.');
+            adminToast('This file could not be read.', 'err');
         }
     };
     reader.readAsText(file);
+}
+
+// Photos from a phone can be several MB. Resize to at most 1000px wide as a JPEG.
+function shrinkImage(file) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+            const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            resolve(c.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); const r = new FileReader(); r.onload = e => resolve(e.target.result); r.readAsDataURL(file); };
+        img.src = url;
+    });
 }
 
 // Set up Admin Button triggers
@@ -697,12 +775,10 @@ document.addEventListener('DOMContentLoaded', () => {
         newsFileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (file) {
-                const reader = new FileReader();
-                reader.onload = (evt) => {
-                    document.getElementById('admNewsImage').value = evt.target.result;
-                    alert('Image attached');
-                };
-                reader.readAsDataURL(file);
+                shrinkImage(file).then(url => {
+                    document.getElementById('admNewsImage').value = url;
+                    adminToast('Image attached');
+                });
             }
         });
     }
@@ -712,12 +788,10 @@ document.addEventListener('DOMContentLoaded', () => {
         galFileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (file) {
-                const reader = new FileReader();
-                reader.onload = (evt) => {
-                    document.getElementById('admGalUrl').value = evt.target.result;
-                    alert('Photo attached');
-                };
-                reader.readAsDataURL(file);
+                shrinkImage(file).then(url => {
+                    document.getElementById('admGalUrl').value = url;
+                    adminToast('Photo attached');
+                });
             }
         });
     }
@@ -725,12 +799,4 @@ document.addEventListener('DOMContentLoaded', () => {
     // Links from other pages (e.g. winners.html) open the committee login
     if (location.hash === '#committee-login') openAdminModal();
 
-    const pinInput = document.getElementById('adminPinInput');
-    if (pinInput) {
-        pinInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                verifyAdminAuth();
-            }
-        });
-    }
 });

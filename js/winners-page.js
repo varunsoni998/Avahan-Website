@@ -13,7 +13,7 @@ let winYear = 'ALL';
 function allWinners() {
     const published = (typeof VCET_WINNERS !== 'undefined' ? VCET_WINNERS : []).map(w => ({ ...w, _draft: false }));
     let drafts = [];
-    try { drafts = (getStore().winners || []).map(w => ({ ...w, _draft: true })); } catch (e) { drafts = []; }
+    try { drafts = (getStore().winners || []).map(w => ({ ...w, _draft: false })); } catch (e) { drafts = []; }
     // A draft that has already been published (same name, competition and date) is not shown twice
     const key = w => [w.name, w.competition, w.date].join('|').toLowerCase();
     const seen = new Set(published.map(key));
@@ -125,3 +125,4 @@ function renderWinners() {
 }
 
 document.addEventListener('DOMContentLoaded', renderWinners);
+window.addEventListener('avahan:data', () => { try { renderWinners(); } catch (e) {} });

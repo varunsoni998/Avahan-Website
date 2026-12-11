@@ -653,4 +653,6 @@ function getStore() {
 
 function saveStore(data) {
     localStorage.setItem('avahan_data_2027', JSON.stringify(data));
+    // Committee members: send the change to the live site
+    if (typeof cloudQueuePush === 'function') cloudQueuePush();
 }

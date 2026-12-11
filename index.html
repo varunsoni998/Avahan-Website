@@ -171,7 +171,7 @@
                 <div>
                     <p class="eyebrow"><i data-lucide="trophy"></i>Department standings</p>
                     <h2>Who rules <span class="hl">VCET</span></h2>
-                    <p class="section-sub">Points each department has earned, edition by edition, plus the all-time table. Updated by the committee as results come in.</p>
+                    <p class="section-sub">Points each department has earned this year and last year. Updated live by the committee as results come in.</p>
                 </div>
                 <div class="segmented" id="boardYearFilters"></div>
             </div>
@@ -386,17 +386,17 @@
 
             <div class="form-card">
                 <h3>Send us a message</h3>
-                <p>We reply on WhatsApp, usually within a day.</p>
+                <p>Pressing Send opens WhatsApp with your message ready for the Sports Secretary. We reply within a day.</p>
 
                 <form id="contactForm" class="form">
                     <div class="form-row">
                         <div class="field">
-                            <label>Full name</label>
-                            <input type="text" required placeholder="Sahil Verma" class="input">
+                            <label for="cfName">Full name</label>
+                            <input id="cfName" name="name" type="text" required autocomplete="name" placeholder="Sahil Verma" class="input">
                         </div>
                         <div class="field">
-                            <label>Department</label>
-                            <select required class="input">
+                            <label for="cfDept">Department</label>
+                            <select id="cfDept" name="department" required class="input">
                                 <option value="">Select</option>
                                 <option>EXTC</option>
                                 <option>VLSI</option>
@@ -411,19 +411,20 @@
                     </div>
                     <div class="form-row">
                         <div class="field">
-                            <label>Roll number</label>
-                            <input type="text" required placeholder="23AIDS102" class="input mono">
+                            <label for="cfRoll">Roll number</label>
+                            <input id="cfRoll" name="roll" type="text" required placeholder="23AIDS102" class="input mono">
                         </div>
                         <div class="field">
-                            <label>WhatsApp number</label>
-                            <input type="tel" required placeholder="10 digits" class="input">
+                            <label for="cfPhone">WhatsApp number</label>
+                            <input id="cfPhone" name="phone" type="tel" required inputmode="numeric" pattern="[0-9 +-]{10,15}" title="Your 10-digit WhatsApp number" placeholder="10 digits" class="input">
                         </div>
                     </div>
                     <div class="field">
-                        <label>Message</label>
-                        <textarea rows="4" required placeholder="Your question about trials, fixtures or slots" class="input"></textarea>
+                        <label for="cfMsg">Message</label>
+                        <textarea id="cfMsg" name="message" rows="4" required placeholder="Your question about trials, fixtures or slots" class="input"></textarea>
                     </div>
                     <button type="submit" class="btn btn-primary btn-lg btn-block">Send message</button>
+                    <p id="cfStatus" class="cf-status" role="status" aria-live="polite"></p>
                 </form>
             </div>
         </div>
@@ -519,19 +520,22 @@
             <div id="adminAuthScreen" class="auth">
                 <div class="lock"><i data-lucide="lock"></i></div>
                 <h3>Committee login</h3>
-                <p>Post bulletins, update standings, open sport forms, export squad lists and manage media.</p>
+                <p id="adminAuthMsg">Sign in with the Google account the committee added. Changes you make go live for everyone straight away.</p>
                 <div class="form">
-                    <input type="password" id="adminPinInput" placeholder="Passcode" class="input">
-                    <button onclick="verifyAdminAuth()" class="btn btn-primary btn-block">Unlock</button>
+                    <button id="adminGoogleBtn" onclick="adminSignIn()" class="btn btn-primary btn-block google-btn">
+                        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+                        Sign in with Google
+                    </button>
+                    <button id="adminSwitchBtn" onclick="adminLogout()" class="btn btn-secondary btn-block hidden">Use a different account</button>
                 </div>
-                <p class="hint">Default passcode <code>avahan@2027</code></p>
             </div>
 
             <div id="adminDashboardPanel" class="hidden">
                 <div class="admin-head">
                     <div>
-                        <span class="session">Signed in</span>
+                        <span class="session">Signed in · <span id="adminWho"></span></span>
                         <h3>AVAHAN admin</h3>
+                        <span id="cloudStatus" class="cloud-status saved">Saved · live for everyone</span>
                     </div>
                     <button onclick="adminLogout()" class="btn btn-secondary btn-sm" title="Lock and sign out">
                         <i data-lucide="log-out"></i>
@@ -543,11 +547,11 @@
                     <button onclick="switchAdminTab('news')" class="admin-tab active" data-tab="news">Bulletins <span class="count" id="adminNewsCount">0</span></button>
                     <button onclick="switchAdminTab('standings')" class="admin-tab" data-tab="standings">Standings</button>
                     <button onclick="switchAdminTab('winners')" class="admin-tab" data-tab="winners">Winners</button>
-                    <button onclick="switchAdminTab('registrations')" class="admin-tab" data-tab="registrations">Registrations <span class="count" id="adminRegCount">0</span></button>
+                    <button onclick="switchAdminTab('registrations')" class="admin-tab" data-tab="registrations">Registrations</button>
                     <button onclick="switchAdminTab('tournaments')" class="admin-tab" data-tab="tournaments">Sport forms <span class="count" id="adminTournCount">0</span></button>
                     <button onclick="switchAdminTab('gallery')" class="admin-tab" data-tab="gallery">Media <span class="count" id="adminGalCount">0</span></button>
                     <button onclick="switchAdminTab('trivia')" class="admin-tab" data-tab="trivia">Trivia <span class="count" id="adminTrivCount">0</span></button>
-                    <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export">Backup</button>
+                    <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export">Access &amp; backup</button>
                 </div>
 
                 <!-- Bulletins -->
@@ -616,7 +620,7 @@
                                 Edition
                                 <select id="admBoardYear" class="input" onchange="renderAdminStandings()"></select>
                             </label>
-                            <span class="muted" style="font-size:14px;font-weight:600">Leave an edition at 0 for every department to hide it from the public table</span>
+                            <span class="muted" style="font-size:14px;font-weight:600">Tap + or − and it saves by itself. The website updates within seconds.</span>
                         </div>
                         <div class="table-wrap">
                             <table class="data">
@@ -627,7 +631,6 @@
                             </table>
                         </div>
                         <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap">
-                            <button onclick="saveAdminStandings()" class="btn btn-primary">Save standings</button>
                             <button onclick="addBoardEdition()" class="btn btn-secondary"><i data-lucide="plus"></i>Add an edition</button>
                         </div>
                     </div>
@@ -705,11 +708,6 @@
                             <div><button type="submit" class="btn btn-primary">Add winner</button></div>
                         </form>
                     </div>
-                    <div class="panel publish-panel">
-                        <h4><i data-lucide="upload"></i>Publish to the website</h4>
-                        <p>Winners you add here show only on this computer until you publish them. Download the file, save it over <code>js/winners.js</code> in the project folder, then push to GitHub.</p>
-                        <button onclick="downloadWinnersFile()" class="btn btn-secondary"><i data-lucide="download"></i>Download winners.js</button>
-                    </div>
                     <div>
                         <p class="list-title">All winners</p>
                         <div id="adminWinnersList" class="rows"></div>
@@ -717,34 +715,11 @@
                 </div>
 
                 <!-- Registrations -->
-                <div id="adminTab-registrations" class="admin-tab-content hidden">
-                    <div class="bar">
-                        <label class="filter">
-                            Sport
-                            <select id="adminRegFilter" onchange="renderAdminRegistrations()" class="input">
-                                <option value="ALL">All sports</option>
-                            </select>
-                        </label>
-                        <button onclick="exportRegistrationsToCSV()" class="btn btn-secondary btn-sm">
-                            <i data-lucide="download"></i>
-                            Export CSV
-                        </button>
-                    </div>
-                    <div class="table-wrap">
-                        <table class="data">
-                            <thead>
-                                <tr>
-                                    <th>Reg ID</th>
-                                    <th>Sport</th>
-                                    <th>Team</th>
-                                    <th>Department</th>
-                                    <th>Captain</th>
-                                    <th>Players</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody id="adminRegTableBody"></tbody>
-                        </table>
+                <div id="adminTab-registrations" class="admin-tab-content hidden stack">
+                    <div class="panel">
+                        <h4><i data-lucide="clipboard-list"></i>Squad registrations</h4>
+                        <p class="muted" style="font-size:15px;margin:0 0 14px">Captains register on the Google Form. Every entry lands in the form's Responses, and each captain gets a copy by email.</p>
+                        <div id="adminRegPanel"></div>
                     </div>
                 </div>
 
@@ -892,11 +867,20 @@
                 </div>
 
                 <!-- Backup -->
-                <div id="adminTab-export" class="admin-tab-content hidden">
+                <div id="adminTab-export" class="admin-tab-content hidden stack">
+                    <div class="panel">
+                        <h4><i data-lucide="shield-check"></i>Who can use the admin area</h4>
+                        <p class="muted" style="font-size:15px;margin:0 0 14px">Add a committee member's Google email. They sign in with Google, with no passcode to share.</p>
+                        <div class="access-add">
+                            <input type="email" id="admAccessEmail" placeholder="name@gmail.com" class="input" onkeydown="if(event.key==='Enter'){event.preventDefault();addAdminEmail()}">
+                            <button onclick="addAdminEmail()" class="btn btn-primary"><i data-lucide="user-plus"></i>Add</button>
+                        </div>
+                        <div id="adminAccessList" class="rows" style="margin-top:14px"></div>
+                    </div>
                     <div class="backup-grid">
                         <div class="panel">
                             <h4><i data-lucide="download"></i>Download backup</h4>
-                            <p>All bulletins, standings, sport forms and registered teams as one JSON file.</p>
+                            <p>All bulletins, standings, winners, sport forms and media as one file. Good to keep a copy before the fest.</p>
                             <button onclick="exportDataJSON()" class="btn btn-secondary">Download avahan_data.json</button>
                         </div>
                         <div class="panel">
@@ -911,6 +895,7 @@
     </div>
 
     <script src="js/data.js"></script>
+    <script src="js/cloud.js"></script>
     <script src="js/forms.js"></script>
     <script src="js/winners.js"></script>
     <script src="js/app.js"></script>
