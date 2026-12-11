@@ -118,8 +118,10 @@ function cloudLoadAuth() {
             return new Promise(res => {
                 let first = true;
                 authMod.onAuthStateChanged(Cloud._auth, async user => {
+                    // Work out access first, then publish both together (avoids a brief "not allowed")
+                    const ok = user ? await cloudCheckAdmin(user) : false;
                     Cloud.user = user;
-                    Cloud.isAdmin = user ? await cloudCheckAdmin(user) : false;
+                    Cloud.isAdmin = ok;
                     if (first) { first = false; res(); }
                     window.dispatchEvent(new CustomEvent('avahan:auth'));
                 });
@@ -151,7 +153,11 @@ async function cloudSignIn() {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
-        await signInWithPopup(Cloud._auth, provider);
+        const result = await signInWithPopup(Cloud._auth, provider);
+        // Don't wait for the background listener: check access right here
+        const ok = await cloudCheckAdmin(result.user);
+        Cloud.user = result.user;
+        Cloud.isAdmin = ok;
     } catch (e) {
         if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
             await signInWithRedirect(Cloud._auth, provider);
