@@ -138,6 +138,48 @@ window.addEventListener('avahan:data', () => {
     if (typeof renderAdminWinners === 'function') renderAdminWinners();
 });
 
+/* ---------- Editing existing items ----------
+   Pressing the pencil on a row loads it into the form above; the button
+   changes to "Save changes" and a Cancel button appears. */
+function beginEdit(formId, values, editKey, label) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    form.reset();
+    Object.entries(values).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v == null ? '' : v; });
+    form.dataset.editId = String(editKey);
+    form.classList.add('editing');
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) { if (!btn.dataset.addLabel) btn.dataset.addLabel = btn.innerHTML; btn.innerHTML = '<i data-lucide="check"></i>Save changes'; }
+    if (!form.querySelector('.cancel-edit') && btn) {
+        const c = document.createElement('button');
+        c.type = 'button'; c.className = 'btn btn-secondary cancel-edit'; c.textContent = 'Cancel';
+        c.onclick = () => endEdit(formId);
+        btn.after(c);
+    }
+    const panel = form.closest('.panel');
+    const h = panel && panel.querySelector('h4');
+    if (h) { if (!h.dataset.addLabel) h.dataset.addLabel = h.innerHTML; h.innerHTML = '<i data-lucide="pencil"></i>Editing: ' + escapeHtml(label || ''); }
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    refreshIcons();
+}
+
+function endEdit(formId) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    delete form.dataset.editId;
+    form.classList.remove('editing');
+    form.reset();
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn && btn.dataset.addLabel) btn.innerHTML = btn.dataset.addLabel;
+    const c = form.querySelector('.cancel-edit'); if (c) c.remove();
+    const panel = form.closest('.panel');
+    const h = panel && panel.querySelector('h4');
+    if (h && h.dataset.addLabel) h.innerHTML = h.dataset.addLabel;
+    refreshIcons();
+}
+
+const EDIT_BTN = (fn, what) => `<button onclick="${fn}" class="icon-btn" title="Edit ${what}" aria-label="Edit ${what}"><i data-lucide="pencil"></i></button>`;
+
 // Tab Switching inside Admin Portal
 function switchAdminTab(tabName) {
     document.querySelectorAll('.admin-tab').forEach(tab => {
@@ -183,6 +225,7 @@ function renderAdminNews() {
                 </div>
             </div>
             <div class="tools">
+                ${EDIT_BTN(`editNews('${item.id}')`, 'bulletin')}
                 <button onclick="deleteNews('${item.id}')" class="icon-btn danger" title="Delete bulletin" aria-label="Delete bulletin">
                     <i data-lucide="trash-2"></i>
                 </button>
@@ -210,6 +253,17 @@ if (adminNewsForm) {
 
         if (!image) {
             image = '';
+        }
+
+        const editId = adminNewsForm.dataset.editId;
+        if (editId) {
+            const item = (store.news || []).find(n => n.id === editId);
+            if (item) Object.assign(item, { title, category, badge, summary, content, image, author });
+            saveStore(store);
+            endEdit('adminNewsForm');
+            renderAdminNews(); renderNews(); renderTicker();
+            adminToast('Bulletin updated');
+            return;
         }
 
         const newId = `news-${Date.now()}`;
@@ -246,6 +300,16 @@ if (adminNewsForm) {
 
         adminToast('Bulletin published. It is live now.');
     });
+}
+
+function editNews(id) {
+    const n = (getStore().news || []).find(x => x.id === id);
+    if (!n) return;
+    beginEdit('adminNewsForm', {
+        admNewsTitle: n.title, admNewsCategory: n.category, admNewsBadge: n.badge,
+        admNewsImage: String(n.image || '').startsWith('data:image/svg') ? '' : n.image,
+        admNewsAuthor: n.author, admNewsSummary: n.summary, admNewsContent: n.content
+    }, id, plainText(n.title));
 }
 
 function deleteNews(id) {
@@ -336,28 +400,42 @@ function renderAdminTournaments() {
     const store = getStore();
     const list = document.getElementById('adminTournamentsList');
     if (!list) return;
+    if (typeof renderGformPanel === 'function') renderGformPanel();
 
-    list.innerHTML = (store.tournaments || []).map(t => `
-        <div class="row">
+    list.innerHTML = (store.tournaments || []).map(t => {
+        const link = formLinkFor(t);
+        const view = link ? buildFormUrls(link, t).open : '';
+        const n = typeof gfCountFor === 'function' ? gfCountFor(t.sport) : null;
+        return `
+        <div class="row sport-row">
             <div class="main">
                 <img src="${resolveArt(t.banner, t.sport)}" class="thumb" alt="">
                 <div style="min-width:0">
                     <b>${escapeHtml(t.name)}</b>
-                    <span>${escapeHtml(t.teamSize || '')} · closes <span class="num">${escapeHtml(t.deadline || 'TBA')}</span> · ${t.status === 'OPEN' ? 'Open' : 'Closed'}</span>
+                    <span>${escapeHtml(t.teamSize || '')} · closes <span class="num">${escapeHtml(t.deadline || 'TBA')}</span> · <span class="state ${t.status === 'OPEN' ? 'open' : 'closed'}">${t.status === 'OPEN' ? 'Open' : 'Closed'}</span>${n !== null ? ` · <b class="num">${n}</b> ${n === 1 ? 'squad' : 'squads'}` : ''}</span>
                 </div>
             </div>
             <div class="tools">
-                <button onclick="toggleTournamentStatus('${t.id}')" class="btn btn-ghost btn-sm">
-                    ${t.status === 'OPEN' ? 'Close entries' : 'Reopen'}
-                </button>
-                <button onclick="deleteTournament('${t.id}')" class="icon-btn danger" title="Delete form" aria-label="Delete form">
-                    <i data-lucide="trash-2"></i>
-                </button>
+                ${view ? `<a href="${view}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form students fill in"><i data-lucide="eye"></i>Form</a>` : ''}
+                <button onclick="gfDownload('${escapeHtml(t.sport).replace(/'/g, "\\'")}')" class="btn btn-ghost btn-sm" title="Download this sport's squads"><i data-lucide="download"></i>Responses</button>
+                <button onclick="toggleTournamentStatus('${t.id}')" class="btn btn-ghost btn-sm">${t.status === 'OPEN' ? 'Close entries' : 'Reopen'}</button>
+                ${EDIT_BTN(`editTournament('${t.id}')`, 'sport')}
+                <button onclick="deleteTournament('${t.id}')" class="icon-btn danger" title="Delete sport" aria-label="Delete sport"><i data-lucide="trash-2"></i></button>
             </div>
-        </div>
-    `).join('');
+        </div>`;
+    }).join('');
 
     refreshIcons();
+}
+
+function editTournament(id) {
+    const t = (getStore().tournaments || []).find(x => x.id === id);
+    if (!t) return;
+    beginEdit('adminTournForm', {
+        admTournName: t.name, admTournSport: t.sport, admTournDeadline: t.deadline,
+        admTournDates: t.eventDates, admTournVenue: t.venue, admTournSize: t.teamSize,
+        admTournMin: t.minPlayers, admTournHeads: t.heads
+    }, id, t.name);
 }
 
 const adminTournForm = document.getElementById('adminTournForm');
@@ -378,6 +456,18 @@ if (adminTournForm) {
 
         if (!banner) {
             banner = '';
+        }
+
+        const editId = adminTournForm.dataset.editId;
+        if (editId) {
+            const t = (store.tournaments || []).find(x => x.id === editId);
+            if (t) Object.assign(t, { name, sport, deadline, eventDates, venue, teamSize, minPlayers, heads }, banner ? { banner } : {});
+            saveStore(store);
+            endEdit('adminTournForm');
+            renderAdminTournaments(); renderTournaments(); renderSportWall(); renderSportsTape();
+            gfAfterSportChange();
+            adminToast(name + ' updated');
+            return;
         }
 
         const newId = `tourn-${sport.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`;
@@ -406,6 +496,8 @@ if (adminTournForm) {
         updateAdminCounters();
         renderTournaments();
 
+        renderSportWall(); renderSportsTape();
+        gfAfterSportChange();
         adminToast(`${name} added and open for registration`);
     });
 }
@@ -417,7 +509,9 @@ function toggleTournamentStatus(id) {
     tourn.status = (tourn.status === 'OPEN' ? 'CLOSED' : 'OPEN');
     saveStore(store);
     renderAdminTournaments();
-    renderTournaments();
+    renderTournaments(); renderSportWall();
+    gfAfterSportChange();
+    adminToast(tourn.status === 'OPEN' ? tourn.sport + ' is open again' : tourn.sport + ' entries closed');
 }
 
 function deleteTournament(id) {
@@ -427,7 +521,8 @@ function deleteTournament(id) {
     saveStore(store);
     renderAdminTournaments();
     updateAdminCounters();
-    renderTournaments();
+    renderTournaments(); renderSportWall(); renderSportsTape();
+    gfAfterSportChange();
 }
 
 // =========================================================================
@@ -448,6 +543,7 @@ function renderAdminGallery() {
                 </div>
             </div>
             <div class="tools">
+                ${EDIT_BTN(`editGalleryItem('${item.id}')`, 'item')}
                 <button onclick="deleteGalleryItem('${item.id}')" class="icon-btn danger" title="Delete" aria-label="Delete">
                     <i data-lucide="trash-2"></i>
                 </button>
@@ -490,7 +586,8 @@ if (adminGalleryForm) {
             thumb = mediaUrl || '';
         }
 
-        const newId = `gal-${Date.now()}`;
+        const editId = adminGalleryForm.dataset.editId;
+        const newId = editId || `gal-${Date.now()}`;
         const newItem = {
             id: newId,
             title,
@@ -505,6 +602,15 @@ if (adminGalleryForm) {
         };
 
         store.gallery = store.gallery || [];
+        if (editId) {
+            const i = store.gallery.findIndex(g => g.id === editId);
+            if (i >= 0) store.gallery[i] = newItem;
+            saveStore(store);
+            endEdit('adminGalleryForm');
+            renderAdminGallery(); renderGallery();
+            adminToast('Media updated');
+            return;
+        }
         store.gallery.unshift(newItem);
         saveStore(store);
 
@@ -515,6 +621,13 @@ if (adminGalleryForm) {
 
         adminToast('Added to past editions');
     });
+}
+
+function editGalleryItem(id) {
+    const g = (getStore().gallery || []).find(x => x.id === id);
+    if (!g) return;
+    const media = g.type === 'video' ? (g.videoDirectUrl || g.videoEmbedUrl) : (String(g.url || '').startsWith('data:image/svg') ? '' : g.url);
+    beginEdit('adminGalleryForm', { admGalTitle: g.title, admGalYear: g.year, admGalSport: g.sport, admGalType: g.type, admGalUrl: media, admGalCaption: g.caption }, id, g.title);
 }
 
 function deleteGalleryItem(id) {
@@ -544,6 +657,7 @@ function renderAdminTrivia() {
                 </div>
             </div>
             <div class="tools">
+                ${EDIT_BTN(`editTrivia(${idx})`, 'question')}
                 <button onclick="deleteTrivia(${idx})" class="icon-btn danger" title="Delete" aria-label="Delete">
                     <i data-lucide="trash-2"></i>
                 </button>
@@ -579,6 +693,16 @@ if (adminTriviaForm) {
         };
 
         store.trivia = store.trivia || [];
+        const editIdx = adminTriviaForm.dataset.editId;
+        if (editIdx !== undefined && store.trivia[+editIdx]) {
+            newTrivia.id = store.trivia[+editIdx].id;
+            store.trivia[+editIdx] = newTrivia;
+            saveStore(store);
+            endEdit('adminTriviaForm');
+            renderAdminTrivia(); renderTriviaQuestion();
+            adminToast('Question updated');
+            return;
+        }
         store.trivia.push(newTrivia);
         saveStore(store);
 
@@ -589,6 +713,16 @@ if (adminTriviaForm) {
 
         adminToast('Question added');
     });
+}
+
+function editTrivia(idx) {
+    const t = (getStore().trivia || [])[idx];
+    if (!t) return;
+    beginEdit('adminTriviaForm', {
+        admTrivSport: t.sport, admTrivCorrect: t.answer, admTrivQuestion: t.question,
+        admTrivOpt1: t.options[0], admTrivOpt2: t.options[1], admTrivOpt3: t.options[2], admTrivOpt4: t.options[3],
+        admTrivExp: t.explanation
+    }, idx, t.question);
 }
 
 function deleteTrivia(idx) {

@@ -8,16 +8,30 @@ function publishedWinners() {
     return (typeof VCET_WINNERS !== 'undefined' ? VCET_WINNERS : []);
 }
 
+/* The first time the admin area opens, winners built into the site are copied
+   into the live data so every winner can be edited or removed from here. */
+function ensureWinnersImported() {
+    const store = getStore();
+    if (store.winnersImported) return;
+    const key = w => [w.name, w.competition, w.date].join('|').toLowerCase();
+    const merged = publishedWinners().slice();
+    const seen = new Set(merged.map(key));
+    (store.winners || []).forEach(w => { if (!seen.has(key(w))) { merged.push(w); seen.add(key(w)); } });
+    store.winners = merged;
+    store.winnersImported = true;
+    saveStore(store);
+}
+
 function renderAdminWinners() {
     const list = document.getElementById('adminWinnersList');
     if (!list) return;
-    const drafts = getStore().winners || [];
-    const rows = publishedWinners().map(w => ({ w, draft: false })).concat(drafts.map((w, i) => ({ w, draft: true, i })));
+    if (isAdminAuthenticated) ensureWinnersImported();
+    const rows = getStore().winners || [];
     if (rows.length === 0) {
         list.innerHTML = '<p class="muted" style="font-size:14px;font-weight:600">No winners yet. Add the first one above.</p>';
         return;
     }
-    list.innerHTML = rows.map(({ w, draft, i }) => {
+    list.innerHTML = rows.map((w, i) => {
         const info = DEPT_INFO[w.department] || { color: '#2346c8', text: '#fff' };
         return `
         <div class="row">
@@ -29,13 +43,22 @@ function renderAdminWinners() {
                 </div>
             </div>
             <div class="tools">
-                ${draft
-                    ? `<span class="muted" style="font-size:13px;font-weight:600">Live</span><button onclick="deleteWinnerDraft(${i})" class="icon-btn danger" title="Remove winner" aria-label="Remove winner"><i data-lucide="trash-2"></i></button>`
-                    : '<span class="muted" style="font-size:13px;font-weight:600">Built into the site</span>'}
+                ${EDIT_BTN(`editWinner(${i})`, 'winner')}
+                <button onclick="deleteWinnerDraft(${i})" class="icon-btn danger" title="Remove winner" aria-label="Remove winner"><i data-lucide="trash-2"></i></button>
             </div>
         </div>`;
     }).join('');
     refreshIcons();
+}
+
+function editWinner(i) {
+    const w = (getStore().winners || [])[i];
+    if (!w) return;
+    beginEdit('adminWinnerForm', {
+        admWinName: w.name, admWinMembers: w.members, admWinDept: w.department, admWinYear: w.studyYear,
+        admWinSport: w.sport, admWinComp: w.competition, admWinLevel: w.level, admWinPos: w.position,
+        admWinDate: w.date, admWinPhoto: w.photo, admWinNote: w.note
+    }, i, w.name);
 }
 
 const adminWinnerForm = document.getElementById('adminWinnerForm');
@@ -45,7 +68,7 @@ if (adminWinnerForm) {
         const val = id => document.getElementById(id).value.trim();
         const store = getStore();
         store.winners = store.winners || [];
-        store.winners.push({
+        const entry = ({
             name: val('admWinName'),
             members: val('admWinMembers'),
             department: val('admWinDept'),
@@ -58,6 +81,16 @@ if (adminWinnerForm) {
             photo: val('admWinPhoto'),
             note: val('admWinNote')
         });
+        const editIdx = adminWinnerForm.dataset.editId;
+        if (editIdx !== undefined && store.winners[+editIdx]) {
+            store.winners[+editIdx] = entry;
+            saveStore(store);
+            endEdit('adminWinnerForm');
+            renderAdminWinners();
+            adminToast('Winner updated');
+            return;
+        }
+        store.winners.push(entry);
         saveStore(store);
         adminWinnerForm.reset();
         renderAdminWinners();

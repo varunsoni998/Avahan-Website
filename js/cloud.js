@@ -168,7 +168,40 @@ async function cloudSignIn() {
     }
 }
 
+/* A short-lived Google key that lets the admin area read and edit the registration Google Form.
+   Asked for only when a committee member uses a Google Form button. */
+const GFORM_SCOPES = [
+    'https://www.googleapis.com/auth/forms.body',
+    'https://www.googleapis.com/auth/forms.responses.readonly'
+];
+
+async function cloudGoogleToken(interactive) {
+    const valid = t => t && t.exp > Date.now() && Cloud.user && t.uid === Cloud.user.uid;
+    if (valid(Cloud._gtok)) return Cloud._gtok.token;
+    try {
+        const saved = JSON.parse(sessionStorage.getItem('avahan_gtok') || 'null');
+        if (valid(saved)) { Cloud._gtok = saved; return saved.token; }
+    } catch (e) {}
+    if (!interactive) return null;
+    await cloudLoadAuth();
+    const { GoogleAuthProvider, reauthenticateWithPopup } = Cloud._authMod;
+    const provider = new GoogleAuthProvider();
+    GFORM_SCOPES.forEach(sc => provider.addScope(sc));
+    provider.setCustomParameters({ login_hint: Cloud.user.email });
+    const res = await reauthenticateWithPopup(Cloud._auth.currentUser, provider);
+    const cred = GoogleAuthProvider.credentialFromResult(res);
+    Cloud._gtok = { token: cred.accessToken, exp: Date.now() + 50 * 60 * 1000, uid: Cloud.user.uid };
+    try { sessionStorage.setItem('avahan_gtok', JSON.stringify(Cloud._gtok)); } catch (e) {}
+    return Cloud._gtok.token;
+}
+
+function cloudForgetGoogleToken() {
+    Cloud._gtok = null;
+    try { sessionStorage.removeItem('avahan_gtok'); } catch (e) {}
+}
+
 async function cloudSignOut() {
+    cloudForgetGoogleToken();
     await cloudLoadAuth();
     await Cloud._authMod.signOut(Cloud._auth);
 }

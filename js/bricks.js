@@ -312,7 +312,7 @@
         ['.leader-card h3', () => ({ stud: innerWidth < 700 ? 2.4 : 3, rows: 14, plate: YEL, letter: INK, outline: WHITE })],
         ['.rulebook-card h3', () => ({ stud: innerWidth < 700 ? 2.4 : 3, rows: 14, plate: YEL, letter: INK, outline: WHITE })],
         ['.form-card h3', () => ({ stud: innerWidth < 700 ? 2.4 : 3, rows: 13, plate: BLUE, letter: WHITE, outline: INK })],
-        ['.btn-primary:not(.btn-sm), .tourn-body .btn', el => Object.assign({ mode: 'box', upper: true, stud: 2.4, rows: 11, fatten: 0.3, wide: 1.05, block: el.classList.contains('btn-block') }, el.disabled ? { plate: '#ddd5c4', letter: '#3d362b', outline: null } : { plate: RED, letter: WHITE, outline: INK })],
+        ['.btn-primary:not(.btn-sm):not(#adminModal *), .tourn-body .btn', el => Object.assign({ mode: 'box', upper: true, stud: 2.4, rows: 11, fatten: 0.3, wide: 1.05, block: el.classList.contains('btn-block') }, el.disabled ? { plate: '#ddd5c4', letter: '#3d362b', outline: null } : { plate: RED, letter: WHITE, outline: INK })],
         ['.btn-yellow:not(.btn-sm)', el => ({ mode: 'box', upper: true, stud: 2.4, rows: 11, fatten: 0.3, wide: 1.05, block: el.classList.contains('btn-block'), plate: YEL, letter: INK, outline: WHITE })],
     ];
     const watched = new WeakSet();

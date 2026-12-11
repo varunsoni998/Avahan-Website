@@ -11,6 +11,8 @@ let winLevel = 'ALL';
 let winYear = 'ALL';
 
 function allWinners() {
+    // Once the committee has opened the admin area, the live list is the full list
+    try { const st = getStore(); if (st.winnersImported) return (st.winners || []).map(w => ({ ...w, _draft: false })); } catch (e) {}
     const published = (typeof VCET_WINNERS !== 'undefined' ? VCET_WINNERS : []).map(w => ({ ...w, _draft: false }));
     let drafts = [];
     try { drafts = (getStore().winners || []).map(w => ({ ...w, _draft: false })); } catch (e) { drafts = []; }
