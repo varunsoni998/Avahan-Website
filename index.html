@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Graduate&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/bricks.css">
     <script>try { if (!sessionStorage.getItem('avahan_intro_seen')) document.documentElement.classList.add('show-intro'); } catch (e) {}</script>
 
 
@@ -120,7 +121,7 @@
                 <h1>Avahan <span class="year">2027</span></h1>
                 <span class="hero-tag">#MORE THAN A GAME</span>
                 <p class="hero-lede">
-                    <strong>8 departments. 15 sports. 3 days</strong> to settle who runs the ground. Captains, register your department's squad and get your entry slip.
+                    <strong>8 departments. 15 sports. 3 days</strong> to settle who runs the ground. Captains, register your department's squad before 28 December.
                 </p>
                 <div class="hero-actions">
                     <a href="#registrations" class="btn btn-primary btn-lg">
@@ -223,14 +224,10 @@
                 <div>
                     <p class="eyebrow"><i data-lucide="clipboard-list"></i>Registration</p>
                     <h2>Pick a sport. <span class="hl">Bring your squad.</span></h2>
-                    <p class="section-sub">Open to EXTC, VLSI, Civil, Mechanical, IT, AIDS, CSE-DS and Comps. Register and you get an ID and an entry slip for the toss desk.</p>
+                    <p class="section-sub">Open to EXTC, VLSI, Civil, Mechanical, IT, AIDS, CSE-DS and Comps. Pick your sport and fill in the committee's Google Form. One form per squad, filled in by the captain.</p>
                 </div>
                 <div class="head-actions">
                     <span class="deadline"><i data-lucide="clock"></i>Entries close <span class="num">28 Dec</span></span>
-                    <button onclick="openCheckRegistrationModal()" class="btn btn-secondary btn-sm">
-                        <i data-lucide="search"></i>
-                        Find my slip
-                    </button>
                 </div>
             </div>
 
@@ -456,141 +453,21 @@
 
     <!-- ============================== MODALS ============================== -->
 
-    <!-- Registration form -->
-    <div id="registrationModal" class="modal hidden">
-        <div class="modal-panel">
+    <!-- Registration: the committee's Google Form, shown inside the site -->
+    <div id="gformModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gformTitle">
+        <div class="modal-panel lg gform-panel">
             <button onclick="closeRegistrationModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
-
-            <span id="regModalSportTag" class="kicker">Squad registration</span>
-            <h3 id="regModalTitle" class="title">Register your squad</h3>
-            <p id="regModalSubtitle" class="lede">Every player needs a valid VCET college ID on match day.</p>
-
-            <form id="teamRegistrationForm" class="form">
-                <input type="hidden" id="regTournamentId">
-
-                <div class="field">
-                    <label>Sport</label>
-                    <select id="regTournamentSelect" required class="input"></select>
-                </div>
-
-                <div class="form-row">
-                    <div class="field">
-                        <label>Team name</label>
-                        <input type="text" id="regTeamName" required placeholder="COMPS Strikers" class="input">
-                    </div>
-                    <div class="field">
-                        <label>Department</label>
-                        <select id="regDepartment" required class="input">
-                            <option value="">Select</option>
-                            <option value="EXTC">EXTC · Electronics and Telecom</option>
-                            <option value="VLSI">VLSI Design</option>
-                            <option value="CIVIL">Civil Engineering</option>
-                            <option value="MECHANICAL">Mechanical Engineering</option>
-                            <option value="IT">IT · Information Technology</option>
-                            <option value="AIDS">AIDS · AI and Data Science</option>
-                            <option value="CSE-DS">CSE-DS · Computer Science, Data Science</option>
-                            <option value="COMPS">COMPS · Computer Engineering</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="field">
-                        <label>Year</label>
-                        <select id="regYear" required class="input">
-                            <option>1st Year (FE)</option>
-                            <option>2nd Year (SE)</option>
-                            <option>3rd Year (TE)</option>
-                            <option>4th Year (BE)</option>
-                            <option>Mixed Departmental Squad</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label>Captain's name</label>
-                        <input type="text" id="regCaptainName" required placeholder="Full name" class="input">
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="field">
-                        <label>Captain's VCET email</label>
-                        <input type="email" id="regCaptainEmail" required placeholder="name.branch@vcet.edu.in" class="input">
-                    </div>
-                    <div class="field">
-                        <label>Captain's WhatsApp</label>
-                        <input type="tel" id="regCaptainPhone" required placeholder="10 digits" class="input">
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label style="display:flex;justify-content:space-between">
-                        <span>Players, separated by commas</span>
-                        <span id="regSquadLimitHint" class="hint">Squad size</span>
-                    </label>
-                    <textarea id="regPlayerNames" rows="3" required placeholder="Aditya Raut (C), Sahil K, Devendra P" class="input"></textarea>
-                </div>
-
-                <label class="check" for="regRulesAgree">
-                    <input type="checkbox" id="regRulesAgree" required>
-                    <span>Every player listed is an enrolled VCET student of our department and will follow the AVAHAN fair play code.</span>
-                </label>
-
-                <div class="modal-actions">
-                    <button type="button" onclick="closeRegistrationModal()" class="btn btn-secondary">Cancel</button>
-                    <button type="submit" class="btn btn-primary grow">Submit and get entry slip</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Entry slip -->
-    <div id="slipModal" class="modal center hidden">
-        <div class="modal-panel md">
-            <button onclick="closeSlipModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
-            <span class="kicker">You're in</span>
-            <h3 class="title" style="margin-bottom:20px">Your entry slip</h3>
-
-            <div id="printableSlip" class="slip">
-                <div class="slip-head">
-                    <img src="assets/vcet_logo_black.png" alt="VCET">
-                    <div>
-                        <b>AVAHAN 2027</b>
-                        <span>Match entry slip</span>
-                    </div>
-                </div>
-                <div class="slip-id"><span>Reg ID</span><span id="slipRegId">AVH-2027-CRIC-001</span></div>
-                <div class="slip-rows">
-                    <div class="ticket-row"><span>Event</span><b id="slipTournament">Box Cricket Championship 2027</b></div>
-                    <div class="ticket-row"><span>Team</span><b id="slipTeamName">COMPS Strikers</b></div>
-                    <div class="ticket-row"><span>Department</span><b id="slipDepartment">COMPS</b></div>
-                    <div class="ticket-row"><span>Captain</span><b id="slipCaptain">Aditya</b></div>
-                    <div class="ticket-row"><span>Players</span><b id="slipPlayerCount" class="num">10</b></div>
-                    <div class="ticket-row"><span>Registered</span><b id="slipTimestamp" class="num">2026-11-05 13:30</b></div>
-                </div>
-                <div class="slip-foot">
-                    <div class="barcode"></div>
-                    <p>Show this slip with every player's college ID at the toss desk.</p>
-                </div>
+            <span id="gformTag" class="kicker">Squad registration</span>
+            <h3 id="gformTitle" class="title">Register your squad</h3>
+            <p class="lede">Fill in the form below. Google sends a copy of your answers to the email you enter. Every player needs a valid VCET college ID on match day.</p>
+            <div class="gform-frame">
+                <div class="gform-loading"><span class="spinner"></span>Loading the form…</div>
+                <iframe id="gformFrame" title="Registration form" loading="lazy"></iframe>
             </div>
-
-            <div class="modal-actions" style="margin-top:20px">
-                <button onclick="printSlip()" class="btn btn-secondary grow"><i data-lucide="printer"></i>Print slip</button>
-                <button onclick="closeSlipModal()" class="btn btn-primary grow">Done</button>
+            <div class="modal-actions">
+                <a id="gformOpen" href="#" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="external-link"></i>Open the form in a new tab</a>
+                <button onclick="closeRegistrationModal()" class="btn btn-primary grow">Done</button>
             </div>
-        </div>
-    </div>
-
-    <!-- Find a slip -->
-    <div id="checkRegModal" class="modal center hidden">
-        <div class="modal-panel sm">
-            <button onclick="closeCheckRegistrationModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
-            <h3 class="title">Find my slip</h3>
-            <p class="lede">Enter your registration ID, team name or captain's name.</p>
-            <div class="form">
-                <input type="text" id="checkRegInput" placeholder="AVH-2027-CRIC-101" class="input mono">
-                <button onclick="findRegistration()" class="btn btn-primary btn-block">Search</button>
-            </div>
-            <div id="checkRegResult" class="result-box hidden"></div>
         </div>
     </div>
 
@@ -1034,11 +911,13 @@
     </div>
 
     <script src="js/data.js"></script>
+    <script src="js/forms.js"></script>
     <script src="js/winners.js"></script>
     <script src="js/app.js"></script>
     <script src="js/fx.js"></script>
     <script src="js/scrollfx.js"></script>
     <script src="js/intro.js"></script>
+    <script src="js/bricks.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/admin-winners.js"></script>
 </body>

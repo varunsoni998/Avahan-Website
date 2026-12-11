@@ -396,6 +396,7 @@ function renderTournaments() {
 
     grid.innerHTML = tournaments.map(tourn => {
         const open = tourn.status === 'OPEN';
+        const hasForm = !!formLinkFor(tourn);
         const heads = (tourn.heads || '').split('|').map(h => h.trim()).filter(Boolean);
         return `
         <article class="card tourn-card">
@@ -414,8 +415,8 @@ function renderTournaments() {
                     <li><i data-lucide="calendar"></i><span>${escapeHtml(tourn.eventDates || 'Jan 09 - Jan 11, 2027')}</span></li>
                 </ul>
                 ${heads.length ? `<div class="heads"><b>Event heads</b>${heads.map(escapeHtml).join('<br>')}</div>` : ''}
-                <button onclick="openRegistrationModal('${tourn.id}')" class="btn btn-block" ${open ? '' : 'disabled'}>
-                    ${open ? 'Register squad' : 'Registration closed'}
+                <button onclick="openRegistrationModal('${tourn.id}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
+                    ${!open ? 'Registration closed' : hasForm ? 'Register squad' : 'Form opens soon'}
                 </button>
             </div>
         </article>`;
@@ -431,35 +432,58 @@ function renderTournaments() {
     refreshIcons();
 }
 
+// Registrations go through the committee's Google Form (links live in js/forms.js)
+function formLinkFor(tourn) {
+    const cfg = (typeof REGISTRATION_FORMS !== 'undefined') ? REGISTRATION_FORMS : {};
+    const own = cfg.sports && tourn ? (cfg.sports[tourn.id] || '').trim() : '';
+    if (own) return { url: own, shared: false };
+    const all = (cfg.all || '').trim();
+    return all ? { url: all, shared: true } : null;
+}
+
+function buildFormUrls(link, tourn) {
+    let open = link.url;
+    const cfg = (typeof REGISTRATION_FORMS !== 'undefined') ? REGISTRATION_FORMS : {};
+    // Pre-select the sport on the shared form, when the committee has set that up
+    if (link.shared && cfg.sportQuestionId && tourn) {
+        open += (open.includes('?') ? '&' : '?') + 'usp=pp_url&' + encodeURIComponent(cfg.sportQuestionId.trim()) + '=' + encodeURIComponent(tourn.sport);
+    }
+    // Full docs.google.com links can be shown inside the site; short forms.gle links can't
+    const canEmbed = /docs\.google\.com\/forms\//.test(open) && /\/viewform/.test(open);
+    const embed = canEmbed ? open + (open.includes('?') ? '&' : '?') + 'embedded=true' : null;
+    return { open, embed };
+}
+
 function openRegistrationModal(tournamentId) {
     const store = getStore();
-    const modal = document.getElementById('registrationModal');
-    const select = document.getElementById('regTournamentSelect');
-    const hiddenId = document.getElementById('regTournamentId');
-    const sportTag = document.getElementById('regModalSportTag');
-    const title = document.getElementById('regModalTitle');
-    const limitHint = document.getElementById('regSquadLimitHint');
+    const tourn = (store.tournaments || []).find(t => t.id === tournamentId);
+    const link = formLinkFor(tourn);
+    if (!link) return;
+    const urls = buildFormUrls(link, tourn);
 
-    if (!modal) return;
+    if (!urls.embed) { window.open(urls.open, '_blank', 'noopener'); return; }
 
-    if (tournamentId) {
-        const tourn = store.tournaments.find(t => t.id === tournamentId);
-        if (tourn) {
-            if (select) select.value = tourn.id;
-            if (hiddenId) hiddenId.value = tourn.id;
-            if (sportTag) sportTag.textContent = `${tourn.sport} · squad registration`;
-            if (title) title.textContent = tourn.name;
-            if (limitHint) limitHint.textContent = `${tourn.teamSize || 'At least ' + (tourn.minPlayers || 1) + ' players'}`;
-        }
-    }
+    const modal = document.getElementById('gformModal');
+    const frame = document.getElementById('gformFrame');
+    if (!modal || !frame) { window.open(urls.open, '_blank', 'noopener'); return; }
+
+    document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · squad registration` : 'Squad registration';
+    document.getElementById('gformTitle').textContent = tourn ? tourn.name : 'Register your squad';
+    document.getElementById('gformOpen').href = urls.open;
+    modal.classList.remove('loaded');
+    frame.onload = () => modal.classList.add('loaded');
+    if (frame.getAttribute('src') !== urls.embed) frame.setAttribute('src', urls.embed);
+    else modal.classList.add('loaded');
 
     modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
     refreshIcons();
 }
 
 function closeRegistrationModal() {
-    const modal = document.getElementById('registrationModal');
+    const modal = document.getElementById('gformModal');
     if (modal) modal.classList.add('hidden');
+    document.body.style.overflow = '';
 }
 
 // When tournament dropdown changes in registration form
@@ -943,14 +967,16 @@ function setupEventListeners() {
             if (m) m.classList.add('hidden');
         });
         closeMediaModal();
+        closeRegistrationModal();
     });
 
-    ['registrationModal', 'slipModal', 'checkRegModal', 'articleModal', 'mediaModal', 'rulebookModal'].forEach(modalId => {
+    ['gformModal', 'slipModal', 'checkRegModal', 'articleModal', 'mediaModal', 'rulebookModal'].forEach(modalId => {
         const modal = document.getElementById(modalId);
         if (modal) {
             modal.addEventListener('click', (e) => {
                 if (e.target === modal) {
                     modal.classList.add('hidden');
+                    if (modalId === 'gformModal') document.body.style.overflow = '';
                     if (modalId === 'mediaModal') {
                         document.getElementById('mediaContainer').innerHTML = '';
                     }

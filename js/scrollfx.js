@@ -82,6 +82,7 @@
         });
     }
     function setupScoreboardHeadlines() {
+        if (window.AVAHAN_BRICKS) return;   // headings are built from studs instead (js/bricks.js)
         document.querySelectorAll('.section h2').forEach(h => {
             h.classList.remove('h-rise');
             const letters = [];

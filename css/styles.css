@@ -696,6 +696,22 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .modal-panel.md { max-width: 520px; }
 .modal-panel.lg { max-width: 760px; }
 .modal-panel.xl { max-width: 1000px; }
+/* Google Form registration */
+.gform-panel { padding-bottom: 24px; }
+.gform-frame { position: relative; height: clamp(360px, calc(100vh - 340px), 720px); border: var(--border); border-radius: var(--r-lg, 14px); overflow: hidden; background: #fff; margin-bottom: 16px; }
+.gform-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity 300ms ease; }
+.gform-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; color: var(--ink-2); }
+.gform-loading .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line, #d9cfbb); border-top-color: var(--red); animation: gspin 800ms linear infinite; }
+@keyframes gspin { to { transform: rotate(360deg); } }
+#gformModal.loaded .gform-frame iframe { opacity: 1; }
+#gformModal.loaded .gform-loading { display: none; }
+@media (max-width: 640px) {
+    #gformModal { padding: 12px 8px; }
+    .gform-panel { padding: 20px 16px; }
+    .gform-panel .lede { margin-bottom: 14px; }
+    .gform-frame { height: clamp(360px, calc(100vh - 290px), 680px); }
+    .gform-panel .modal-actions { flex-direction: column; }
+}
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .modal-close { position: absolute; top: 18px; right: 18px; border: var(--border); background: var(--card); }
 .modal-panel h3.title { font-family: var(--font-display); font-weight: 400; font-size: 38px; line-height: 1; text-transform: uppercase; padding-right: 48px; }
