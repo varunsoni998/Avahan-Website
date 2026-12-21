@@ -450,6 +450,8 @@ function renderTournaments() {
 
 // Registrations go through the committee's Google Form (links live in js/forms.js)
 function formLinkFor(tourn) {
+    // A sport's own form, made from the admin area, comes first
+    if (tourn && tourn.form && tourn.form.url) return { url: tourn.form.url, shared: false };
     const cfg = (typeof REGISTRATION_FORMS !== 'undefined') ? REGISTRATION_FORMS : {};
     const own = cfg.sports && tourn ? (cfg.sports[tourn.id] || '').trim() : '';
     if (own) return { url: own, shared: false };

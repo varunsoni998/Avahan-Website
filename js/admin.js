@@ -416,8 +416,11 @@ function renderAdminTournaments() {
                 </div>
             </div>
             <div class="tools">
-                ${view ? `<a href="${view}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form students fill in"><i data-lucide="eye"></i>Form</a>` : ''}
-                <button onclick="gfDownload('${escapeHtml(t.sport).replace(/'/g, "\\'")}')" class="btn btn-ghost btn-sm" title="Download this sport's squads"><i data-lucide="download"></i>Responses</button>
+                ${view ? `<a href="${view}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form students fill in"><i data-lucide="eye"></i>${t.form && t.form.id ? 'Form' : 'Shared form'}</a>` : ''}
+                ${t.form && t.form.id
+                    ? `<a href="${t.form.edit}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="Change this sport's questions"><i data-lucide="file-pen-line"></i>Edit form</a>`
+                    : `<button onclick="gfCreateFormFor('${t.id}')" class="btn btn-ghost btn-sm" ${GF.creating === t.id ? 'disabled' : ''} title="Make a separate Google Form for this sport"><i data-lucide="file-plus"></i>${GF.creating === t.id ? 'Making…' : 'Make form'}</button>`}
+                <button onclick="gfDownload('${t.id}')" class="btn btn-ghost btn-sm" title="Download this sport's squads"><i data-lucide="download"></i>Responses</button>
                 <button onclick="toggleTournamentStatus('${t.id}')" class="btn btn-ghost btn-sm">${t.status === 'OPEN' ? 'Close entries' : 'Reopen'}</button>
                 ${EDIT_BTN(`editTournament('${t.id}')`, 'sport')}
                 <button onclick="deleteTournament('${t.id}')" class="icon-btn danger" title="Delete sport" aria-label="Delete sport"><i data-lucide="trash-2"></i></button>
@@ -465,7 +468,7 @@ if (adminTournForm) {
             saveStore(store);
             endEdit('adminTournForm');
             renderAdminTournaments(); renderTournaments(); renderSportWall(); renderSportsTape();
-            gfAfterSportChange();
+            gfAfterSportChange(editId);
             adminToast(name + ' updated');
             return;
         }
@@ -510,7 +513,7 @@ function toggleTournamentStatus(id) {
     saveStore(store);
     renderAdminTournaments();
     renderTournaments(); renderSportWall();
-    gfAfterSportChange();
+    gfAfterSportChange(id);
     adminToast(tourn.status === 'OPEN' ? tourn.sport + ' is open again' : tourn.sport + ' entries closed');
 }
 

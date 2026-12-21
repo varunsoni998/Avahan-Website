@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    { "source": "/:path*", "has": [{ "type": "host", "value": "avahan-six.vercel.app" }], "destination": "https://www.avahan.site/:path*", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/__/auth/:path*", "destination": "https://avahan-vcet.firebaseapp.com/__/auth/:path*" },
+    { "source": "/__/firebase/:path*", "destination": "https://avahan-vcet.firebaseapp.com/__/firebase/:path*" }
+  ]
+}

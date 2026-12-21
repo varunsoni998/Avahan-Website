@@ -11,7 +11,9 @@
  */
 const FIREBASE_CONFIG = {
     apiKey: "AIzaSyCQbKKkIvXPXEd4ECFoqcmPRMCvKJDW0wA",
-    authDomain: "avahan-vcet.firebaseapp.com",
+    // On the live site, sign-in runs through the site's own address (see vercel.json),
+    // so it also works in browsers that block pop-ups or third-party cookies.
+    authDomain: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === 'file:') ? "avahan-vcet.firebaseapp.com" : location.host,
     projectId: "avahan-vcet",
     storageBucket: "avahan-vcet.firebasestorage.app",
     messagingSenderId: "602528987119",
@@ -115,6 +117,20 @@ function cloudLoadAuth() {
         .then(authMod => {
             Cloud._authMod = authMod;
             Cloud._auth = authMod.getAuth(Cloud._app);
+            // Coming back from a Google sign-in page (used when pop-ups are blocked)
+            authMod.getRedirectResult(Cloud._auth).then(res => {
+                try { sessionStorage.removeItem('avahan_auth_pending'); } catch (x) {}
+                if (!res) return;
+                let want = false;
+                try { want = sessionStorage.getItem('avahan_want_gtok') === '1'; sessionStorage.removeItem('avahan_want_gtok'); } catch (x) {}
+                const cred = authMod.GoogleAuthProvider.credentialFromResult(res);
+                if (want && cred && cred.accessToken) {
+                    Cloud._gtok = { token: cred.accessToken, exp: Date.now() + 50 * 60 * 1000, uid: res.user.uid };
+                    try { sessionStorage.setItem('avahan_gtok', JSON.stringify(Cloud._gtok)); } catch (x) {}
+                }
+                // Reopen the committee area where the person left it
+                if (typeof openAdminModal === 'function') setTimeout(openAdminModal, 300);
+            }).catch(err => console.warn('Sign-in did not finish', err));
             return new Promise(res => {
                 let first = true;
                 authMod.onAuthStateChanged(Cloud._auth, async user => {
@@ -160,6 +176,7 @@ async function cloudSignIn() {
         Cloud.isAdmin = ok;
     } catch (e) {
         if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+            try { sessionStorage.setItem('avahan_auth_pending', '1'); } catch (x) {}
             await signInWithRedirect(Cloud._auth, provider);
             return;
         }
@@ -188,7 +205,18 @@ async function cloudGoogleToken(interactive) {
     const provider = new GoogleAuthProvider();
     GFORM_SCOPES.forEach(sc => provider.addScope(sc));
     provider.setCustomParameters({ login_hint: Cloud.user.email });
-    const res = await reauthenticateWithPopup(Cloud._auth.currentUser, provider);
+    let res;
+    try {
+        res = await reauthenticateWithPopup(Cloud._auth.currentUser, provider);
+    } catch (e) {
+        if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+            // No pop-ups here: go to Google and come back; the key is picked up on return
+            try { sessionStorage.setItem('avahan_want_gtok', '1'); sessionStorage.setItem('avahan_auth_pending', '1'); } catch (x) {}
+            await Cloud._authMod.reauthenticateWithRedirect(Cloud._auth.currentUser, provider);
+            return null;
+        }
+        throw e;
+    }
     const cred = GoogleAuthProvider.credentialFromResult(res);
     Cloud._gtok = { token: cred.accessToken, exp: Date.now() + 50 * 60 * 1000, uid: Cloud.user.uid };
     try { sessionStorage.setItem('avahan_gtok', JSON.stringify(Cloud._gtok)); } catch (e) {}
@@ -259,7 +287,13 @@ function cloudStatus(state, msg) {
 
 /* Start listening as soon as the browser is free, so the page itself loads first */
 (function () {
-    const start = () => cloudStartLive();
+    const start = () => {
+        cloudStartLive();
+        // Finish a Google sign-in that went to Google's page and came back
+        let pending = false;
+        try { pending = sessionStorage.getItem('avahan_auth_pending') === '1'; } catch (x) {}
+        if (pending) cloudLoadAuth();
+    };
     if (document.readyState === 'complete') setTimeout(start, 50);
     else window.addEventListener('load', () => ('requestIdleCallback' in window) ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
 })();
