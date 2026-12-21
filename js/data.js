@@ -12,8 +12,12 @@ const AVAHAN_DEPARTMENTS = [
     "IT",
     "AIDS",
     "CSE-DS",
-    "COMPS"
+    "COMPS",
+    "ASH"
 ];
+
+/* How many intra-college teams one department may enter in each sport */
+const DEPT_TEAM_LIMIT = { default: 3, ASH: 4 };
 
 /* Department team colours. Each department plays as a team with its own kit. */
 const DEPT_INFO = {
@@ -24,7 +28,8 @@ const DEPT_INFO = {
     'IT':         { name: 'Information Technology',        color: '#2346c8', text: '#ffffff' },
     'AIDS':       { name: 'AI and Data Science',           color: '#0f9b8e', text: '#ffffff' },
     'CSE-DS':     { name: 'Computer Science, Data Science', color: '#1f9e5a', text: '#ffffff' },
-    'COMPS':      { name: 'Computer Engineering',          color: '#ffc82c', text: '#16130e' }
+    'COMPS':      { name: 'Computer Engineering',          color: '#ffc82c', text: '#16130e' },
+    'ASH':        { name: 'Applied Sciences and Humanities', color: '#d6336c', text: '#ffffff' }
 };
 const DEPT_SHORT = { 'MECHANICAL': 'MECH' };
 
@@ -63,6 +68,8 @@ const COURT_ART = (() => {
         tabletennis: draw('#1a5fb4', '<rect x="150" y="100" width="500" height="250"/><line x1="150" y1="225" x2="650" y2="225" stroke-width="3"/><line x1="400" y1="75" x2="400" y2="375" stroke-width="9" stroke="#16130e"/>'),
         carrom: draw('#e8b26a', '<rect x="220" y="30" width="390" height="390" rx="8" stroke-width="7"/><rect x="280" y="90" width="270" height="270"/><circle cx="415" cy="225" r="54" stroke="#d7263d"/><circle cx="415" cy="225" r="14" fill="#d7263d" stroke="#d7263d"/><circle cx="244" cy="54" r="16" fill="#16130e"/><circle cx="586" cy="54" r="16" fill="#16130e"/><circle cx="244" cy="396" r="16" fill="#16130e"/><circle cx="586" cy="396" r="16" fill="#16130e"/>', { stroke: '#16130e' }),
         armwrestling: draw('#16130e', '<rect x="190" y="100" width="420" height="250" rx="16"/><line x1="400" y1="100" x2="400" y2="350" stroke-dasharray="8 12"/><circle cx="325" cy="225" r="34" stroke="#ffc82c"/><circle cx="475" cy="225" r="34" stroke="#ffc82c"/><rect x="214" y="186" width="40" height="78" rx="8" stroke="#d7263d"/><rect x="546" y="186" width="40" height="78" rx="8" stroke="#d7263d"/>'),
+        hyrox: draw('#16130e', '<rect x="70" y="70" width="660" height="310" rx="10"/><line x1="70" y1="147" x2="730" y2="147" stroke-dasharray="14 12"/><line x1="70" y1="225" x2="730" y2="225" stroke-dasharray="14 12"/><line x1="70" y1="303" x2="730" y2="303" stroke-dasharray="14 12"/><rect x="560" y="96" width="70" height="30" fill="#ffc82c" stroke="#ffc82c"/><rect x="460" y="252" width="70" height="30" fill="#ffc82c" stroke="#ffc82c"/><circle cx="190" cy="186" r="22" stroke="#d7263d"/><circle cx="300" cy="342" r="22" stroke="#d7263d"/>'),
+        deadlift: draw('#6a3fb5', '<rect x="150" y="300" width="500" height="40" fill="#3d2470" stroke-width="4"/><line x1="130" y1="225" x2="670" y2="225" stroke-width="9"/><rect x="170" y="150" width="34" height="150" rx="6" fill="#16130e"/><rect x="212" y="165" width="24" height="120" rx="5" fill="#d7263d"/><rect x="596" y="150" width="34" height="150" rx="6" fill="#16130e"/><rect x="564" y="165" width="24" height="120" rx="5" fill="#d7263d"/>'),
         ground: draw('#2346c8', '<ellipse cx="400" cy="225" rx="350" ry="180"/><ellipse cx="400" cy="225" rx="305" ry="145"/><ellipse cx="400" cy="225" rx="260" ry="112" stroke="#ffc82c"/><rect x="368" y="182" width="64" height="86" fill="#ffc82c" fill-opacity="0.35"/>')
     };
 })();
@@ -80,6 +87,8 @@ function artForSport(sport) {
     if (s.includes('table')) return COURT_ART.tabletennis;
     if (s.includes('carrom')) return COURT_ART.carrom;
     if (s.includes('arm')) return COURT_ART.armwrestling;
+    if (s.includes('hyrox')) return COURT_ART.hyrox;
+    if (s.includes('deadlift') || s.includes('lift')) return COURT_ART.deadlift;
     return COURT_ART.ground;
 }
 
@@ -123,7 +132,7 @@ const AVAHAN_DEFAULT_DATA = {
         slogan: "#MORE THAN A GAME",
         university: "Vidyavardhini's College of Engineering and Technology",
         address: "K.T. Marg, Vasai (W) - 401201",
-        dates: "09th Jan to 11th Jan 2027",
+        dates: "14th Jan to 17th Jan 2027",
         email: "sports.avahan@vcet.edu.in",
         instagram: "https://www.instagram.com/avahan_vcet?exln=Ync0bjRrNHZ3Mm41",
         whatsapp: "https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB",
@@ -134,8 +143,8 @@ const AVAHAN_DEFAULT_DATA = {
         rulebookPdf: "assets/AVAHAN_2027_Rulebook.pdf"
     },
     ticker: [
-        "AVAHAN 2027 runs 9–11 January on the VCET campus",
-        "Box and overarm cricket registrations are open for all 8 departments",
+        "AVAHAN 2027 runs 14–17 January on the VCET campus",
+        "Registrations are open for all 9 departments and for teams from other colleges",
         "Join the AVAHAN WhatsApp community for fixture alerts and slot updates",
         "The 2027 rulebook PDF is on the portal"
     ],
@@ -144,10 +153,10 @@ const AVAHAN_DEFAULT_DATA = {
             id: "news-1",
             title: "VCET AVAHAN 2027 Official Rulebook and Dates Released",
             category: "Mega Event",
-            badge: "Jan 09-11",
+            badge: "Jan 14-17",
             date: "2026-11-04",
-            summary: "Vidyavardhini's College of Engineering and Technology (VCET) announces the flagship annual sports fest AVAHAN 2027 scheduled from 09th Jan to 11th Jan.",
-            content: "AVAHAN 2027 is back with 15 intense sports disciplines across 3 days of high-octane sporting action. Inter-department bragging rights are up for grabs across all 8 branches: EXTC, VLSI, CIVIL, MECHANICAL, IT, AIDS, CSE-DS, and COMPS. Register your team before slots close.",
+            summary: "Vidyavardhini's College of Engineering and Technology (VCET) announces the flagship annual sports fest AVAHAN 2027 scheduled from 14th Jan to 17th Jan.",
+            content: "AVAHAN 2027 is back with 15 intense sports disciplines across 3 days of high-octane sporting action. Inter-department bragging rights are up for grabs across all 9 departments: EXTC, VLSI, CIVIL, MECHANICAL, IT, AIDS, CSE-DS, COMPS and ASH. Register your team before slots close.",
             image: SPORTS_ART.torch,
             author: "Milind Sonkar",
             likes: 248
@@ -196,7 +205,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Box Cricket",
             tag: "Flagship Event",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Box Arena",
             teamSize: "8 Playing + 2 Subs",
             minPlayers: 8,
@@ -213,7 +222,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Overarm Cricket",
             tag: "Main Oval",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Main Sports Ground",
             teamSize: "11 Playing + 3 Subs",
             minPlayers: 11,
@@ -230,7 +239,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Rink Football",
             tag: "Fast & Furious",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Turf Court",
             teamSize: "6 Playing + 3 Subs",
             minPlayers: 6,
@@ -247,7 +256,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Kabaddi",
             tag: "Mat Battle",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Indoor Mat Arena",
             teamSize: "7 Playing + 5 Subs",
             minPlayers: 7,
@@ -264,7 +273,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Volleyball",
             tag: "Best of 3 Sets",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Volleyball Court",
             teamSize: "6 Playing + 3 Subs",
             minPlayers: 6,
@@ -281,7 +290,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Badminton",
             tag: "Singles & Doubles",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Indoor Wooden Courts",
             teamSize: "1 to 2 Players",
             minPlayers: 1,
@@ -298,7 +307,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Tug of War",
             tag: "Strength & Unity",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Central Ground",
             teamSize: "6 Playing + 3 Subs",
             minPlayers: 6,
@@ -315,7 +324,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Girls Cricket",
             tag: "Empower & Strike",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Semicircular Ground",
             teamSize: "6 Playing + 3 Subs",
             minPlayers: 6,
@@ -332,7 +341,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Throwball",
             tag: "Fast Action",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Throwball Court",
             teamSize: "7 Active + 2 Subs",
             minPlayers: 7,
@@ -349,7 +358,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Athletics",
             tag: "Track & Field",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Athletic Track",
             teamSize: "Individual / 4x100m Relay",
             minPlayers: 1,
@@ -366,7 +375,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Chess",
             tag: "Brain Duel",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Auditorium",
             teamSize: "Singles (1) / Dept Team (3)",
             minPlayers: 1,
@@ -383,7 +392,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Table Tennis",
             tag: "Singles & Doubles",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "Indoor TT Hall",
             teamSize: "1 to 2 Players",
             minPlayers: 1,
@@ -400,7 +409,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Carrom",
             tag: "Doubles Showdown",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "VCET Common Room",
             teamSize: "Team of 2",
             minPlayers: 2,
@@ -417,7 +426,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Arm Wrestling",
             tag: "Pure Strength",
             deadline: "2026-12-28",
-            eventDates: "Jan 09 - Jan 11, 2027",
+            eventDates: "Jan 14 - Jan 17, 2027",
             venue: "Main Stage Arena",
             teamSize: "Individual (1)",
             minPlayers: 1,
@@ -427,6 +436,40 @@ const AVAHAN_DEFAULT_DATA = {
             heads: "Dhruv Gharat (+91 72761 28403) | Dhruv Kotian (+91 92842 19008)",
             status: "OPEN",
             banner: SPORTS_ART.armwrestling
+        },
+        {
+            id: "tourn-hyrox",
+            name: "Hyrox Challenge 2027",
+            sport: "Hyrox",
+            tag: "Fitness Race",
+            deadline: "2026-12-28",
+            eventDates: "Jan 14 - Jan 17, 2027",
+            venue: "VCET Main Ground",
+            teamSize: "Individual (1)",
+            minPlayers: 1,
+            maxPlayers: 1,
+            fee: "Free for VCET Students",
+            rules: "Run and workout stations in a fixed order. Fastest finish wins. Event heads explain the stations on the spot.",
+            heads: "",
+            status: "OPEN",
+            banner: ""
+        },
+        {
+            id: "tourn-deadlift",
+            name: "Deadlift Challenge 2027",
+            sport: "Deadlift",
+            tag: "Strength",
+            deadline: "2026-12-28",
+            eventDates: "Jan 14 - Jan 17, 2027",
+            venue: "VCET Gym",
+            teamSize: "Individual (1)",
+            minPlayers: 1,
+            maxPlayers: 1,
+            fee: "Free for VCET Students",
+            rules: "Weight categories and lift rules are announced by the event heads before the event.",
+            heads: "",
+            status: "OPEN",
+            banner: ""
         }
     ],
     registrations: [

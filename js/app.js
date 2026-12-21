@@ -231,7 +231,7 @@ function renderLeaderboard() {
                     <span class="kick">AVAHAN ${currentBoardYear}</span>
                     <h3>${currentBoardYear === current ? 'Everyone starts on zero' : 'Results coming soon'}</h3>
                     <p>${currentBoardYear === current
-                        ? 'Matches start on 9 January. Every win earns your department points, and this table updates live as results come in.'
+                        ? 'Matches start on 14 January. Every win earns your department points, and this table updates live as results come in.'
                         : 'The committee has not entered the ' + currentBoardYear + ' results yet. Check back soon.'}</p>
                     <a href="#registrations" class="btn btn-yellow">Register your squad</a>
                 </div>`;
@@ -402,17 +402,40 @@ function shareArticle(title) {
 // =========================================================================
 // 3. REGISTRATIONS & TOURNAMENTS
 // =========================================================================
+// Registration is split into VCET departments (intra) and other colleges (inter)
+let regMode = 'intra';
+function sportOpenFor(t, mode) { return mode === 'inter' ? t.inter !== false : t.intra !== false; }
+
+function setRegMode(mode) {
+    regMode = mode === 'inter' ? 'inter' : 'intra';
+    renderTournaments();
+}
+
 function renderTournaments() {
     const store = getStore();
     const grid = document.getElementById('tournamentsGrid');
     const select = document.getElementById('regTournamentSelect');
     if (!grid) return;
 
-    const tournaments = store.tournaments || [];
+    const all = store.tournaments || [];
+    const tournaments = all.filter(t => sportOpenFor(t, regMode));
+    const ti = document.getElementById('regTabIntra'), te = document.getElementById('regTabInter');
+    if (ti) { ti.classList.toggle('active', regMode === 'intra'); ti.setAttribute('aria-selected', regMode === 'intra'); }
+    if (te) { te.classList.toggle('active', regMode === 'inter'); te.setAttribute('aria-selected', regMode === 'inter'); }
+    const note = document.getElementById('regModeNote');
+    if (note) note.innerHTML = regMode === 'intra'
+        ? `<i data-lucide="info"></i><span>Each department can enter up to <b>${DEPT_TEAM_LIMIT.default} teams</b> per sport (<b>ASH ${DEPT_TEAM_LIMIT.ASH}</b>). When a department is full, it disappears from that sport's form.</span>`
+        : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. Entry fees are in the rulebook below.</span>`;
+
+    if (!tournaments.length) {
+        grid.innerHTML = `<p class="reg-empty">No sports are open to ${regMode === 'inter' ? 'other colleges' : 'VCET departments'} yet.</p>`;
+        refreshIcons();
+        return;
+    }
 
     grid.innerHTML = tournaments.map(tourn => {
         const open = tourn.status === 'OPEN';
-        const hasForm = !!formLinkFor(tourn);
+        const hasForm = !!formLinkFor(tourn, regMode);
         const heads = (tourn.heads || '').split('|').map(h => h.trim()).filter(Boolean);
         return `
         <article class="card tourn-card">
@@ -428,10 +451,10 @@ function renderTournaments() {
                 <ul class="facts">
                     <li><i data-lucide="users"></i><span>${escapeHtml(tourn.teamSize || 'Open squad')}</span></li>
                     <li><i data-lucide="map-pin"></i><span>${escapeHtml(tourn.venue || 'VCET ground')}</span></li>
-                    <li><i data-lucide="calendar"></i><span>${escapeHtml(tourn.eventDates || 'Jan 09 - Jan 11, 2027')}</span></li>
-                </ul>
+${regMode === 'inter' && tourn.interFee ? `                    <li><i data-lucide="indian-rupee"></i><span>Entry ${escapeHtml(tourn.interFee)}</span></li>
+` : ''}                </ul>
                 ${heads.length ? `<div class="heads"><b>Event heads</b>${heads.map(escapeHtml).join('<br>')}</div>` : ''}
-                <button onclick="openRegistrationModal('${tourn.id}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
+                <button onclick="openRegistrationModal('${tourn.id}', '${regMode}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
                     ${!open ? 'Registration closed' : hasForm ? 'Register squad' : 'Form opens soon'}
                 </button>
             </div>
@@ -449,8 +472,11 @@ function renderTournaments() {
 }
 
 // Registrations go through the committee's Google Form (links live in js/forms.js)
-function formLinkFor(tourn) {
-    // A sport's own form, made from the admin area, comes first
+function formLinkFor(tourn, mode) {
+    mode = mode === 'inter' ? 'inter' : 'intra';
+    // Each sport has its own form for VCET departments and one for other colleges
+    if (tourn && tourn.forms && tourn.forms[mode] && tourn.forms[mode].url) return { url: tourn.forms[mode].url, shared: false };
+    // Older single form per sport
     if (tourn && tourn.form && tourn.form.url) return { url: tourn.form.url, shared: false };
     const cfg = (typeof REGISTRATION_FORMS !== 'undefined') ? REGISTRATION_FORMS : {};
     const own = cfg.sports && tourn ? (cfg.sports[tourn.id] || '').trim() : '';
@@ -472,10 +498,11 @@ function buildFormUrls(link, tourn) {
     return { open, embed };
 }
 
-function openRegistrationModal(tournamentId) {
+function openRegistrationModal(tournamentId, mode) {
+    mode = mode || regMode;
     const store = getStore();
     const tourn = (store.tournaments || []).find(t => t.id === tournamentId);
-    const link = formLinkFor(tourn);
+    const link = formLinkFor(tourn, mode);
     if (!link) return;
     const urls = buildFormUrls(link, tourn);
 
@@ -485,7 +512,7 @@ function openRegistrationModal(tournamentId) {
     const frame = document.getElementById('gformFrame');
     if (!modal || !frame) { window.open(urls.open, '_blank', 'noopener'); return; }
 
-    document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · squad registration` : 'Squad registration';
+    document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · ${mode === 'inter' ? 'other colleges' : 'VCET departments'}` : 'Squad registration';
     document.getElementById('gformTitle').textContent = tourn ? tourn.name : 'Register your squad';
     document.getElementById('gformOpen').href = urls.open;
     modal.classList.remove('loaded');

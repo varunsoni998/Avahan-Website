@@ -328,18 +328,8 @@ function deleteNews(id) {
 const FORM_EDIT_URL = 'https://docs.google.com/forms/d/17LUEHwQZ3gLYcrCxuArQORjB6eBFt3h6rQaYlj7cPcA/edit';
 
 function renderAdminRegistrations() {
-    const box = document.getElementById('adminRegPanel');
-    if (!box) return;
-    const live = (typeof REGISTRATION_FORMS !== 'undefined' && REGISTRATION_FORMS.all) ? REGISTRATION_FORMS.all : '';
-    box.innerHTML = `
-        <div class="reg-steps">
-            <div class="reg-step"><b>1</b><div><strong>See every squad</strong><span>All squads that registered, with captain details and player lists.</span>
-                <a class="btn btn-primary btn-sm" href="${FORM_EDIT_URL}#responses" target="_blank" rel="noopener"><i data-lucide="users"></i>Open responses</a></div></div>
-            <div class="reg-step"><b>2</b><div><strong>Get a spreadsheet</strong><span>In Responses, press <em>Link to Sheets</em> once. The sheet then fills in by itself for every new squad.</span></div></div>
-            <div class="reg-step"><b>3</b><div><strong>Close or reopen entries</strong><span>In Responses, switch <em>Accepting responses</em> off when entries close on 28 December.</span></div></div>
-        </div>
-        ${live ? `<p class="muted" style="font-size:14px;font-weight:600;margin-top:14px">Form students see: <a href="${live}" target="_blank" rel="noopener">open the registration form</a></p>` : ''}`;
-    refreshIcons();
+    // The full view (one list per sport form) lives in js/admin-forms.js
+    if (typeof renderRegistrationsPanel === 'function') return renderRegistrationsPanel();
 }
 
 function deleteRegistration(regId) {
@@ -402,31 +392,39 @@ function renderAdminTournaments() {
     if (!list) return;
     if (typeof renderGformPanel === 'function') renderGformPanel();
 
-    list.innerHTML = (store.tournaments || []).map(t => {
-        const link = formLinkFor(t);
-        const view = link ? buildFormUrls(link, t).open : '';
-        const n = typeof gfCountFor === 'function' ? gfCountFor(t.sport) : null;
-        return `
+    const formBtns = (t, mode, label) => {
+        if (mode === 'inter' ? t.inter === false : t.intra === false) return '';
+        const f = t.forms && t.forms[mode];
+        const n = typeof gfCountFor === 'function' ? gfCountFor(t.id, mode) : null;
+        const busy = GF.creating === t.id + '|' + mode;
+        return `<div class="sf-mode">
+            <span class="sf-label">${label}${n !== null ? ` · <b class="num">${n}</b>` : ''}</span>
+            ${f && f.id
+                ? `<a href="${f.url}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form"><i data-lucide="eye"></i>Form</a>
+                   <a href="${f.edit}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="Change the questions"><i data-lucide="file-pen-line"></i>Edit</a>
+                   <button onclick="gfDownload('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" title="Download squads"><i data-lucide="download"></i></button>`
+                : `<button onclick="gfCreateFormFor('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" ${busy ? 'disabled' : ''}><i data-lucide="file-plus"></i>${busy ? 'Making…' : 'Make form'}</button>`}
+        </div>`;
+    };
+    list.innerHTML = (store.tournaments || []).map(t => `
         <div class="row sport-row">
             <div class="main">
                 <img src="${resolveArt(t.banner, t.sport)}" class="thumb" alt="">
                 <div style="min-width:0">
                     <b>${escapeHtml(t.name)}</b>
-                    <span>${escapeHtml(t.teamSize || '')} · closes <span class="num">${escapeHtml(t.deadline || 'TBA')}</span> · <span class="state ${t.status === 'OPEN' ? 'open' : 'closed'}">${t.status === 'OPEN' ? 'Open' : 'Closed'}</span>${n !== null ? ` · <b class="num">${n}</b> ${n === 1 ? 'squad' : 'squads'}` : ''}</span>
+                    <span>${escapeHtml(t.teamSize || '')} · closes <span class="num">${escapeHtml(t.deadline || 'TBA')}</span> · <span class="state ${t.status === 'OPEN' ? 'open' : 'closed'}">${t.status === 'OPEN' ? 'Open' : 'Closed'}</span></span>
                 </div>
             </div>
+            <div class="sf-forms">
+                ${formBtns(t, 'intra', 'VCET depts')}
+                ${formBtns(t, 'inter', 'Other colleges')}
+            </div>
             <div class="tools">
-                ${view ? `<a href="${view}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form students fill in"><i data-lucide="eye"></i>${t.form && t.form.id ? 'Form' : 'Shared form'}</a>` : ''}
-                ${t.form && t.form.id
-                    ? `<a href="${t.form.edit}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="Change this sport's questions"><i data-lucide="file-pen-line"></i>Edit form</a>`
-                    : `<button onclick="gfCreateFormFor('${t.id}')" class="btn btn-ghost btn-sm" ${GF.creating === t.id ? 'disabled' : ''} title="Make a separate Google Form for this sport"><i data-lucide="file-plus"></i>${GF.creating === t.id ? 'Making…' : 'Make form'}</button>`}
-                <button onclick="gfDownload('${t.id}')" class="btn btn-ghost btn-sm" title="Download this sport's squads"><i data-lucide="download"></i>Responses</button>
                 <button onclick="toggleTournamentStatus('${t.id}')" class="btn btn-ghost btn-sm">${t.status === 'OPEN' ? 'Close entries' : 'Reopen'}</button>
                 ${EDIT_BTN(`editTournament('${t.id}')`, 'sport')}
                 <button onclick="deleteTournament('${t.id}')" class="icon-btn danger" title="Delete sport" aria-label="Delete sport"><i data-lucide="trash-2"></i></button>
             </div>
-        </div>`;
-    }).join('');
+        </div>`).join('');
 
     refreshIcons();
 }
@@ -436,7 +434,8 @@ function editTournament(id) {
     if (!t) return;
     beginEdit('adminTournForm', {
         admTournName: t.name, admTournSport: t.sport, admTournDeadline: t.deadline,
-        admTournDates: t.eventDates, admTournVenue: t.venue, admTournSize: t.teamSize,
+        admTournWho: t.intra === false ? 'inter' : t.inter === false ? 'intra' : 'both', admTournFee: t.interFee || '',
+        admTournVenue: t.venue, admTournSize: t.teamSize,
         admTournMin: t.minPlayers, admTournHeads: t.heads
     }, id, t.name);
 }
@@ -450,7 +449,10 @@ if (adminTournForm) {
         const name = document.getElementById('admTournName').value.trim();
         const sport = document.getElementById('admTournSport').value.trim();
         const deadline = document.getElementById('admTournDeadline').value;
-        const eventDates = document.getElementById('admTournDates').value.trim() || 'TBA';
+        const eventDates = 'Jan 14 - Jan 17, 2027';
+        const who = document.getElementById('admTournWho').value;
+        const intra = who !== 'inter', inter = who !== 'intra';
+        const interFee = document.getElementById('admTournFee').value.trim();
         const venue = document.getElementById('admTournVenue').value.trim() || 'College Grounds';
         const teamSize = document.getElementById('admTournSize').value.trim() || 'Open Squad';
         const minPlayers = parseInt(document.getElementById('admTournMin').value) || 1;
@@ -464,7 +466,7 @@ if (adminTournForm) {
         const editId = adminTournForm.dataset.editId;
         if (editId) {
             const t = (store.tournaments || []).find(x => x.id === editId);
-            if (t) Object.assign(t, { name, sport, deadline, eventDates, venue, teamSize, minPlayers, heads }, banner ? { banner } : {});
+            if (t) Object.assign(t, { name, sport, deadline, venue, teamSize, minPlayers, heads, intra, inter, interFee }, banner ? { banner } : {});
             saveStore(store);
             endEdit('adminTournForm');
             renderAdminTournaments(); renderTournaments(); renderSportWall(); renderSportsTape();
@@ -486,6 +488,9 @@ if (adminTournForm) {
             teamSize,
             minPlayers,
             heads,
+            intra,
+            inter,
+            interFee,
             status: "OPEN",
             banner
         };
