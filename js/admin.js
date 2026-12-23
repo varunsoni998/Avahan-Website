@@ -434,7 +434,7 @@ function editTournament(id) {
     if (!t) return;
     beginEdit('adminTournForm', {
         admTournName: t.name, admTournSport: t.sport, admTournDeadline: t.deadline,
-        admTournWho: t.intra === false ? 'inter' : t.inter === false ? 'intra' : 'both', admTournFee: t.interFee || '',
+        admTournWho: t.intra === false ? 'inter' : t.inter === false ? 'intra' : 'both', admTournFee: t.interFee || '', admTournPrize: t.prize || '',
         admTournVenue: t.venue, admTournSize: t.teamSize,
         admTournMin: t.minPlayers, admTournHeads: t.heads
     }, id, t.name);
@@ -453,6 +453,7 @@ if (adminTournForm) {
         const who = document.getElementById('admTournWho').value;
         const intra = who !== 'inter', inter = who !== 'intra';
         const interFee = document.getElementById('admTournFee').value.trim();
+        const prize = document.getElementById('admTournPrize') ? document.getElementById('admTournPrize').value.trim() : '';
         const venue = document.getElementById('admTournVenue').value.trim() || 'College Grounds';
         const teamSize = document.getElementById('admTournSize').value.trim() || 'Open Squad';
         const minPlayers = parseInt(document.getElementById('admTournMin').value) || 1;
@@ -466,7 +467,7 @@ if (adminTournForm) {
         const editId = adminTournForm.dataset.editId;
         if (editId) {
             const t = (store.tournaments || []).find(x => x.id === editId);
-            if (t) Object.assign(t, { name, sport, deadline, venue, teamSize, minPlayers, heads, intra, inter, interFee }, banner ? { banner } : {});
+            if (t) Object.assign(t, { name, sport, deadline, venue, teamSize, minPlayers, heads, intra, inter, interFee, prize }, banner ? { banner } : {});
             saveStore(store);
             endEdit('adminTournForm');
             renderAdminTournaments(); renderTournaments(); renderSportWall(); renderSportsTape();
@@ -490,7 +491,7 @@ if (adminTournForm) {
             heads,
             intra,
             inter,
-            interFee,
+            interFee, prize,
             status: "OPEN",
             banner
         };

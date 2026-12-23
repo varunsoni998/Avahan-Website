@@ -438,7 +438,8 @@ function renderTournaments() {
         const hasForm = !!formLinkFor(tourn, regMode);
         const heads = (tourn.heads || '').split('|').map(h => h.trim()).filter(Boolean);
         return `
-        <article class="card tourn-card">
+        <article class="card tourn-card clickable" role="button" tabindex="0" aria-label="${escapeHtml(tourn.name)}: rules, prizes and details"
+            onclick="openEventModal('${tourn.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEventModal('${tourn.id}')}">
             <div class="tourn-art">
                 <img src="${resolveArt(tourn.banner, tourn.sport)}" alt="" loading="lazy">
                 <span class="status ${open ? '' : 'closed'}">${open ? 'Open' : 'Closed'}</span>
@@ -454,7 +455,8 @@ function renderTournaments() {
 ${regMode === 'inter' && tourn.interFee ? `                    <li><i data-lucide="indian-rupee"></i><span>Entry ${escapeHtml(tourn.interFee)}</span></li>
 ` : ''}                </ul>
                 ${heads.length ? `<div class="heads"><b>Event heads</b>${heads.map(escapeHtml).join('<br>')}</div>` : ''}
-                <button onclick="openRegistrationModal('${tourn.id}', '${regMode}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
+                <span class="tourn-more"><i data-lucide="book-open"></i>Rules, prizes &amp; details</span>
+                <button onclick="event.stopPropagation(); openRegistrationModal('${tourn.id}', '${regMode}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
                     ${!open ? 'Registration closed' : hasForm ? 'Register squad' : 'Form opens soon'}
                 </button>
             </div>
@@ -523,6 +525,97 @@ function openRegistrationModal(tournamentId, mode) {
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     refreshIcons();
+}
+
+// Event details: rules, prizes and info for one sport (opens when a registration card is clicked)
+function eventRulesFor(tourn) {
+    const sp = (tourn.sport || '').toLowerCase();
+    return (typeof RULEBOOK !== 'undefined' ? RULEBOOK.sports : []).filter(r => sp.includes(r.match));
+}
+function eventFeesFor(tourn) {
+    const sp = (tourn.sport || '').toLowerCase();
+    return (typeof RULEBOOK !== 'undefined' ? RULEBOOK.fees : []).filter(f => {
+        const ev = f.event.toLowerCase();
+        return ev.startsWith(sp) || sp.startsWith(ev);
+    });
+}
+function niceDate(d) {
+    if (!d) return '';
+    const x = new Date(d + 'T00:00:00');
+    return isNaN(x) ? d : x.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function openEventModal(tournamentId) {
+    const tourn = (getStore().tournaments || []).find(t => t.id === tournamentId);
+    const modal = document.getElementById('eventModal');
+    if (!tourn || !modal) return;
+    const mode = regMode;
+    const open = tourn.status === 'OPEN';
+    const hasForm = !!formLinkFor(tourn, mode);
+    const fees = eventFeesFor(tourn);
+    const sportRules = eventRulesFor(tourn);
+    const heads = (tourn.heads || '').split('|').map(h => h.trim()).filter(Boolean);
+    const prize = tourn.prize || (fees.length ? fees.map(f => fees.length > 1 ? `${f.event}: ${f.prize}` : f.prize).join(' · ') : '');
+    const interFee = tourn.interFee || (fees.length ? fees.map(f => fees.length > 1 ? `${f.event}: ${f.fee}` : f.fee).join(' · ') : '');
+    const fact = (icon, label, value) => value ? `<div class="ev-fact"><i data-lucide="${icon}"></i><div><span>${label}</span><b>${escapeHtml(value)}</b></div></div>` : '';
+    const telOf = h => { const m = h.match(/\+?[\d\s]{10,}/); return m ? m[0].replace(/\s/g, '') : ''; };
+
+    document.getElementById('eventModalBody').innerHTML = `
+        <div class="ev-hero">
+            <img src="${resolveArt(tourn.banner, tourn.sport)}" alt="">
+            <span class="ev-status ${open ? '' : 'closed'}">${open ? 'Entries open' : 'Entries closed'}</span>
+        </div>
+        <span class="kicker">${escapeHtml(tourn.sport)}${tourn.tag ? ' · ' + escapeHtml(tourn.tag) : ''}</span>
+        <h3 class="title" id="eventModalTitle">${escapeHtml(tourn.name)}</h3>
+        ${sportRules[0] ? `<p class="lede">${escapeHtml(sportRules[0].tagline)}</p>` : ''}
+
+        <div class="ev-prize">
+            <i data-lucide="trophy"></i>
+            <div><span>Prize pool</span><b>${escapeHtml(prize || 'To be announced soon')}</b></div>
+        </div>
+
+        <div class="ev-facts">
+            ${fact('users', 'Team', tourn.teamSize || 'Open squad')}
+            ${fact('map-pin', 'Venue', tourn.venue || 'VCET ground')}
+            ${fact('calendar', 'Event days', '14–17 January 2027')}
+            ${fact('clock', 'Entries close', niceDate(tourn.deadline))}
+            ${fact('ticket', 'VCET entry', tourn.fee || 'Free for VCET students')}
+            ${tourn.inter !== false ? fact('indian-rupee', 'Other colleges', interFee || 'See rulebook') : ''}
+        </div>
+
+        <h4 class="ev-h">Rules for this event</h4>
+        ${sportRules.length ? sportRules.map(r => `
+            <div class="ev-rules">
+                ${sportRules.length > 1 ? `<b class="ev-sub">${escapeHtml(r.sport)}</b>` : ''}
+                <div class="rb-tags">${r.tags.map(t => `<span>${escapeHtml(t)}</span>`).join('')}</div>
+                <ol class="rb-list">${r.rules.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>
+            </div>`).join('') : ''}
+        ${tourn.rules ? `<p class="ev-note"><i data-lucide="info"></i><span>${escapeHtml(tourn.rules)}</span></p>` : ''}
+        ${!sportRules.length && !tourn.rules ? `<p class="ev-note"><i data-lucide="info"></i><span>Detailed rules for this event are in the full rulebook PDF.</span></p>` : ''}
+
+        <details class="ev-common">
+            <summary>Common rules for every sport (${(typeof RULEBOOK !== 'undefined' ? RULEBOOK.common.length : 0)})</summary>
+            <ol class="rb-list">${(typeof RULEBOOK !== 'undefined' ? RULEBOOK.common : []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>
+        </details>
+
+        ${heads.length ? `<h4 class="ev-h">Event heads</h4>
+        <div class="ev-heads">${heads.map(h => { const tel = telOf(h); const name = h.replace(/\(.*?\)/, '').trim();
+            return tel ? `<a href="tel:${tel}"><i data-lucide="phone"></i><span><b>${escapeHtml(name)}</b>${escapeHtml(h.slice(name.length).replace(/[()]/g, '').trim())}</span></a>`
+                       : `<span><i data-lucide="user"></i><b>${escapeHtml(h)}</b></span>`; }).join('')}</div>` : ''}
+
+        <div class="modal-actions" style="margin-top:24px">
+            <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-secondary grow"><i data-lucide="download"></i>Full rulebook</a>
+            <button class="btn btn-primary grow" ${open && hasForm ? '' : 'disabled'}
+                onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? 'Register squad' : 'Form opens soon'}</button>
+        </div>`;
+    modal.classList.remove('hidden');
+    modal.scrollTop = 0; modal.querySelector('.modal-panel').scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    refreshIcons();
+}
+function closeEventModal() {
+    const modal = document.getElementById('eventModal');
+    if (modal) modal.classList.add('hidden');
+    document.body.style.overflow = '';
 }
 
 function closeRegistrationModal() {
@@ -1029,7 +1122,7 @@ function setupEventListeners() {
     // Escape closes any open modal
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        ['registrationModal', 'slipModal', 'checkRegModal', 'articleModal', 'rulebookModal', 'adminModal'].forEach(id => {
+        ['registrationModal', 'slipModal', 'checkRegModal', 'articleModal', 'rulebookModal', 'adminModal', 'eventModal'].forEach(id => {
             const m = document.getElementById(id);
             if (m) m.classList.add('hidden');
         });
@@ -1037,7 +1130,7 @@ function setupEventListeners() {
         closeRegistrationModal();
     });
 
-    ['gformModal', 'slipModal', 'checkRegModal', 'articleModal', 'mediaModal', 'rulebookModal'].forEach(modalId => {
+    ['gformModal', 'slipModal', 'checkRegModal', 'articleModal', 'mediaModal', 'rulebookModal', 'eventModal'].forEach(modalId => {
         const modal = document.getElementById(modalId);
         if (modal) {
             modal.addEventListener('click', (e) => {

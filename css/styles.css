@@ -1953,7 +1953,7 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
 
 /* ---------- Brick slider buttons: the stud slides across on hover and the colour sweeps in ---------- */
 .btn:not(.btn-ghost) {
-    --c: var(--card); --c-dark: #cfc5ae; --fill: var(--yellow); --sc: var(--c);
+    --c: var(--card); --c-dark: #cfc5ae; --fill: var(--yellow); --fill-dark: #c48f00; --sc: var(--c);
     --stud: 50px; --dot: 11px; --gap: 16px; --pe: 20px;
     position: relative; overflow: hidden; height: 50px; padding: 0 var(--pe) 0 calc(var(--stud) + var(--gap));
     border: 2px solid var(--ink); border-radius: 6px;
@@ -1975,25 +1975,28 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
     transition: left .38s cubic-bezier(.6,-.2,.3,1.3);
 }
 .btn:not(.btn-ghost) > * { position: relative; z-index: 1; }
-.btn:not(.btn-ghost):not([disabled]):not(.disabled):hover {
-    --sc: var(--fill); color: var(--fill-text, #fff);
-    background-color: var(--c); background-image: linear-gradient(var(--fill), var(--fill));
-    background-repeat: no-repeat; background-position: 0 0; background-size: 100% 100%;
-    padding: 0 calc(var(--stud) + var(--gap)) 0 var(--pe);
-    transform: translateY(2px); box-shadow: 0 3px 0 var(--c-dark), 0 3px 0 2px var(--ink);
-}
-.btn:not(.btn-ghost):not([disabled]):not(.disabled):hover::before {
-    left: calc(100% - var(--stud)); border-left-color: var(--ink); border-right-color: transparent;
+/* slide only on real mouse hover (on phones it would stay stuck after a tap) */
+@media (hover: hover) and (pointer: fine) {
+    .btn:not(.btn-ghost):not([disabled]):not(.disabled):hover {
+        --sc: var(--fill); --c-dark: var(--fill-dark); color: var(--fill-text, #fff);
+        background-color: var(--c); background-image: linear-gradient(var(--fill), var(--fill));
+        background-repeat: no-repeat; background-position: 0 0; background-size: 100% 100%;
+        padding: 0 calc(var(--stud) + var(--gap)) 0 var(--pe);
+        transform: translateY(2px); box-shadow: 0 3px 0 var(--fill-dark), 0 3px 0 2px var(--ink);
+    }
+    .btn:not(.btn-ghost):not([disabled]):not(.disabled):hover::before {
+        left: calc(100% - var(--stud)); border-left-color: var(--ink); border-right-color: transparent;
+    }
+    .btn-sm:not(.btn-ghost):not([disabled]):not(.disabled):hover { box-shadow: 0 2px 0 var(--fill-dark), 0 2px 0 2px var(--ink); }
 }
 .btn:not(.btn-ghost):not([disabled]):not(.disabled):active { transform: translateY(5px); box-shadow: 0 0 0 var(--c-dark), 0 0 0 2px var(--ink); }
 /* colours: resting colour (--c) → colour that slides in (--fill) */
-.btn.btn-primary, .tourn-body .btn { --c: var(--red); --c-dark: #9e1a2c; --fill: var(--blue); color: #fff; }
-.btn.btn-yellow { --c: var(--yellow); --c-dark: #c48f00; --fill: var(--red); color: var(--ink); }
-.btn.btn-ink { --c: #2a2d39; --c-dark: #0d0e12; --fill: var(--blue); color: #fff; }
-.btn.btn-secondary { --c: var(--card); --c-dark: #cfc5ae; --fill: var(--yellow); --fill-text: var(--ink); color: var(--ink); }
+.btn.btn-primary, .tourn-body .btn { --c: var(--red); --c-dark: #9e1a2c; --fill: var(--blue); --fill-dark: #142c8a; color: #fff; }
+.btn.btn-yellow { --c: var(--yellow); --c-dark: #c48f00; --fill: var(--red); --fill-dark: #9e1a2c; color: var(--ink); }
+.btn.btn-ink { --c: #2a2d39; --c-dark: #0d0e12; --fill: var(--blue); --fill-dark: #142c8a; color: #fff; }
+.btn.btn-secondary { --c: var(--card); --c-dark: #cfc5ae; --fill: var(--yellow); --fill-dark: #c48f00; --fill-text: var(--ink); color: var(--ink); }
 .btn-lg:not(.btn-ghost) { height: 58px; --stud: 58px; --dot: 13px; --pe: 24px; font-size: 17px; }
 .btn-sm:not(.btn-ghost) { height: 38px; --stud: 36px; --dot: 8px; --gap: 12px; --pe: 14px; font-size: 14px; box-shadow: 0 4px 0 var(--c-dark), 0 4px 0 2px var(--ink); }
-.btn-sm:not(.btn-ghost):not([disabled]):not(.disabled):hover { box-shadow: 0 2px 0 var(--c-dark), 0 2px 0 2px var(--ink); }
 .btn-block:not(.btn-ghost) { width: 100%; }
 .btn:not(.btn-ghost)[disabled], .btn:not(.btn-ghost).disabled { --c: #3a3d4a; --c-dark: #22242d; color: #9aa0ae; opacity: 1; cursor: not-allowed; }
 .nav-actions .btn:not(.btn-ghost) { height: 44px; --stud: 42px; --dot: 9px; --gap: 14px; }
@@ -2022,3 +2025,42 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
 .brick-toggle:active { transform: translateY(3px); }
 .brick-toggle.blue { --c: var(--blue); } .brick-toggle.red { --c: var(--red); } .brick-toggle.yellow { --c: var(--yellow); }
 @media (prefers-reduced-motion: reduce) { .btn:not(.btn-ghost), .btn:not(.btn-ghost)::before, .brick-toggle, .brick-toggle::before { transition: none; } }
+
+/* ---------- Registration card → event details (rules, prizes, info) ---------- */
+.tourn-card.clickable { cursor: pointer; }
+.tourn-card.clickable:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.tourn-more { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 12px; font-size: 13px; font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.tourn-more svg { width: 15px; height: 15px; }
+.tourn-card.clickable:hover .tourn-more { color: var(--red); }
+.event-panel { padding-top: 0; }
+.ev-hero { position: relative; height: 170px; margin: 0 -32px 18px; border-bottom: 2px solid var(--ink); overflow: hidden; background: #2b9a4f; border-radius: calc(var(--r-xl) - 2px) calc(var(--r-xl) - 2px) 0 0; }
+.event-panel .modal-close { z-index: 3; }
+.ev-hero img { width: 100%; height: 100%; object-fit: cover; }
+.ev-hero .ev-status { position: absolute; left: 16px; bottom: 14px; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--green); color: #fff; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+.ev-hero .ev-status.closed { background: #3a3d4a; }
+.ev-prize { display: flex; align-items: center; gap: 14px; margin: 16px 0; padding: 14px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--yellow); box-shadow: 4px 4px 0 var(--ink); }
+.ev-prize svg { width: 30px; height: 30px; flex: none; }
+.ev-prize span, .ev-fact span { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; opacity: .7; }
+.ev-prize b { font-size: 20px; }
+.ev-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 22px; }
+.ev-fact { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--card); }
+.ev-fact svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--red); }
+.ev-fact b { font-size: 14px; line-height: 1.3; }
+.ev-h { font-family: var(--font-display, Anton), Impact, sans-serif; font-weight: 400; font-size: 20px; letter-spacing: .3px; margin: 18px 0 10px; }
+.ev-rules { margin-bottom: 14px; }
+.ev-sub { display: block; margin-bottom: 8px; font-size: 15px; }
+.ev-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: rgba(35, 70, 200, .08); font-size: 14px; line-height: 1.45; margin: 8px 0; }
+.ev-note svg { width: 17px; height: 17px; flex: none; margin-top: 2px; color: var(--blue); }
+.ev-common { margin-top: 12px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 10px 14px; background: var(--card); }
+.ev-common summary { cursor: pointer; font-weight: 700; }
+.ev-common .rb-list { margin-top: 10px; font-size: 15px; }
+.ev-heads { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.ev-heads > * { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); text-decoration: none; font-size: 13px; }
+.ev-heads a:hover { background: #fff; }
+.ev-heads svg { width: 18px; height: 18px; color: var(--green); flex: none; }
+.ev-heads b { display: block; font-size: 14px; }
+@media (max-width: 640px) { .ev-hero { margin: 0 -20px 16px; height: 140px; } .ev-prize b { font-size: 17px; } }
+
+/* stop anything wider than the phone screen from zooming the whole page out */
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }

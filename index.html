@@ -492,6 +492,14 @@
         </div>
     </div>
 
+    <!-- Event details: rules, prizes and info for one sport -->
+    <div id="eventModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+        <div class="modal-panel lg event-panel">
+            <button onclick="closeEventModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
+            <div id="eventModalBody"></div>
+        </div>
+    </div>
+
     <!-- Article -->
     <div id="articleModal" class="modal hidden">
         <div class="modal-panel">
@@ -788,6 +796,10 @@
                                 <div class="field">
                                     <label>Entry fee for other colleges (optional)</label>
                                     <input type="text" id="admTournFee" placeholder="₹150" class="input">
+                                </div>
+                                <div class="field">
+                                    <label>Prize pool (optional)</label>
+                                    <input type="text" id="admTournPrize" placeholder="₹5,000 + trophy" class="input">
                                 </div>
                             </div>
                             <div><button type="submit" class="btn btn-primary">Open registration</button></div>

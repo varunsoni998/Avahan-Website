@@ -141,7 +141,7 @@ const RULEBOOK = {
             ]
         },
         {
-            sport: 'Arm Wrestling', match: 'arm', tagline: 'Pure strength.', tags: ['Individual'],
+            sport: 'Arm Wrestling', match: 'arm wrestling', tagline: 'Pure strength.', tags: ['Individual'],
             rules: [
                 'Rules and weight categories are announced by the event heads on the spot.',
                 "The referee's decision is final."
