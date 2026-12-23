@@ -243,8 +243,8 @@
     /* ---------------- Hero title: letters bounce in, year stamps down ---------------- */
     function setupHeroTitle() {
         if (reduce) return;
-        // the home page title is rebuilt from bricks (bricks.js), so don't animate its plain text
-        const h1 = document.querySelector(document.documentElement.classList.contains('title-pending') ? '.win-hero h1, .team-hero h1' : '.hero h1, .win-hero h1, .team-hero h1');
+        // the page titles are rebuilt from bricks (bricks.js), so don't animate the plain text
+        const h1 = document.documentElement.classList.contains('title-pending') ? null : document.querySelector('.hero h1, .win-hero h1, .team-hero h1');
         if (!h1) return;
         let i = 0;
         [...h1.childNodes].forEach(node => {

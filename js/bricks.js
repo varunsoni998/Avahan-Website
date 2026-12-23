@@ -374,6 +374,8 @@
     }
     const BIG = (desk, phone) => () => ({ big: true, stud: innerWidth < 700 ? phone : desk, rows: 25, fatten: 0.3, wide: 1.42, letter: '#ffcd0a', lo: '#e3a800', hi: '#ffe25a', hl: '#ee1322' });
     const MOSAIC_TARGETS = [
+        ['.win-hero h1', BIG(2.9, 1.75)],
+        ['.team-hero h1', BIG(2.15, 1.32)],
         ['.section h2', BIG(2.2, 1.4)],
         ['.leader-card h3', BIG(1.7, 1.35)],
         ['.rulebook-card h3', BIG(1.7, 1.35)],
@@ -618,7 +620,7 @@
         }
         // the brick title is ready: show it (it was hidden so the plain text never flashes)
         h1 && h1.classList.add('title-in');
-        root.classList.remove('title-pending');
+        if (h1) root.classList.remove('title-pending');
         // 2) each brick is its own little picture placed inside its section, so it
         //    scrolls with the page natively; only the gentle float is animated
         let VW = innerWidth, VH = innerHeight;
