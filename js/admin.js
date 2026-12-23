@@ -420,7 +420,7 @@ function renderAdminTournaments() {
                 ${formBtns(t, 'inter', 'Other colleges')}
             </div>
             <div class="tools">
-                <button onclick="toggleTournamentStatus('${t.id}')" class="btn btn-ghost btn-sm">${t.status === 'OPEN' ? 'Close entries' : 'Reopen'}</button>
+                <label class="brick-toggle-wrap" title="${t.status === 'OPEN' ? 'Entries open — click to close' : 'Entries closed — click to reopen'}"><button type="button" onclick="toggleTournamentStatus('${t.id}')" class="brick-toggle green" aria-pressed="${t.status === 'OPEN'}" aria-label="Entries open for ${escapeHtml(t.name)}"></button><span>${t.status === 'OPEN' ? 'Open' : 'Closed'}</span></label>
                 ${EDIT_BTN(`editTournament('${t.id}')`, 'sport')}
                 <button onclick="deleteTournament('${t.id}')" class="icon-btn danger" title="Delete sport" aria-label="Delete sport"><i data-lucide="trash-2"></i></button>
             </div>

@@ -1950,3 +1950,75 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
 .sf-forms { display: flex; flex-direction: column; gap: 4px; }
 .sf-mode { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .sf-label { font-size: 12px; font-weight: 700; color: var(--ink-3); min-width: 110px; }
+
+/* ---------- Brick slider buttons: the stud slides across on hover and the colour sweeps in ---------- */
+.btn:not(.btn-ghost) {
+    --c: var(--card); --c-dark: #cfc5ae; --fill: var(--yellow); --sc: var(--c);
+    --stud: 50px; --dot: 11px; --gap: 16px; --pe: 20px;
+    position: relative; overflow: hidden; height: 50px; padding: 0 var(--pe) 0 calc(var(--stud) + var(--gap));
+    border: 2px solid var(--ink); border-radius: 6px;
+    background-color: var(--c);
+    background-image: linear-gradient(var(--fill), var(--fill));
+    background-repeat: no-repeat; background-position: 0 0; background-size: 0% 100%;
+    box-shadow: 0 5px 0 var(--c-dark), 0 5px 0 2px var(--ink);
+    transform: none;
+    transition: transform .12s ease, box-shadow .12s ease, color .3s ease,
+                background-size .38s cubic-bezier(.6,0,.3,1), padding .38s cubic-bezier(.6,-.2,.3,1.3);
+}
+.btn:not(.btn-ghost)::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--stud);
+    border-left: 2px solid transparent; border-right: 2px solid var(--ink);
+    background:
+        radial-gradient(circle at calc(50% - 2px) calc(50% - 2px), rgba(255, 255, 255, .4) 0 calc(var(--dot) - 5px), transparent calc(var(--dot) - 4px)),
+        radial-gradient(circle, var(--sc) 0 var(--dot), rgba(22, 19, 14, .55) calc(var(--dot) + .5px) calc(var(--dot) + 2.5px), transparent calc(var(--dot) + 3px)),
+        color-mix(in srgb, var(--sc) 84%, #000);
+    transition: left .38s cubic-bezier(.6,-.2,.3,1.3);
+}
+.btn:not(.btn-ghost) > * { position: relative; z-index: 1; }
+.btn:not(.btn-ghost):not([disabled]):not(.disabled):hover {
+    --sc: var(--fill); color: var(--fill-text, #fff);
+    background-color: var(--c); background-image: linear-gradient(var(--fill), var(--fill));
+    background-repeat: no-repeat; background-position: 0 0; background-size: 100% 100%;
+    padding: 0 calc(var(--stud) + var(--gap)) 0 var(--pe);
+    transform: translateY(2px); box-shadow: 0 3px 0 var(--c-dark), 0 3px 0 2px var(--ink);
+}
+.btn:not(.btn-ghost):not([disabled]):not(.disabled):hover::before {
+    left: calc(100% - var(--stud)); border-left-color: var(--ink); border-right-color: transparent;
+}
+.btn:not(.btn-ghost):not([disabled]):not(.disabled):active { transform: translateY(5px); box-shadow: 0 0 0 var(--c-dark), 0 0 0 2px var(--ink); }
+/* colours: resting colour (--c) → colour that slides in (--fill) */
+.btn.btn-primary, .tourn-body .btn { --c: var(--red); --c-dark: #9e1a2c; --fill: var(--blue); color: #fff; }
+.btn.btn-yellow { --c: var(--yellow); --c-dark: #c48f00; --fill: var(--red); color: var(--ink); }
+.btn.btn-ink { --c: #2a2d39; --c-dark: #0d0e12; --fill: var(--blue); color: #fff; }
+.btn.btn-secondary { --c: var(--card); --c-dark: #cfc5ae; --fill: var(--yellow); --fill-text: var(--ink); color: var(--ink); }
+.btn-lg:not(.btn-ghost) { height: 58px; --stud: 58px; --dot: 13px; --pe: 24px; font-size: 17px; }
+.btn-sm:not(.btn-ghost) { height: 38px; --stud: 36px; --dot: 8px; --gap: 12px; --pe: 14px; font-size: 14px; box-shadow: 0 4px 0 var(--c-dark), 0 4px 0 2px var(--ink); }
+.btn-sm:not(.btn-ghost):not([disabled]):not(.disabled):hover { box-shadow: 0 2px 0 var(--c-dark), 0 2px 0 2px var(--ink); }
+.btn-block:not(.btn-ghost) { width: 100%; }
+.btn:not(.btn-ghost)[disabled], .btn:not(.btn-ghost).disabled { --c: #3a3d4a; --c-dark: #22242d; color: #9aa0ae; opacity: 1; cursor: not-allowed; }
+.nav-actions .btn:not(.btn-ghost) { height: 44px; --stud: 42px; --dot: 9px; --gap: 14px; }
+.modal-actions .btn, .hero-actions .btn { margin-bottom: 5px; }
+
+/* ---------- Brick toggle: a stud that slides across like a switch (admin open / closed) ---------- */
+.brick-toggle-wrap { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.brick-toggle {
+    --c: var(--green); --sc: #6b655a; --s: 30px; --dot: 7px;
+    position: relative; width: 60px; height: 30px; padding: 0; flex: none; cursor: pointer;
+    border: 2px solid var(--ink); border-radius: 5px; overflow: hidden;
+    background: #3a352c; box-shadow: 0 4px 0 #1f1b15, 0 4px 0 2px var(--ink);
+    transition: background-color .3s, box-shadow .3s, transform .12s;
+}
+.brick-toggle::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: var(--s);
+    border-right: 2px solid var(--ink); border-left: 2px solid transparent;
+    background:
+        radial-gradient(circle at 42% 38%, rgba(255,255,255,.5) 0 2px, transparent 3px),
+        radial-gradient(circle, var(--sc) 0 var(--dot), rgba(22,19,14,.55) calc(var(--dot) + .5px) calc(var(--dot) + 2px), transparent calc(var(--dot) + 2.5px)),
+        color-mix(in srgb, var(--sc) 84%, #000);
+    transition: left .38s cubic-bezier(.6,-.2,.3,1.3);
+}
+.brick-toggle[aria-pressed="true"] { --sc: var(--c); background: var(--c); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000), 0 4px 0 2px var(--ink); }
+.brick-toggle[aria-pressed="true"]::before { left: calc(100% - var(--s)); border-left-color: var(--ink); border-right-color: transparent; }
+.brick-toggle:active { transform: translateY(3px); }
+.brick-toggle.blue { --c: var(--blue); } .brick-toggle.red { --c: var(--red); } .brick-toggle.yellow { --c: var(--yellow); }
+@media (prefers-reduced-motion: reduce) { .btn:not(.btn-ghost), .btn:not(.btn-ghost)::before, .brick-toggle, .brick-toggle::before { transition: none; } }
