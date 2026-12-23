@@ -2064,3 +2064,67 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
 /* stop anything wider than the phone screen from zooming the whole page out */
 html { overflow-x: hidden; }
 @supports (overflow: clip) { html, body { overflow-x: clip; } }
+
+/* ---------- Admin: Sports & squads — VCET / other colleges switch ---------- */
+.adm-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: 0 4px 0 var(--ink); }
+.adm-mode button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 8px 12px; border: 0; background: transparent; font: 700 16px var(--font-ui); color: var(--ink-2); cursor: pointer; transition: background-color .2s, color .2s; }
+.adm-mode button + button { border-left: 2px solid var(--ink); }
+.adm-mode button svg { width: 18px; height: 18px; }
+.adm-mode button .count { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(22,19,14,.08); }
+.adm-mode button.active { background: var(--red); color: #fff; }
+.adm-mode button#admModeInter.active { background: var(--blue); }
+.adm-mode button.active .count { background: rgba(255,255,255,.22); }
+details.add-sport > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+details.add-sport > summary::-webkit-details-marker { display: none; }
+details.add-sport > summary::after { content: 'Open'; font-size: 13px; font-weight: 700; padding: 4px 12px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--yellow); }
+details.add-sport[open] > summary::after { content: 'Close'; background: var(--card); }
+details.add-sport > summary h4 { margin: 0; }
+details.add-sport[open] > summary { margin-bottom: 16px; }
+.rv-head .icon-btn { order: 3; }
+
+/* ---------- Upload button next to an image link (was squashed by the field label style) ---------- */
+.with-upload { align-items: stretch; }
+.with-upload > .input { flex: 1; min-width: 0; }
+.field .with-upload label.upload-btn {
+    display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 0;
+    width: 52px; height: auto; min-height: 44px; flex: none; align-self: stretch;
+    border: 2px solid var(--ink); border-radius: var(--r-md); background: var(--yellow); color: var(--ink);
+    box-shadow: 0 3px 0 #c48f00, 0 3px 0 2px var(--ink); cursor: pointer; transition: transform .1s, box-shadow .1s;
+}
+.field .with-upload label.upload-btn:hover { transform: translateY(1px); box-shadow: 0 2px 0 #c48f00, 0 2px 0 2px var(--ink); }
+.field .with-upload label.upload-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #c48f00, 0 0 0 2px var(--ink); }
+.field .with-upload label.upload-btn svg { width: 20px; height: 20px; }
+.field .with-upload label.upload-btn input[type="file"] { display: none; }
+
+/* ---------- Standings editor on phones: one card per department ---------- */
+@media (max-width: 760px) {
+    .board-edit thead { display: none; }
+    .board-edit, .board-edit tbody { display: block; width: 100%; }
+    .board-edit tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 14px 12px; border-bottom: 1.5px solid var(--line); }
+    .board-edit td { display: flex; flex-direction: column; gap: 4px; padding: 0 !important; border: 0 !important; }
+    .board-edit td.dept-cell { grid-column: 1 / -1; }
+    .board-edit td[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); }
+    .board-edit .stepper { width: 100%; }
+    .board-edit .stepper button { width: 46px; height: 46px; font-size: 24px; flex: none; }
+    .board-edit .stepper input { flex: 1; width: auto; min-width: 0; height: 46px; font-size: 18px; }
+    #adminTab-standings .table-wrap { overflow: visible; }
+    #adminTab-standings .bar { flex-direction: column; align-items: stretch; gap: 8px; }
+    .adm-mode button { font-size: 14px; min-height: 50px; }
+}
+
+/* Winners on the home page */
+#winners .win-stats-row { grid-template-columns: repeat(4, 1fr); margin-bottom: 28px; }
+@media (max-width: 760px) { #winners .win-stats-row { grid-template-columns: 1fr 1fr; } }
+/* admin panels never grow wider than the phone screen */
+#adminModal .stack, #adminModal .stack > *, #adminModal .admin-tab-content { min-width: 0; max-width: 100%; }
+@media (max-width: 760px) { .board-edit { min-width: 0 !important; width: 100% !important; } }
+@media (max-width: 760px) {
+    .board-edit tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .board-edit td { min-width: 0; }
+    .board-edit .dept-chip { align-self: flex-start; width: auto; }
+    #adminModal .rows, #adminModal .row { min-width: 0; max-width: 100%; }
+    #adminModal .row { flex-wrap: wrap; }
+    #adminModal .row .main { min-width: 0; flex: 1 1 100%; }
+    #adminModal .row .main b, #adminModal .row .main span { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 760px) { #adminTab-standings .filter { display: flex; align-items: center; gap: 10px; } #adminTab-standings .filter select { flex: 1; min-width: 0; } }

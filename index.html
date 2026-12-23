@@ -79,10 +79,10 @@
 
             <div class="nav-links">
                 <a href="#standings">Standings</a>
-                <a href="winners.html">Winners</a>
+                <a href="#winners">Winners</a>
                 <a href="#news">Bulletins</a>
                 <a href="#registrations">Sports</a>
-                <a href="#rulebook">Rulebook</a>
+                <a href="assets/AVAHAN_2027_Rulebook.pdf" target="_blank" rel="noopener">Rulebook</a>
                 <a href="#trivia">Trivia</a>
                 <a href="#glimpses">Past editions</a>
                 <a href="committee.html">Committee</a>
@@ -102,10 +102,10 @@
 
         <div id="mobileMenu" class="mobile-menu hidden">
             <a href="#standings" class="mobile-link">Standings</a>
-            <a href="winners.html" class="mobile-link">VCET winners</a>
+            <a href="#winners" class="mobile-link">VCET winners</a>
             <a href="#news" class="mobile-link">Bulletins</a>
             <a href="#registrations" class="mobile-link">Sports and registration</a>
-            <a href="#rulebook" class="mobile-link">Rulebook</a>
+            <a href="assets/AVAHAN_2027_Rulebook.pdf" target="_blank" rel="noopener" class="mobile-link">Rulebook</a>
             <a href="#trivia" class="mobile-link">Trivia</a>
             <a href="#glimpses" class="mobile-link">Past editions</a>
             <a href="committee.html" class="mobile-link">Committee</a>
@@ -244,43 +244,25 @@
         </div>
     </section>
 
-    <!-- Rulebook -->
-    <section id="rulebook" class="section">
+    <!-- Winners: VCET's wall of champions -->
+    <section id="winners" class="section">
         <div class="wrap">
             <div class="section-head">
                 <div>
-                    <p class="eyebrow"><i data-lucide="shield-check"></i>AVAHAN 2027 rulebook</p>
-                    <h2>Know the <span class="hl">rules.</span></h2>
-                    <p class="section-sub">The common rules apply to every sport. Pick a sport for its own rules and format.</p>
+                    <p class="eyebrow"><i data-lucide="medal"></i>VCET winners</p>
+                    <h2>Wall of <span class="hl">champions.</span></h2>
+                    <p class="section-sub">Students and teams who brought home medals and trophies for VCET, from inter-college meets to national championships.</p>
+                </div>
+                <div class="head-actions">
+                    <a href="assets/AVAHAN_2027_Rulebook.pdf" download="AVAHAN_2027_Rulebook.pdf" class="btn btn-secondary"><i data-lucide="file-down"></i>Rulebook PDF</a>
                 </div>
             </div>
-            <div class="rb-grid">
-                <div class="rb-common">
-                    <h3>Common rules</h3>
-                    <ol id="rbCommon" class="rule-list"></ol>
-                </div>
-                <div class="rb-sport">
-                    <div id="rbSports" class="rb-chips" role="tablist" aria-label="Sport"></div>
-                    <div id="rbSportRules" class="rb-sport-body"></div>
-                </div>
+            <div class="win-stats win-stats-row" id="winStats"></div>
+            <div id="winToolbar" class="toolbar">
+                <div class="segmented" id="winLevelFilters"></div>
+                <div class="segmented" id="winYearFilters"></div>
             </div>
-            <div class="rb-bottom">
-                <div class="rb-fees">
-                    <h3>Inter-college entry fees</h3>
-                    <div class="table-wrap"><table id="rbFees" class="data"></table></div>
-                </div>
-                <div class="rulebook-card">
-                    <span class="kick">Full rulebook</span>
-                    <h3>Every page of the AVAHAN 2027 rulebook</h3>
-                    <p>Questions? Clear them before the match with Pranav Balgude, <a href="tel:+919221101444">+91 92211 01444</a>.</p>
-                    <div class="actions">
-                        <a href="assets/AVAHAN_2027_Rulebook.pdf" download="AVAHAN_2027_Rulebook.pdf" class="btn btn-yellow">
-                            <i data-lucide="download"></i>
-                            Download PDF · 3.7 MB
-                        </a>
-                    </div>
-                </div>
-            </div>
+            <div id="winnersGrid" class="win-grid"></div>
         </div>
     </section>
 
@@ -464,7 +446,7 @@
             <div class="footer-links">
                 <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a>
                 <a href="https://www.instagram.com/avahan_vcet?exln=Ync0bjRrNHZ3Mm41" target="_blank" rel="noopener"><i data-lucide="instagram"></i>@avahan_vcet</a>
-                <a href="winners.html"><i data-lucide="trophy"></i>VCET winners</a>
+                <a href="#winners"><i data-lucide="trophy"></i>VCET winners</a>
                 <a href="committee.html"><i data-lucide="users"></i>Committee</a>
                 <a href="#contact"><i data-lucide="mail"></i>Contact</a>
                 <a href="assets/AVAHAN_2027_Rulebook.pdf" download><i data-lucide="file-text"></i>Rulebook</a>
@@ -569,8 +551,7 @@
                     <button onclick="switchAdminTab('news')" class="admin-tab active" data-tab="news">Bulletins <span class="count" id="adminNewsCount">0</span></button>
                     <button onclick="switchAdminTab('standings')" class="admin-tab" data-tab="standings">Standings</button>
                     <button onclick="switchAdminTab('winners')" class="admin-tab" data-tab="winners">Winners</button>
-                    <button onclick="switchAdminTab('registrations')" class="admin-tab" data-tab="registrations">Registrations</button>
-                    <button onclick="switchAdminTab('tournaments')" class="admin-tab" data-tab="tournaments">Sport forms <span class="count" id="adminTournCount">0</span></button>
+                    <button onclick="switchAdminTab('tournaments')" class="admin-tab" data-tab="tournaments">Sports &amp; squads <span class="count" id="adminTournCount">0</span></button>
                     <button onclick="switchAdminTab('gallery')" class="admin-tab" data-tab="gallery">Media <span class="count" id="adminGalCount">0</span></button>
                     <button onclick="switchAdminTab('trivia')" class="admin-tab" data-tab="trivia">Trivia <span class="count" id="adminTrivCount">0</span></button>
                     <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export">Access &amp; backup</button>
@@ -645,7 +626,7 @@
                             <span class="muted" style="font-size:14px;font-weight:600">Tap + or − and it saves by itself. The website updates within seconds.</span>
                         </div>
                         <div class="table-wrap">
-                            <table class="data">
+                            <table class="data board-edit">
                                 <thead>
                                     <tr><th>Department</th><th>Points</th><th>Gold</th><th>Silver</th><th>Bronze</th></tr>
                                 </thead>
@@ -737,19 +718,17 @@
                 </div>
 
                 <!-- Registrations -->
-                <div id="adminTab-registrations" class="admin-tab-content hidden stack">
-                    <div class="panel">
-                        <h4><i data-lucide="clipboard-list"></i>Squad registrations</h4>
-                        <p class="muted" style="font-size:15px;margin:0 0 14px">Each sport has its own Google Form. Press View on a sport to see its squads here, or download them as a spreadsheet.</p>
-                        <div id="adminRegPanel"></div>
-                    </div>
-                </div>
-
                 <!-- Sport forms -->
                 <div id="adminTab-tournaments" class="admin-tab-content hidden stack">
+                    <div class="adm-mode" role="tablist" aria-label="Who registers">
+                        <button type="button" id="admModeIntra" class="active" onclick="setAdmMode('intra')"><i data-lucide="building-2"></i>VCET departments <span class="count" id="admModeIntraN">0</span></button>
+                        <button type="button" id="admModeInter" onclick="setAdmMode('inter')"><i data-lucide="globe"></i>Other colleges <span class="count" id="admModeInterN">0</span></button>
+                    </div>
                     <div class="panel gform-panel" id="adminGformPanel"></div>
-                    <div class="panel">
-                        <h4><i data-lucide="plus"></i>Add a sport</h4>
+                    <div id="adminRegViewer"></div>
+                    <div id="adminTournamentsList" class="rows" style="max-height:none"></div>
+                    <details class="panel add-sport" id="addSportPanel">
+                        <summary><h4><i data-lucide="plus"></i>Add a sport</h4></summary>
                         <form id="adminTournForm" class="form">
                             <div class="form-row">
                                 <div class="field">
@@ -805,8 +784,7 @@
                             </div>
                             <div><button type="submit" class="btn btn-primary">Open registration</button></div>
                         </form>
-                    </div>
-                    <div id="adminTournamentsList" class="rows" style="max-height:none"></div>
+                    </details>
                 </div>
 
                 <!-- Media -->
@@ -941,6 +919,7 @@
     <script src="js/scrollfx.js"></script>
     <script src="js/intro.js"></script>
     <script src="js/bricks.js"></script>
+    <script src="js/winners-page.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/admin-winners.js"></script>
     <script src="js/admin-forms.js"></script>

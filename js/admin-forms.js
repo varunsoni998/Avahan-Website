@@ -288,20 +288,22 @@ function gfAfterSportChange(tournId) {
 function renderGformPanel() {
     const el = document.getElementById('adminGformPanel');
     if (!el) return;
-    const list = getStore().tournaments || [];
-    const need = []; list.forEach(t => GF_MODES.forEach(m => { if (gfModeOpen(t, m)) need.push(!!(t.forms && t.forms[m] && t.forms[m].id)); }));
-    const own = need.filter(Boolean).length;
-    const total = Object.values(GF.counts).reduce((a, b) => a + (b || 0), 0);
+    const mode = REGV.mode || 'intra';
+    const list = (getStore().tournaments || []).filter(t => gfModeOpen(t, mode));
+    const own = list.filter(t => t.forms && t.forms[mode] && t.forms[mode].id).length;
+    let total = 0, known = false;
+    list.forEach(t => { const n = gfCountFor(t.id, mode); if (n !== null) { known = true; total += n; } });
+    const who = mode === 'inter' ? 'other colleges' : 'VCET departments';
     el.innerHTML = `
-        <h4><i data-lucide="file-text"></i>Registration forms</h4>
-        <p class="muted"><b class="num">${own}</b> of <b class="num">${need.length}</b> forms are ready (one for VCET departments and one for other colleges, per sport).
-            ${GF.connected ? ` <b class="num">${total}</b> ${total === 1 ? 'squad has' : 'squads have'} registered so far.` : ''}</p>
-        <p class="muted" style="margin-top:6px">VCET department forms allow up to <b>3 teams per department</b> in each sport (<b>ASH 4</b>). A full department disappears from that form automatically.</p>
+        <h4><i data-lucide="${mode === 'inter' ? 'globe' : 'building-2'}"></i>${mode === 'inter' ? 'Other colleges' : 'VCET departments'}</h4>
+        <p class="muted"><b class="num">${list.length}</b> ${list.length === 1 ? 'sport is' : 'sports are'} open to ${who}. <b class="num">${own}</b> of them ${own === 1 ? 'has' : 'have'} a form.
+            ${known ? ` <b class="num">${total}</b> ${total === 1 ? 'squad has' : 'squads have'} registered so far.` : ''}</p>
+        ${mode === 'intra' ? `<p class="muted" style="margin-top:6px">Up to <b>3 teams per department</b> in each sport (<b>ASH 4</b>). A full department disappears from that form automatically.</p>` : `<p class="muted" style="margin-top:6px">Entry fees for other colleges are set on each sport (Edit).</p>`}
         ${GF.error ? `<p class="gform-warn">${escapeHtml(GF.error)}</p>` : ''}
         <div class="gform-actions">
-            ${own < need.length ? `<button onclick="gfCreateAllMissing()" class="btn btn-primary btn-sm"><i data-lucide="wand-2"></i>Make the missing forms</button>` : ''}
-            <button onclick="gfConnect()" class="btn btn-secondary btn-sm" ${GF.busy ? 'disabled' : ''}><i data-lucide="${GF.connected ? 'refresh-cw' : 'plug'}"></i>${GF.busy ? 'Loading…' : GF.connected ? 'Refresh counts' : 'Show squad counts'}</button>
-            <button onclick="gfDownload('')" class="btn btn-secondary btn-sm"><i data-lucide="download"></i>Download all sports</button>
+            <button onclick="gfConnect()" class="btn btn-primary btn-sm" ${GF.busy ? 'disabled' : ''}><i data-lucide="${known ? 'refresh-cw' : 'users'}"></i>${GF.busy ? 'Loading…' : known ? 'Refresh counts' : 'Show squad counts'}</button>
+            <button onclick="gfDownload('', '${mode}')" class="btn btn-secondary btn-sm"><i data-lucide="download"></i>Download all (${mode === 'inter' ? 'other colleges' : 'VCET'})</button>
+            ${own < list.length ? `<button onclick="gfCreateAllMissing()" class="btn btn-secondary btn-sm"><i data-lucide="wand-2"></i>Make the missing forms</button>` : ''}
             <a href="https://docs.google.com/forms/u/0/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"><i data-lucide="external-link"></i>All forms in Google</a>
         </div>`;
     refreshIcons();
@@ -312,40 +314,7 @@ function renderGformPanel() {
 const REGV = { sport: '', mode: 'intra', search: '' };
 
 function renderRegistrationsPanel() {
-    const box = document.getElementById('adminRegPanel');
-    if (!box) return;
-    const list = getStore().tournaments || [];
-    let total = 0; Object.values(GF.counts).forEach(v => { total += v || 0; });
-    const line = (t, mode, label) => {
-        if (!gfModeOpen(t, mode)) return '';
-        const n = gfCountFor(t.id, mode);
-        const f = t.forms && t.forms[mode];
-        const on = REGV.sport === t.id && REGV.mode === mode;
-        return `<div class="rf-line ${on ? 'on' : ''}">
-            <span>${label} · ${n === null ? '–' : `<b class="num">${n}</b>`}</span>
-            <span class="rf-tools">
-                <button onclick="gfViewSport('${t.id}', '${mode}')" class="btn btn-secondary btn-sm"><i data-lucide="table"></i>View</button>
-                <button onclick="gfDownload('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" title="Download as a spreadsheet"><i data-lucide="download"></i></button>
-                ${f && f.edit ? `<a href="${f.edit}#responses" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="Open in Google Forms"><i data-lucide="external-link"></i></a>` : ''}
-            </span>
-        </div>`;
-    };
-    box.innerHTML = `
-        <div class="gform-actions" style="margin-top:0">
-            <button onclick="gfConnect().then(renderRegistrationsPanel)" class="btn btn-primary btn-sm" ${GF.busy ? 'disabled' : ''}><i data-lucide="${GF.connected ? 'refresh-cw' : 'plug'}"></i>${GF.busy ? 'Loading…' : GF.connected ? 'Refresh' : 'Load squad lists'}</button>
-            <button onclick="gfDownload('')" class="btn btn-secondary btn-sm"><i data-lucide="download"></i>Download all sports</button>
-            ${GF.connected ? `<span class="muted" style="font-weight:700"><b class="num">${total}</b> ${total === 1 ? 'squad' : 'squads'} in all</span>` : ''}
-        </div>
-        ${GF.error ? `<p class="gform-warn">${escapeHtml(GF.error)}</p>` : ''}
-        <div class="reg-forms">
-            ${list.map(t => `<div class="reg-form">
-                <div class="rf-main"><b>${escapeHtml(t.sport)}</b><span class="state ${t.status === 'OPEN' ? 'open' : 'closed'}">${t.status === 'OPEN' ? 'Open' : 'Closed'}</span></div>
-                ${line(t, 'intra', 'VCET depts')}
-                ${line(t, 'inter', 'Other colleges')}
-            </div>`).join('')}
-        </div>
-        <div id="adminRegViewer"></div>`;
-    refreshIcons();
+    if (typeof renderAdminTournaments === 'function') renderAdminTournaments();
     if (REGV.sport) gfRenderViewer();
 }
 
@@ -356,7 +325,7 @@ async function gfViewSport(tournId, mode) {
     try {
         const t = (getStore().tournaments || []).find(x => x.id === tournId);
         const src = gfSourceFor(t, REGV.mode);
-        if (!src) { if (v) v.innerHTML = '<p class="gform-warn">This sport has no form for this group yet. Make it in the Sport forms tab.</p>'; return; }
+        if (!src) { if (v) v.innerHTML = '<p class="gform-warn">This sport has no form for this group yet. Press Make form on it above.</p>'; return; }
         const data = await gfLoadSource(src, true);
         GF.counts[t.id + '|' + REGV.mode] = gfRowsFor(t, data, REGV.mode).length;
         GF.connected = true;
@@ -402,6 +371,7 @@ function gfRenderViewer() {
         <div class="panel reg-viewer">
             <div class="rv-head">
                 <h4><i data-lucide="users"></i>${escapeHtml(t.sport)} · ${REGV.mode === 'inter' ? 'Other colleges' : 'VCET departments'} · <span class="num">${rows.length}</span> ${rows.length === 1 ? 'squad' : 'squads'}</h4>
+                <button onclick="REGV.sport=''; document.getElementById('adminRegViewer').innerHTML=''; renderAdminTournaments()" class="icon-btn" title="Close" aria-label="Close squad list"><i data-lucide="x"></i></button>
                 <input type="search" class="input" placeholder="Search team, captain, college…" value="${escapeHtml(REGV.search)}" oninput="REGV.search=this.value; gfRenderViewer(); const i=document.querySelector('.reg-viewer input'); i.focus(); i.setSelectionRange(i.value.length,i.value.length)">
             </div>
             ${places}

@@ -157,6 +157,7 @@ function beginEdit(formId, values, editKey, label) {
         btn.after(c);
     }
     const panel = form.closest('.panel');
+    if (panel && panel.tagName === 'DETAILS') panel.open = true;
     const h = panel && panel.querySelector('h4');
     if (h) { if (!h.dataset.addLabel) h.dataset.addLabel = h.innerHTML; h.innerHTML = '<i data-lucide="pencil"></i>Editing: ' + escapeHtml(label || ''); }
     if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -328,8 +329,15 @@ function deleteNews(id) {
 const FORM_EDIT_URL = 'https://docs.google.com/forms/d/17LUEHwQZ3gLYcrCxuArQORjB6eBFt3h6rQaYlj7cPcA/edit';
 
 function renderAdminRegistrations() {
-    // The full view (one list per sport form) lives in js/admin-forms.js
+    // Squads now live in the Sports & squads tab (js/admin-forms.js)
     if (typeof renderRegistrationsPanel === 'function') return renderRegistrationsPanel();
+}
+
+function setAdmMode(mode) {
+    if (typeof REGV === 'undefined') return;
+    REGV.mode = mode; REGV.sport = ''; REGV.search = '';
+    const v = document.getElementById('adminRegViewer'); if (v) v.innerHTML = '';
+    renderAdminTournaments();
 }
 
 function deleteRegistration(regId) {
@@ -392,21 +400,33 @@ function renderAdminTournaments() {
     if (!list) return;
     if (typeof renderGformPanel === 'function') renderGformPanel();
 
-    const formBtns = (t, mode, label) => {
-        if (mode === 'inter' ? t.inter === false : t.intra === false) return '';
+    const mode = (typeof REGV !== 'undefined' && REGV.mode) || 'intra';
+    const offered = (t, m) => m === 'inter' ? t.inter !== false : t.intra !== false;
+    const all = store.tournaments || [];
+    const nI = document.getElementById('admModeIntraN'), nE = document.getElementById('admModeInterN');
+    if (nI) nI.textContent = all.filter(t => offered(t, 'intra')).length;
+    if (nE) nE.textContent = all.filter(t => offered(t, 'inter')).length;
+    document.getElementById('admModeIntra')?.classList.toggle('active', mode === 'intra');
+    document.getElementById('admModeInter')?.classList.toggle('active', mode === 'inter');
+
+    const formBtns = (t) => {
         const f = t.forms && t.forms[mode];
         const n = typeof gfCountFor === 'function' ? gfCountFor(t.id, mode) : null;
         const busy = GF.creating === t.id + '|' + mode;
+        const viewing = typeof REGV !== 'undefined' && REGV.sport === t.id;
         return `<div class="sf-mode">
-            <span class="sf-label">${label}${n !== null ? ` · <b class="num">${n}</b>` : ''}</span>
+            <span class="sf-label">Squads${n !== null ? ` · <b class="num">${n}</b>` : ''}</span>
             ${f && f.id
-                ? `<a href="${f.url}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form"><i data-lucide="eye"></i>Form</a>
-                   <a href="${f.edit}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="Change the questions"><i data-lucide="file-pen-line"></i>Edit</a>
-                   <button onclick="gfDownload('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" title="Download squads"><i data-lucide="download"></i></button>`
+                ? `<button onclick="gfViewSport('${t.id}', '${mode}')" class="btn ${viewing ? 'btn-primary' : 'btn-secondary'} btn-sm"><i data-lucide="table"></i>View squads</button>
+                   <button onclick="gfDownload('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" title="Download squads as Excel"><i data-lucide="download"></i></button>
+                   <a href="${f.url}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form"><i data-lucide="eye"></i>Form</a>
+                   <a href="${f.edit}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="Change the questions"><i data-lucide="file-pen-line"></i>Edit form</a>`
                 : `<button onclick="gfCreateFormFor('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" ${busy ? 'disabled' : ''}><i data-lucide="file-plus"></i>${busy ? 'Making…' : 'Make form'}</button>`}
         </div>`;
     };
-    list.innerHTML = (store.tournaments || []).map(t => `
+    const shown = all.filter(t => offered(t, mode));
+    if (!shown.length) { list.innerHTML = `<p class="muted" style="font-weight:600">No sports are open to ${mode === 'inter' ? 'other colleges' : 'VCET departments'} yet. Add one below, or edit a sport and change "Who can register".</p>`; refreshIcons(); return; }
+    list.innerHTML = shown.map(t => `
         <div class="row sport-row">
             <div class="main">
                 <img src="${resolveArt(t.banner, t.sport)}" class="thumb" alt="">
@@ -416,8 +436,7 @@ function renderAdminTournaments() {
                 </div>
             </div>
             <div class="sf-forms">
-                ${formBtns(t, 'intra', 'VCET depts')}
-                ${formBtns(t, 'inter', 'Other colleges')}
+                ${formBtns(t)}
             </div>
             <div class="tools">
                 <label class="brick-toggle-wrap" title="${t.status === 'OPEN' ? 'Entries open — click to close' : 'Entries closed — click to reopen'}"><button type="button" onclick="toggleTournamentStatus('${t.id}')" class="brick-toggle green" aria-pressed="${t.status === 'OPEN'}" aria-label="Entries open for ${escapeHtml(t.name)}"></button><span>${t.status === 'OPEN' ? 'Open' : 'Closed'}</span></label>
@@ -762,13 +781,14 @@ function renderAdminStandings() {
     body.innerHTML = AVAHAN_DEPARTMENTS.map(code => {
         const r = rows[code] || { points: 0, gold: 0, silver: 0, bronze: 0 };
         const info = DEPT_INFO[code] || {};
-        const cell = (k, step) => `<td><div class="stepper">
+        const LBL = { points: 'Points', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
+        const cell = (k, step) => `<td data-label="${LBL[k]}"><div class="stepper">
             <button type="button" onclick="bumpStanding('${code}','${k}',-${step})" aria-label="Less">−</button>
             <input type="number" min="0" inputmode="numeric" class="board-input" data-dept="${code}" data-k="${k}" value="${+r[k] || 0}" onchange="setStanding('${code}','${k}',this.value)">
             <button type="button" onclick="bumpStanding('${code}','${k}',${step})" aria-label="More">+</button>
         </div></td>`;
         return `<tr>
-            <td class="strong"><span class="dept-chip" style="background:${info.color};color:${info.text}">${escapeHtml(DEPT_SHORT[code] || code)}</span></td>
+            <td class="strong dept-cell"><span class="dept-chip" style="background:${info.color};color:${info.text}">${escapeHtml(DEPT_SHORT[code] || code)}</span></td>
             ${cell('points', 1)}${cell('gold', 1)}${cell('silver', 1)}${cell('bronze', 1)}
         </tr>`;
     }).join('');
