@@ -207,7 +207,11 @@ async function cloudGoogleToken(interactive) {
     provider.setCustomParameters({ login_hint: Cloud.user.email });
     let res;
     try {
-        res = await reauthenticateWithPopup(Cloud._auth.currentUser, provider);
+        // If the Google window is closed or hidden, don't wait forever
+        res = await Promise.race([
+            reauthenticateWithPopup(Cloud._auth.currentUser, provider),
+            new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('The Google window was closed or took too long. Press the button again and choose your account.'), { code: 'avahan/popup-timeout' })), 90000))
+        ]);
     } catch (e) {
         if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
             // No pop-ups here: go to Google and come back; the key is picked up on return

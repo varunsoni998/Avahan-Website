@@ -24,9 +24,17 @@ const gfModeOpen = (t, mode) => mode === 'inter' ? t.inter !== false : t.intra !
 async function gfApi(url, opts, interactive, retried) {
     const token = await cloudGoogleToken(interactive);
     if (!token) throw new Error('not-connected');
-    const r = await fetch(url, Object.assign({}, opts || {}, {
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }
-    }));
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 20000);
+    let r;
+    try {
+        r = await fetch(url, Object.assign({}, opts || {}, {
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            signal: ctl.signal
+        }));
+    } catch (e) {
+        throw new Error(e && e.name === 'AbortError' ? 'Google Forms took too long to answer. Try again.' : 'Could not reach Google Forms. Check the internet connection.');
+    } finally { clearTimeout(timer); }
     if (r.status === 401 && !retried) {
         cloudForgetGoogleToken();
         return gfApi(url, opts, interactive, true);
@@ -96,21 +104,31 @@ function gfCountFor(tid, mode) {
 
 async function gfConnect() {
     if (GF.busy) return;
-    GF.busy = true; GF.error = ''; GF.cache = {}; renderGformPanel();
+    const mode = REGV.mode || 'intra';
+    const jobs = (getStore().tournaments || []).filter(t => gfModeOpen(t, mode) && gfSourceFor(t, mode));
+    GF.busy = true; GF.error = ''; GF.progress = '0/' + jobs.length;
+    jobs.forEach(t => { const src = gfSourceFor(t, mode); delete GF.cache[src.id]; });
+    renderGformPanel();
+    let failed = 0;
     try {
         await cloudGoogleToken(true);
-        const list = getStore().tournaments || [];
-        for (const t of list) for (const mode of GF_MODES) {
-            const src = gfSourceFor(t, mode);
-            if (!src || !gfModeOpen(t, mode)) continue;
-            try {
-                const data = await gfLoadSource(src, false);
-                GF.counts[t.id + '|' + mode] = gfRowsFor(t, data, mode).length;
-            } catch (e) { GF.counts[t.id + '|' + mode] = null; }
-        }
+        let next = 0, done = 0;
+        const worker = async () => {
+            while (next < jobs.length) {
+                const t = jobs[next++];
+                try {
+                    const data = await gfLoadSource(gfSourceFor(t, mode), false);
+                    GF.counts[t.id + '|' + mode] = gfRowsFor(t, data, mode).length;
+                } catch (e) { failed++; GF.counts[t.id + '|' + mode] = null; }
+                done++; GF.progress = done + '/' + jobs.length;
+                const btn = document.getElementById('gfCountBtnText'); if (btn) btn.textContent = 'Loading ' + GF.progress + '…';
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(6, jobs.length) }, worker));   // 6 forms at a time
         GF.connected = true;
+        if (failed) GF.error = failed + (failed === 1 ? ' form' : ' forms') + ' could not be loaded. Press Refresh counts to try again.';
     } catch (e) {
-        if (!(e && e.code === 'auth/popup-closed-by-user')) GF.error = e.message || 'Could not connect';
+        if (!(e && e.code === 'auth/popup-closed-by-user')) GF.error = e.message || 'Could not connect to Google';
     } finally {
         GF.busy = false;
         renderGformPanel();
@@ -301,7 +319,7 @@ function renderGformPanel() {
         ${mode === 'intra' ? `<p class="muted" style="margin-top:6px">Up to <b>3 teams per department</b> in each sport (<b>ASH 4</b>). A full department disappears from that form automatically.</p>` : `<p class="muted" style="margin-top:6px">Entry fees for other colleges are set on each sport (Edit).</p>`}
         ${GF.error ? `<p class="gform-warn">${escapeHtml(GF.error)}</p>` : ''}
         <div class="gform-actions">
-            <button onclick="gfConnect()" class="btn btn-primary btn-sm" ${GF.busy ? 'disabled' : ''}><i data-lucide="${known ? 'refresh-cw' : 'users'}"></i>${GF.busy ? 'Loading…' : known ? 'Refresh counts' : 'Show squad counts'}</button>
+            <button onclick="gfConnect()" class="btn btn-primary btn-sm" ${GF.busy ? 'disabled' : ''}><i data-lucide="${known ? 'refresh-cw' : 'users'}"></i><span id="gfCountBtnText">${GF.busy ? 'Loading ' + (GF.progress || '') + '…' : known ? 'Refresh counts' : 'Show squad counts'}</span></button>
             <button onclick="gfDownload('', '${mode}')" class="btn btn-secondary btn-sm"><i data-lucide="download"></i>Download all (${mode === 'inter' ? 'other colleges' : 'VCET'})</button>
             ${own < list.length ? `<button onclick="gfCreateAllMissing()" class="btn btn-secondary btn-sm"><i data-lucide="wand-2"></i>Make the missing forms</button>` : ''}
             <a href="https://docs.google.com/forms/u/0/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"><i data-lucide="external-link"></i>All forms in Google</a>
