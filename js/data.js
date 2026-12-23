@@ -77,6 +77,8 @@ const COURT_ART = (() => {
 })();
 
 function artForSport(sport) {
+    const scene = typeof sceneForSport === 'function' && sceneForSport(sport);   // illustrated scenes: js/sport-art.js
+    if (scene) return scene;
     const s = String(sport || '').toLowerCase();
     if (s.includes('cricket')) return COURT_ART.cricket;
     if (s.includes('footvolley') || s.includes('foot volley')) return COURT_ART.footvolley;
