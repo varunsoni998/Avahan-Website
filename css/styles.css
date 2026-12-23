@@ -481,7 +481,9 @@ select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .tourn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
 .tourn-card { display: flex; flex-direction: column; color: var(--ink); }
 .tourn-art { position: relative; aspect-ratio: 16 / 9; border-bottom: var(--border); overflow: hidden; }
-.tourn-art img { width: 100%; height: 100%; object-fit: cover; }
+.tourn-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.tourn-art:has(img[src*="box-cricket-boys"]) .status { right: auto; left: 10px; }   /* keeps the ball visible */
+.tourn-art:has(img[src*="pickleball"]) .status { top: auto; bottom: 10px; }
 .status {
     position: absolute; top: 10px; right: 10px;
     display: inline-flex; align-items: center; gap: 6px;
@@ -2028,9 +2030,9 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
 .tourn-more svg { width: 15px; height: 15px; }
 .tourn-card.clickable:hover .tourn-more { color: var(--red); }
 .event-panel { padding-top: 0; }
-.ev-hero { position: relative; height: 300px; margin: 0 -32px 18px; border-bottom: 2px solid var(--ink); overflow: hidden; background: #2b9a4f; border-radius: calc(var(--r-xl) - 2px) calc(var(--r-xl) - 2px) 0 0; }
+.ev-hero { position: relative; height: auto; aspect-ratio: 16 / 8; margin: 0 -32px 18px; border-bottom: 2px solid var(--ink); overflow: hidden; background: #2b9a4f; border-radius: calc(var(--r-xl) - 2px) calc(var(--r-xl) - 2px) 0 0; }
 .event-panel .modal-close { z-index: 3; }
-.ev-hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.ev-hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
 .ev-hero .ev-status { position: absolute; left: 16px; bottom: 14px; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--green); color: #fff; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
 .ev-hero .ev-status.closed { background: #3a3d4a; }
 .ev-prize { display: flex; align-items: center; gap: 14px; margin: 16px 0; padding: 14px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--yellow); box-shadow: 4px 4px 0 var(--ink); }
@@ -2054,7 +2056,7 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
 .ev-heads a:hover { background: #fff; }
 .ev-heads svg { width: 18px; height: 18px; color: var(--green); flex: none; }
 .ev-heads b { display: block; font-size: 14px; }
-@media (max-width: 640px) { .ev-hero { margin: 0 -20px 16px; height: 190px; } .ev-prize b { font-size: 17px; } }
+@media (max-width: 640px) { .ev-hero { margin: 0 -20px 16px; } .ev-prize b { font-size: 17px; } }
 
 /* stop anything wider than the phone screen from zooming the whole page out */
 html { overflow-x: hidden; }
