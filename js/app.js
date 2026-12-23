@@ -409,7 +409,31 @@ function sportOpenFor(t, mode) { return mode === 'inter' ? t.inter !== false : t
 function setRegMode(mode) {
     regMode = mode === 'inter' ? 'inter' : 'intra';
     renderTournaments();
+    moveRegKnob(true);
 }
+
+/* The dark pill slides under the chosen option: it stretches across, then settles */
+function moveRegKnob(animate) {
+    const sw = document.querySelector('.reg-switch');
+    const knob = sw && sw.querySelector('.reg-knob');
+    const on = sw && sw.querySelector('button.active');
+    if (!knob || !on) return;
+    const to = { l: on.offsetLeft, w: on.offsetWidth };
+    const from = knob._pos;
+    knob._pos = to;
+    clearTimeout(knob._t);
+    const place = p => { knob.style.transform = `translateX(${p.l}px)`; knob.style.width = p.w + 'px'; };
+    if (!animate || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        knob.classList.add('no-anim'); place(to); void knob.offsetWidth; knob.classList.remove('no-anim'); return;
+    }
+    if (from.l === to.l) { place(to); return; }
+    const l = Math.min(from.l, to.l), r = Math.max(from.l + from.w, to.l + to.w);
+    knob.classList.add('stretch');
+    place({ l, w: r - l });                       // 1) stretch over both options
+    knob._t = setTimeout(() => { knob.classList.remove('stretch'); place(to); }, 170);   // 2) settle on the new one
+}
+window.addEventListener('resize', () => moveRegKnob(false));
+document.addEventListener('DOMContentLoaded', () => { moveRegKnob(false); if (document.fonts) document.fonts.ready.then(() => moveRegKnob(false)); });
 
 function renderTournaments() {
     const store = getStore();
