@@ -239,7 +239,7 @@ function renderLeaderboard() {
             sideEl.innerHTML = `
                 <div class="leader-card waiting">
                     <span class="kick">AVAHAN ${currentBoardYear}</span>
-                    <h3>${currentBoardYear === current ? 'Everyone starts on zero' : 'Results coming soon'}</h3>
+                    ${currentBoardYear === current ? '<img class="zero-art" src="assets/everyone-starts-on-zero.webp" alt="Everyone starts on zero" width="1000" height="724">' : '<h3>Results coming soon</h3>'}
                     <p>${currentBoardYear === current
                         ? 'Matches start on 14 January. Every win earns your department points, and this table updates live as results come in.'
                         : 'The committee has not entered the ' + currentBoardYear + ' results yet. Check back soon.'}</p>

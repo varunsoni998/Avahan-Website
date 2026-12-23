@@ -2143,3 +2143,12 @@ details.add-sport[open] > summary { margin-bottom: 16px; }
     .reg-switch { display: flex; }
     .reg-switch button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 6px; font-size: 14px; text-align: center; }
 }
+
+/* "Everyone starts on zero" picture on the standings card */
+.zero-art { display: block; width: 100%; max-width: 380px; height: auto; margin: 16px 0 14px; }
+
+/* brick headings get more room, so they take fewer lines */
+@media (min-width: 1000px) { .section-head > div:first-child { max-width: 860px; } .section-head .section-sub { max-width: 640px; } }
+
+/* phones: the two hero buttons sit one above the other, so their words are never cut off */
+@media (max-width: 640px) { .hero-actions { flex-direction: column; align-items: stretch; } .hero-actions .btn { flex: none; width: 100%; } }

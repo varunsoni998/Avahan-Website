@@ -141,11 +141,12 @@
         const m = document.createElement('canvas').getContext('2d');
         m.font = `${wt} 100px ${fam}`;
         const cap = (m.measureText('H').actualBoundingBoxAscent || 72) / 100;
-        const pad = o.plate ? 2 : 1;
+        const pad = o.big ? 5 : o.plate ? 2 : 1;
+        const track = o.big ? 5.6 : 1.4;   // gap between letters, in cells
         const WX = o.wide || 1.18;
         let W = el.clientWidth, Hb = el.clientHeight, rows, cols, gridH, lines, F, lineRows;
         const measure = () => {
-            F = rows * s / cap; m.font = `${wt} ${F}px ${fam}`; m.letterSpacing = (s * 1.4) + 'px';
+            F = rows * s / cap; m.font = `${wt} ${F}px ${fam}`; m.letterSpacing = (s * track) + 'px';
         };
         const wrap = (maxW) => {
             const ls = []; let cur = [], w = 0;
@@ -186,7 +187,7 @@
                 if (widest <= (cols - 2 * pad) * s || rows <= 6) { if (widest > (cols - 2 * pad) * s) { s *= 0.92; continue; } break; }
                 rows--;
             }
-            lineRows = Math.ceil(rows * 1.4);
+            lineRows = o.big ? rows + 13 : Math.ceil(rows * 1.4);
             gridH = lines.length * lineRows - (lineRows - rows) + 2 * pad + 1;
         }
         lineRows = lineRows || rows;
@@ -194,7 +195,7 @@
         const SS = 2, off = document.createElement('canvas');
         off.width = cols * SS; off.height = gridH * SS;
         const g = off.getContext('2d');
-        g.font = `${wt} ${F / s * SS}px ${fam}`; g.letterSpacing = (SS * 1.4) + 'px';
+        g.font = `${wt} ${F / s * SS}px ${fam}`; g.letterSpacing = (SS * track) + 'px';
         g.lineJoin = 'round'; g.lineWidth = SS * (o.fatten || 0.001);
         lines.forEach((ln, li) => {
             let x, y;
@@ -224,6 +225,7 @@
             for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && at(x + dx, y + dy)) nb++;
             if (nb <= 1) grid[y * cols + x] = 0;
         }
+        if (o.big) { bigLetters(el, plain, { grid, cols, gridH, rows, lineRows, pad, s, lines: lines.length, o }); return; }
         // outline ring around the letters
         if (o.outline) {
             const ring = [];
@@ -272,6 +274,69 @@
         if (el.dataset.mShown === '1' || reduce) el.classList.add('m-shown');
         else revealIO.observe(el);
     }
+    /* Big brick letters: yellow bricks with studs, a white brick outline and a deep navy base */
+    function bigLetters(el, plain, q) {
+        const { grid, cols, gridH, rows, lineRows, pad, lines, o } = q;
+        const dp = Math.max(2, Math.min(3, window.devicePixelRatio || 1)), u = q.s * dp;     // u = one cell in real pixels
+        const M = 5, W = cols + M * 2, H = gridH + M * 2 + 3;
+        const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= gridH) ? 0 : grid[y * cols + x];
+        const grow = r => { const a = new Uint8Array(W * H); for (let y = 0; y < gridH; y++) for (let x = 0; x < cols; x++) if (at(x, y)) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.abs(dx) + Math.abs(dy) < r * 2) a[(y + M + dy) * W + x + M + dx] = 1; return a; };
+        const white = grow(2), dark = grow(4), base = dark.slice();
+        for (let k = 1; k <= 4; k++) for (let y = 0; y + k < H; y++) for (let x = 0; x < W; x++) if (dark[y * W + x]) base[(y + k) * W + x] = 1;
+        let x0 = W, x1 = 0, y0 = H, y1 = 0;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (base[y * W + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        const mk = () => { const c = document.createElement('canvas'); c.width = Math.ceil((x1 - x0 + 1) * u); c.height = Math.ceil((y1 - y0 + 1) * u); const g = c.getContext('2d'); g.setTransform(u, 0, 0, u, -x0 * u, -y0 * u); return [c, g]; };
+        const fill = (g, test, col) => { g.fillStyle = col; for (let y = 0; y < H; y++) for (let x = 0; x < W;) { if (!test(x, y)) { x++; continue; } let e = x; while (e < W && test(e, y)) e++; g.fillRect(x, y, e - x + .04, 1.04); x = e; } };
+        const seams = (g, a, col, step) => { g.fillStyle = col; const w = .16; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x]) { if (y % step === 0) g.fillRect(x, y, 1, w); if ((x + (Math.floor(y / step) % 2) * 2) % (step + 1) === 0) g.fillRect(x, y, w, 1); } };
+        const [cv, c] = mk();
+        const has = a => (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[y * W + x];
+        fill(c, has(base), '#0c1420'); fill(c, has(dark), '#1b2636'); seams(c, base, 'rgba(0,0,0,.45)', 4);
+        // light catches the top edge of the base
+        fill(c, (x, y) => has(dark)(x, y) && !has(dark)(x, y - 1), '#33425a');
+        const [wc, w] = mk();
+        fill(w, has(white), '#f7f7f5'); seams(w, white, 'rgba(60,70,90,.28)', 4);
+        fill(w, (x, y) => has(white)(x, y) && !has(white)(x, y + 1), '#cfd2d8');
+        c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(wc, 0, 0);
+        const L = (x, y) => at(x - M, y - M);
+        [[1, o.letter, o.lo, o.hi], [2, o.hl || o.letter, null, null]].forEach(([v, col, lo, hi]) => {
+            const [lc, g] = mk();
+            const isV = (x, y) => L(x, y) === v;
+            fill(g, isV, col);
+            g.globalCompositeOperation = 'source-atop';
+            lo = lo || 'rgba(0,0,0,.28)'; hi = hi || 'rgba(255,255,255,.4)';
+            const B = rows / 5;
+            for (let li = 0; li < lines; li++) for (let b = 0; b < 5; b++) {
+                const top = M + pad + li * lineRows + b * B, my = Math.floor(top + B / 2);
+                g.fillStyle = 'rgba(70,40,0,.42)'; g.fillRect(0, top, W, .22);
+                g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, top + .22, W, .3);
+                for (let x = 0; x < W; x++) {
+                    if (!isV(x, my)) continue;
+                    let e = x; while (isV(e, my)) e++;
+                    const n = Math.max(1, Math.round((e - x) / B)), bw = (e - x) / n;
+                    for (let i = 0; i < n; i++) {
+                        const bx = x + i * bw, t = rand(0, 1);
+                        if (t < .22) { g.fillStyle = v === 1 && o.lo ? 'rgba(225,140,0,.22)' : 'rgba(0,0,0,.14)'; g.fillRect(bx, top, bw, B); }
+                        if (i) { g.fillStyle = 'rgba(70,40,0,.42)'; g.fillRect(bx, top, .22, B); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(bx + .22, top + .2, .28, B); }
+                        // the round stud, only where the brick is whole
+                        const cx = bx + bw / 2, cy = top + B / 2, r = Math.min(B, bw) * .29;
+                        if (![[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, d]) => isV(Math.floor(cx + a * r * .9), Math.floor(cy + d * r * .9)))) continue;
+                        const disc = (dx, dy, rr, f) => { g.fillStyle = f; g.beginPath(); g.arc(cx + dx, cy + dy, rr, 0, 7); g.fill(); };
+                        disc(.35, .55, r * 1.12, 'rgba(70,35,0,.38)'); disc(0, 0, r * 1.06, lo); disc(-.12, -.14, r, hi); disc(.05, .08, r * .86, col);
+                    }
+                    x = e;
+                }
+            }
+            fill(g, (x, y) => isV(x, y) && !L(x, y - 1), 'rgba(255,255,255,.32)');
+            fill(g, (x, y) => isV(x, y) && !L(x, y + 1), 'rgba(90,50,0,.28)');
+            c.save(); c.shadowColor = 'rgba(20,25,40,.45)'; c.shadowBlur = u * .8; c.shadowOffsetY = u * .5; c.drawImage(lc, 0, 0); c.restore();
+        });
+        const old = el.querySelector(':scope > canvas.mosaic');
+        if (old) old.remove(); else el.innerHTML = `<span class="sr-only">${plain.replace(/</g, '&lt;')}</span>`;
+        cv.className = 'mosaic'; cv.setAttribute('aria-hidden', 'true');
+        cv.style.width = cv.width / dp + 'px'; cv.style.height = cv.height / dp + 'px';
+        el.appendChild(cv); el.classList.add('mosaic-text');
+        if (el.dataset.mShown === '1' || reduce) el.classList.add('m-shown'); else revealIO.observe(el);
+    }
     function drawMosaic(job) {
         const { cv, s, dp, cells } = job;
         const c = cv.getContext('2d');
@@ -307,11 +372,12 @@
         if (sec && (sec.classList.contains('section-blue') || sec.classList.contains('section-night'))) return { plate: YEL, letter: INK, hl: RED, outline: WHITE };
         return { plate: BLUE, letter: WHITE, hl: YEL, outline: INK };
     }
+    const BIG = (desk, phone) => () => ({ big: true, stud: innerWidth < 700 ? phone : desk, rows: 25, fatten: 0.3, wide: 1.42, letter: '#ffcd0a', lo: '#e3a800', hi: '#ffe25a', hl: '#ee1322' });
     const MOSAIC_TARGETS = [
-        ['.section h2', el => Object.assign(innerWidth < 700 ? { stud: 2.6, rows: 13 } : { stud: 4, rows: 13 }, headingColors(el))],
-        ['.leader-card h3', () => ({ stud: innerWidth < 700 ? 2.4 : 3, rows: 14, plate: YEL, letter: INK, outline: WHITE })],
-        ['.rulebook-card h3', () => ({ stud: innerWidth < 700 ? 2.4 : 3, rows: 14, plate: YEL, letter: INK, outline: WHITE })],
-        ['.form-card h3', () => ({ stud: innerWidth < 700 ? 2.4 : 3, rows: 13, plate: BLUE, letter: WHITE, outline: INK })],
+        ['.section h2', BIG(2.2, 1.4)],
+        ['.leader-card h3', BIG(1.7, 1.35)],
+        ['.rulebook-card h3', BIG(1.7, 1.35)],
+        ['.form-card h3', BIG(1.45, 1.2)],
     ];
     const watched = new WeakSet();
     const ro = 'ResizeObserver' in window ? new ResizeObserver(() => queueStuds()) : null;
@@ -534,8 +600,8 @@
             }
             h1.innerHTML = `<span class="sr-only">${h1._lines.map(l => l[0]).join(' ')}</span>`;
             h1.classList.add('play-title');
-            const colW = h1.clientWidth || 520, st = colW < 480 ? 3 : 4;
-            const rows = clamp(Math.floor(colW / (6.6 * st)), 12, 22);
+            const colW = Math.min(h1.clientWidth || 520, 600);
+            const st = Math.min(3.4, colW / (Math.max(...h1._lines.map(l => l[0].length)) * 28));   // size of one cell, so the longest word fits
             h1._lines.forEach(([txt, hl]) => {
                 const line = document.createElement('span'); line.className = 'play-line'; line.setAttribute('aria-hidden', 'true');
                 h1.appendChild(line);
@@ -543,7 +609,7 @@
                     if (!ch.trim()) return;
                     const sp = document.createElement('span'); sp.className = 'play-ltr'; sp.textContent = ch;
                     sp.style.width = '400px'; line.appendChild(sp);
-                    mosaic(sp, { stud: st, rows, letter: hl ? RED : BLUE, outline: INK });
+                    mosaic(sp, { big: true, stud: st, rows: 25, fatten: 0.3, wide: 1.42, letter: hl ? '#e3172b' : '#2450e0' });
                     sp.style.width = '';
                     sp.style.setProperty('--i', letters.length);
                     letters.push({ el: sp, dx: 0, dy: 0, vx: 0, vy: 0, a: 0, va: 0 });
