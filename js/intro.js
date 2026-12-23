@@ -55,7 +55,7 @@
         intro.remove();
         document.querySelectorAll('.intro-fly-ball, .intro-flash').forEach(e => e.remove());
         // replay the hero entrance now that the page is visible
-        document.querySelectorAll('.bounce-in .ltr, .bounce-in .stamp, .hang-in .jersey svg, .enter').forEach(el => {
+        document.querySelectorAll('.bounce-in .ltr, .bounce-in .stamp, .hang-in .jersey svg, .hang-in .jersey img, .enter').forEach(el => {
             el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
         });
     }

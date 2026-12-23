@@ -99,6 +99,16 @@ function renderTicker() {
 // =========================================================================
 // 1b. DEPARTMENT JERSEYS, SPORTS TAPE AND STANDINGS
 // =========================================================================
+// Brick jerseys (assets/jerseys/). To change one, replace the file and keep the same name.
+const JERSEY_FILES = { EXTC: 'extc', VLSI: 'vlsi', CIVIL: 'civil', MECHANICAL: 'mech', IT: 'it', AIDS: 'aids', 'CSE-DS': 'cse-ds', COMPS: 'comps', ASH: 'ash' };
+function jerseyArt(code, small) {
+    const f = JERSEY_FILES[code];
+    if (!f) return jerseySVG(code, small ? 34 : undefined);   // a department without a picture gets the drawn jersey
+    return small
+        ? `<img src="assets/jerseys/${f}-small.webp" alt="" width="34" height="36">`
+        : `<img src="assets/jerseys/${f}.webp" alt="" width="420" height="520">`;
+}
+
 function jerseySVG(code, size) {
     const info = DEPT_INFO[code] || { color: '#2346c8', text: '#ffffff' };
     const label = DEPT_SHORT[code] || code;
@@ -118,7 +128,7 @@ function renderJerseys() {
     if (!el) return;
     el.innerHTML = AVAHAN_DEPARTMENTS.map(code => `
         <a class="jersey" href="#registrations" title="${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : code)}">
-            ${jerseySVG(code)}
+            ${jerseyArt(code)}
             <b>${escapeHtml(DEPT_SHORT[code] || code)}</b>
             <span>${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : '')}</span>
         </a>
@@ -210,7 +220,7 @@ function renderLeaderboard() {
             <div class="board-row ${top ? 'top top-' + rank : ''}" style="--dept:${info.color}">
                 <span class="rank">${empty ? '–' : rank}</span>
                 <span class="dept">
-                    <span class="mini-jersey">${jerseySVG(r.code, 34)}</span>
+                    <span class="mini-jersey">${jerseyArt(r.code, true)}</span>
                     <span><b>${escapeHtml(DEPT_SHORT[r.code] || r.code)}</b><small>${escapeHtml(info.name || '')}</small></span>
                 </span>
                 <span class="medals">
@@ -241,7 +251,7 @@ function renderLeaderboard() {
             sideEl.innerHTML = `
                 <div class="leader-card" style="--dept:${info.color};--dept-text:${info.text}">
                     <span class="kick">${currentBoardYear === current ? 'Leading AVAHAN ' + currentBoardYear : 'AVAHAN ' + currentBoardYear + ' champions'}</span>
-                    <div class="leader-jersey">${jerseySVG(lead.code)}</div>
+                    <div class="leader-jersey">${jerseyArt(lead.code)}</div>
                     <h3>${escapeHtml(info.name || lead.code)}</h3>
                     <p><b class="num">${lead.points}</b> points · <b class="num">${lead.gold}</b> gold</p>
                     ${rows[1] ? `<p class="gap">${lead.points - rows[1].points} points clear of ${escapeHtml(DEPT_SHORT[rows[1].code] || rows[1].code)}</p>` : ''}

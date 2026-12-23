@@ -294,7 +294,7 @@ img { display: block; max-width: 100%; }
 .jersey:nth-child(odd) { transform: rotate(-3deg); }
 .jersey:nth-child(even) { transform: rotate(2.5deg); }
 .jersey:hover { transform: rotate(0) translateY(-4px); }
-.jersey svg { width: 100%; max-width: 116px; height: auto; display: block; }
+.jersey :is(svg, img) { width: 100%; max-width: 116px; height: auto; display: block; }
 .jersey b { font-weight: 700; font-size: 14px; margin-top: 6px; }
 .jersey span { font-size: 12px; color: var(--ink-3); line-height: 16px; }
 
@@ -948,7 +948,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 .top-3 .rank { background: #e0a06a; }
 .top-1 { background: rgba(255, 200, 44, 0.16); }
 .dept { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.mini-jersey svg { width: 34px; height: 36px; display: block; }
+.mini-jersey :is(svg, img) { width: 34px; height: 36px; object-fit: contain; display: block; }
 .dept b { display: block; font-weight: 700; font-size: 16px; line-height: 1.1; }
 .dept small { display: block; font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .medals { display: flex; gap: 6px; }
@@ -984,7 +984,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 .leader-card p.gap { font-weight: 700; margin-top: 4px; }
 .leader-card .btn { margin-top: 20px; }
 .leader-jersey { width: 150px; margin: 20px 0 0; padding: 14px; background: var(--card); border: var(--border); border-radius: var(--r-lg); transform: rotate(-4deg); box-shadow: var(--pop-sm); }
-.leader-jersey svg { width: 100%; height: auto; }
+.leader-jersey :is(svg, img) { width: 100%; height: auto; }
 
 
 @media (max-width: 1023px) {
@@ -1254,7 +1254,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 @keyframes medalSwing { 0% { transform: rotate(0); } 25% { transform: rotate(14deg); } 55% { transform: rotate(-9deg); } 80% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
 
 /* Jerseys hop when tapped */
-.jersey:active svg { animation: jerseyHop 400ms cubic-bezier(.3,1.6,.5,1); }
+.jersey:active :is(svg, img) { animation: jerseyHop 400ms cubic-bezier(.3,1.6,.5,1); }
 @keyframes jerseyHop { 40% { transform: translateY(-10px) rotate(-6deg); } }
 
 @media (max-width: 1023px) { .bat-scene { top: -36px; right: 16px; transform: scale(.8); transform-origin: top right; } }
@@ -1472,11 +1472,11 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
     100% { transform: none; opacity: 1; }
 }
 .bounce-in .stamp { animation: stampIn 520ms cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(var(--i) * 60ms + 200ms); }
-.bounce-in.settled .ltr, .bounce-in.settled .stamp, .hang-in.settled .jersey:not(.wave) svg { animation: none; }
+.bounce-in.settled .ltr, .bounce-in.settled .stamp, .hang-in.settled .jersey:not(.wave) :is(svg, img) { animation: none; }
 @keyframes stampIn { 0% { transform: scale(2.2) rotate(-8deg); opacity: 0; } 60% { transform: scale(.94) rotate(1deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
 
 /* Jerseys hang onto the board and swing */
-.hang-in .jersey svg { transform-origin: 50% 0; animation: hangSwing 900ms cubic-bezier(.3,1.3,.5,1) both; animation-delay: calc(var(--i) * 90ms + 300ms); }
+.hang-in .jersey :is(svg, img) { transform-origin: 50% 0; animation: hangSwing 900ms cubic-bezier(.3,1.3,.5,1) both; animation-delay: calc(var(--i) * 90ms + 300ms); }
 @keyframes hangSwing {
     0% { transform: translateY(-50px) rotate(-25deg); opacity: 0; }
     45% { transform: translateY(0) rotate(12deg); opacity: 1; }
@@ -1838,7 +1838,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 @keyframes varPing { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(2.4); } }
 
 /* 6. Crowd wave on the jersey board */
-.jersey.wave svg { animation: crowdWave 620ms cubic-bezier(.3,1.4,.5,1); animation-delay: calc(var(--w) * 70ms); }
+.jersey.wave :is(svg, img) { animation: crowdWave 620ms cubic-bezier(.3,1.4,.5,1); animation-delay: calc(var(--w) * 70ms); }
 @keyframes crowdWave { 0% { transform: none; } 45% { transform: translateY(-18px) scale(1.06) rotate(-4deg); } 100% { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
