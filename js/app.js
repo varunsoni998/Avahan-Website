@@ -530,7 +530,7 @@ function openRegistrationModal(tournamentId, mode) {
 // Event details: rules, prizes and info for one sport (opens when a registration card is clicked)
 function eventRulesFor(tourn) {
     const sp = (tourn.sport || '').toLowerCase();
-    return (typeof RULEBOOK !== 'undefined' ? RULEBOOK.sports : []).filter(r => sp.includes(r.match));
+    return (typeof RULEBOOK !== 'undefined' ? RULEBOOK.sports : []).filter(r => new RegExp('\\b' + r.match.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(sp));
 }
 function eventFeesFor(tourn) {
     const sp = (tourn.sport || '').toLowerCase();
