@@ -545,10 +545,14 @@
                     sp.style.width = '400px'; line.appendChild(sp);
                     mosaic(sp, { stud: st, rows, letter: hl ? RED : BLUE, outline: INK });
                     sp.style.width = '';
+                    sp.style.setProperty('--i', letters.length);
                     letters.push({ el: sp, dx: 0, dy: 0, vx: 0, vy: 0, a: 0, va: 0 });
                 });
             });
         }
+        // the brick title is ready: show it (it was hidden so the plain text never flashes)
+        h1 && h1.classList.add('title-in');
+        root.classList.remove('title-pending');
         // 2) each brick is its own little picture placed inside its section, so it
         //    scrolls with the page natively; only the gentle float is animated
         let VW = innerWidth, VH = innerHeight;

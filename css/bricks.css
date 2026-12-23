@@ -196,3 +196,9 @@
 .mosaic-box.m-shown:hover canvas.mosaic { transform: translateY(-2px); }
 .mosaic-box.m-shown:active canvas.mosaic { transform: translateY(4px); }
 @media (prefers-reduced-motion: reduce) { .mosaic-text canvas.mosaic, .mosaic-box canvas.mosaic { opacity: 1; transform: none; transition: none; } }
+
+/* Hero title: keep the plain text hidden until the brick letters are built, then drop them in */
+html.title-pending .hero h1:not(.play-title) { visibility: hidden; }
+.hero h1.title-in .play-ltr { animation: ltrDrop .55s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms); }
+@keyframes ltrDrop { from { opacity: 0; translate: 0 -40px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .hero h1.title-in .play-ltr { animation: none; } }
