@@ -81,10 +81,10 @@
         const el = document.createElement('div');
         el.className = 'buddy ' + cls;
         el.setAttribute('aria-hidden', 'true');
-        // pictures in assets/bricks/, cut into parts so arms and legs move smoothly
-        const parts = cls === 'b-run' ? ['run-fararm', 'run-joint', 'run-backleg', 'run-frontleg', 'run-body', 'run-neararm']
-            : cls === 'b-bye' ? ['mega-body', 'mega-lines'] : ['guy-body', 'guy-arm'];
-        el.innerHTML = '<div class="guy">' + parts.map(n => `<img class="${n}" src="assets/bricks/${n}.webp" alt="" decoding="async">`).join('') + '</div>';
+        // the 3D boy, filmed frame by frame; a still picture for people who turned animations off
+        const pose = { 'b-run': 'run', 'b-bye': 'mega', 'b-sit': 'sit' }[cls] || 'wave';
+        const [w, h] = { run: [169, 288], mega: [166, 286], sit: [140, 262], wave: [180, 287] }[pose];
+        el.innerHTML = `<img src="assets/bricks/boy-${pose}${reduce ? '-still' : ''}.webp" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
         return el;
     }
     // play/pause a buddy's looping animation only while it is on screen
@@ -446,7 +446,7 @@
             rivalry.appendChild(b); liveWhenVisible(b, rivalry);
             // sit him on the top edge of the jersey board, legs dangling over the front
             const board = document.getElementById('deptJerseys');
-            const place = () => { if (board) b.style.top = (board.offsetTop - b.offsetWidth * 1.752 - 9) + 'px'; };
+            const place = () => { if (board) b.style.top = (board.offsetTop - b.offsetWidth * 262 / 140 * .725 - 20) + 'px'; };
             place(); window.addEventListener('resize', place);
         }
         // b) peeking from behind the standings card
@@ -468,6 +468,9 @@
             ball.innerHTML = '<img src="assets/bricks/football.webp" alt="">';
             const runner = document.createElement('div'); runner.className = 'b-runner';
             runner.append(b, ball); lane.appendChild(runner); reg.appendChild(lane);
+            // his feet match the ground: same speed on every screen width
+            const pace = () => lane.style.setProperty('--run', ((innerWidth + 220) / 148).toFixed(2) + 's');
+            pace(); addEventListener('resize', pace);
             liveWhenVisible(lane, reg);
         }
         // d) waving goodbye from the footer
@@ -583,7 +586,7 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
         // 2) each brick is its own little picture placed inside its section, so it
         //    scrolls with the page natively; only the gentle float is animated
         let VW = innerWidth, VH = innerHeight;
-        const blocks = [hero, ...document.querySelectorAll('.section')].filter(Boolean);
+        const blocks = [hero, ...document.querySelectorAll('.win-hero, .team-hero, .section')].filter(Boolean);
         let bricks = [];
         const near = (c1, c2) => { const p = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); const a = p(c1), b2 = p(c2); return Math.hypot(a[0] - b2[0], a[1] - b2[1], a[2] - b2[2]) < 90; };
         function measureLetters() {
@@ -602,12 +605,24 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
                 const br = blk.getBoundingClientRect(), Wb = br.width, Hb = br.height, pad = small ? 14 : 22;
                 const bg = toHex(getComputedStyle(blk).backgroundColor) || '#f6efe0';
                 const wrap = blk.querySelector(':scope > .wrap') || blk;
-                const keep = [...wrap.querySelectorAll(':scope > *, :scope > * > *, :scope > * > * > *')]
-                    .filter(el => el.offsetWidth && !el.classList.contains('brick-row') && !el.matches('.b-lane') && el.children.length < 3)
-                    .map(el => { const r = el.getBoundingClientRect(); return { l: r.left - br.left - pad, t: r.top - br.top - pad, r: r.right - br.left + pad, b: r.bottom - br.top + pad }; })
-                    .filter(k => (k.r - k.l) * (k.b - k.t) < Wb * Hb * 0.9);
+                // what is really on the page: text (its own size, not the full row), pictures, buttons and cards
+                const keep = [];
+                const add = (r, p) => { if (r.width && r.height) keep.push({ l: r.left - br.left - pad, t: r.top - br.top - pad - (p || 0), r: r.right - br.left + pad, b: r.bottom - br.top + pad + (p || 0) / 2 }); };
+                const walk = el => {
+                    if (!el.offsetWidth && !el.getClientRects().length) return;
+                    if (el.matches('.brick-row, .b-lane, .buddy, .float-brick, .sr-only, .hero-ball')) return;
+                    if (el.matches('.brick-card')) return add(el.getBoundingClientRect(), 28);
+                    if (el.matches('h1, h2')) { const cv = [...el.querySelectorAll('canvas')]; return cv.length ? cv.forEach(c => add(c.getBoundingClientRect())) : add(el.getBoundingClientRect()); }
+                    const cs = getComputedStyle(el);
+                    const solid = toHex(cs.backgroundColor) || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) || parseFloat(cs.borderLeftWidth);
+                    if (solid || cs.overflowX !== 'visible' || el.matches('img, svg, canvas, button, input, select, textarea, a')) return add(el.getBoundingClientRect());
+                    if (!el.children.length || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) { const g = document.createRange(); g.selectNodeContents(el); return add(g.getBoundingClientRect()); }
+                    [...el.children].forEach(walk);
+                };
+                [...wrap.children].forEach(walk);
+                blk.querySelectorAll('.b-lane, .b-sit, .bat-scene').forEach(el => { const r = el.getBoundingClientRect(); if (r.width) keep.push({ l: r.left - br.left, t: r.top - br.top, r: r.right - br.left, b: r.bottom - br.top }); });
                 const free = (x, y, rx, ry) => keep.every(k => x + rx < k.l || x - rx > k.r || y + ry < k.t || y - ry > k.b);
-                const cell = small ? 120 : 150;
+                const cell = small ? 95 : 105;
                 const cands = [];
                 for (let gy = 80; gy < Hb - 70; gy += cell * 0.8) for (let gx = small ? -10 : 20; gx < Wb + 10; gx += cell) {
                     cands.push({ x: gx + rand(-0.32, 0.32) * cell, y: gy + rand(-0.3, 0.3) * cell * 0.8 });
@@ -615,19 +630,20 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
                 // phones have tiny margins: also try spots hugging both edges, half off-screen
                 if (small) for (let gy = 60; gy < Hb - 60; gy += 110) { cands.push({ x: rand(-8, 8), y: gy + rand(-20, 20) }); cands.push({ x: Wb + rand(-8, 8), y: gy + rand(-20, 20) }); }
                 cands.sort(() => Math.random() - 0.5);
-                const want = Math.round(clamp(Math.round(Hb / (small ? 150 : 110)), 3, small ? 9 : 18) * LITE);
+                const want = Math.round(clamp(Math.round(Hb / (small ? 95 : 48)), small ? 4 : 8, small ? 14 : 34) * LITE);
                 const mine = [];
                 const palette = Object.keys(PALETTE).filter(n => !near(PALETTE[n], bg));
                 for (const cd of cands) {
                     if (mine.length >= want) break;
                     const z = Math.random();
                     const k = (Math.random() * SHAPES.length) | 0;
-                    const w = ((small ? 34 : 44) + z * (small ? 22 : 44)) * (k === 2 ? 1.2 : k === 3 ? .8 : 1), h = w * SHAPES[k][1] / SHAPES[k][0];
+                    const roomy = !small && free(cd.x, cd.y, 100, 90);     // bigger bricks where there is a lot of empty space
+                    const w = ((small ? 34 : 44) + z * (small ? 22 : 44) + (roomy ? 22 : 0)) * (k === 2 ? 1.2 : k === 3 ? .8 : 1), h = w * SHAPES[k][1] / SHAPES[k][0];
                     const rx = w * 0.6, ry = h * 0.62;
                     // edge bricks may hang off the screen; others must stay clear of content
                     const edge = cd.x < 30 || cd.x > Wb - 30;
                     if (!free(cd.x, cd.y, edge ? rx * 0.55 : rx, ry)) continue;
-                    if (mine.some(m => Math.hypot(m.x - cd.x, (m.y - cd.y) * 1.2) < (small ? 85 : 115))) continue;
+                    if (mine.some(m => Math.hypot(m.x - cd.x, (m.y - cd.y) * 1.2) < (small ? 78 : 98))) continue;
                     const x = cd.x, y = cd.y;
                     mine.push({ x, y, rx, ry });
                     // outer box: moved by the mouse only; inner picture: floats by itself (CSS, on the graphics chip)

@@ -4,7 +4,6 @@
  * - Click: main buttons launch a ball (the card's own sport on sport cards)
  * - Sports section: a bat swings and hits a six when it scrolls into view
  * - Trivia: right answer = goal, wrong answer = off the post
- * - Back to top: a shuttlecock that flies up
  * - Cards rise in as they scroll into view; medals swing on hover (CSS)
  * Everything is skipped for people who ask their device for reduced motion.
  */
@@ -16,7 +15,6 @@
         football: `<img src="assets/bricks/football.webp" alt="">`,
         cricket: `<img src="assets/bricks/cricket.webp" alt="">`,
         volleyball: `<img src="assets/bricks/volleyball.webp" alt="">`,
-        shuttle: `<img src="assets/bricks/shuttle.webp" alt="">`,
         tt: `<img src="assets/bricks/tt.webp" alt="">`,
         chess: `<img src="assets/bricks/fly-white-0.webp" alt="">`,
         carrom: `<img src="assets/bricks/fly-red-4.webp" alt="">`
@@ -36,7 +34,6 @@
         const s = String(text || '').toLowerCase();
         if (s.includes('cricket')) return 'cricket';
         if (s.includes('volley') || s.includes('throw')) return 'volleyball';
-        if (s.includes('badminton')) return 'shuttle';
         if (s.includes('table')) return 'tt';
         if (s.includes('chess')) return 'chess';
         if (s.includes('carrom')) return 'carrom';
@@ -54,7 +51,7 @@
         const dir = x > window.innerWidth * 0.6 ? -1 : 1;
         const dx = dir * (180 + Math.random() * 200);
         const h = 200 + Math.random() * 140;
-        const spin = kind === 'shuttle' ? 40 : 720;
+        const spin = 720;
         el.animate([
             { transform: 'translate(-50%,-50%) translate(0,0) rotate(0deg) scale(.5)', opacity: 1 },
             { transform: `translate(-50%,-50%) translate(${dx * 0.5}px,${-h}px) rotate(${spin / 2}deg) scale(1)`, opacity: 1, offset: 0.45 },
@@ -79,8 +76,7 @@
         if (!board || reduce) return;
         const set = [
             { kind: 'football', cls: 'hb-1', dx: -0.3, dy: -0.55, spin: 0.8 },
-            { kind: 'cricket',  cls: 'hb-2', dx: 0.4,  dy: -0.35, spin: -1.2 },
-            { kind: 'shuttle',  cls: 'hb-3', dx: 0.15, dy: -0.7, spin: 0.35 }
+            { kind: 'cricket',  cls: 'hb-2', dx: 0.4,  dy: -0.35, spin: -1.2 }
         ];
         const els = set.map(b => {
             const el = document.createElement('span');
@@ -193,27 +189,6 @@
         });
         mo.observe(box, { attributes: true, attributeFilter: ['class'] });
         mo.observe(title, { attributes: true, attributeFilter: ['class'] });
-    }
-
-    /* ---------------- Back to top: shuttlecock ---------------- */
-    function setupBackToTop() {
-        const btn = document.createElement('button');
-        btn.className = 'shuttle-top';
-        btn.type = 'button';
-        btn.setAttribute('aria-label', 'Back to top');
-        btn.title = 'Back to top';
-        btn.innerHTML = BALLS.shuttle;
-        document.body.appendChild(btn);
-        const toggle = () => btn.classList.toggle('show', window.scrollY > 900);
-        window.addEventListener('scroll', toggle, { passive: true });
-        toggle();
-        btn.addEventListener('click', () => {
-            if (!reduce) {
-                btn.classList.add('fly');
-                setTimeout(() => btn.classList.remove('fly'), 700);
-            }
-            window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-        });
     }
 
     /* ---------------- Cards rise in on scroll ---------------- */
@@ -344,7 +319,6 @@
         setupTape();
         setupBatSwing();
         setupTriviaKick();
-        setupBackToTop();
         setupReveal();
     });
 })();
