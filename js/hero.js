@@ -63,14 +63,14 @@
     const wait = ms => new Promise(r => setTimeout(r, ms));
     async function shoot(btn) {
         if (busy) return;
-        const mode = btn.dataset.mode, side = btn.dataset.side, goal = st.querySelector(`.goal[data-side="${side}"]`);
+        const mode = btn.dataset.mode, side = btn.dataset.side, goal = btn;
         const go = () => {
             if (window.setRegMode) setRegMode(mode);
             const reg = document.getElementById('registrations');
             if (reg) reg.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
         };
         if (reduce) { go(); return; }
-        busy = true; loadExtras();
+        busy = true; st.classList.add('busy'); loadExtras();
         if (phone) { boy.scrollIntoView({ behavior: 'smooth', block: 'center' }); await wait(550); }   // bring the kick into view
         // 20 frames in a 5 x 4 sheet
         kick.style.backgroundImage = `url(${A}kick-${side}.webp)`;
@@ -81,7 +81,7 @@
         kick.animate(frames, { duration: 800, fill: 'forwards' });
         await wait(360);
         const b = ball.getBoundingClientRect(), g = goal.getBoundingClientRect();
-        const dx = g.left + g.width / 2 - b.left - b.width / 2, dy = g.top + g.height * 0.5 - b.top - b.height / 2, spin = side === 'L' ? -1 : 1;
+        const dx = g.left + g.width * (phone ? 0.5 : side === 'L' ? 0.56 : 0.45) - b.left - b.width / 2, dy = g.top + g.height * 0.62 - b.top - b.height / 2, spin = side === 'L' ? -1 : 1;
         const fly = ball.animate([
             { transform: 'none', easing: 'cubic-bezier(.2,.6,.6,1)' },
             { transform: `translate(${dx * 0.55}px, ${dy - b.height * 1.1}px) scale(.82) rotate(${spin * 380}deg)`, offset: 0.55, easing: 'cubic-bezier(.4,0,.8,.6)' },
@@ -94,16 +94,8 @@
         await wait(1500);
         go();
         await wait(1400);
-        st.classList.remove('scored', 'cheering'); goal.classList.remove('hit'); boy.classList.remove('kicking');
+        st.classList.remove('scored', 'cheering', 'busy'); goal.classList.remove('hit'); boy.classList.remove('kicking');
         fly.cancel(); kick.getAnimations().forEach(a => a.cancel()); cheer.pause(); busy = false;
     }
-    st.querySelectorAll('.pick-btn').forEach(b => {
-        const goal = st.querySelector(`.goal[data-side="${b.dataset.side}"]`);
-        b.addEventListener('click', () => shoot(b));
-        goal.addEventListener('click', () => shoot(b));          // the goal itself works too
-        [b, goal].forEach(el => {                                 // pointing at one lights up both
-            el.addEventListener('pointerenter', () => { goal.classList.add('aim'); b.classList.add('aim'); });
-            el.addEventListener('pointerleave', () => { goal.classList.remove('aim'); b.classList.remove('aim'); });
-        });
-    });
+    st.querySelectorAll('.goal').forEach(b => b.addEventListener('click', () => shoot(b)));
 })();
