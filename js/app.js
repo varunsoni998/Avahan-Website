@@ -300,7 +300,7 @@ function renderNews() {
     container.innerHTML = newsItems.map((item, i) => `
         <article class="card news-card ${i === 0 && currentNewsCategory === 'ALL' && !currentNewsSearch.trim() ? 'lead' : ''}" onclick="openArticleModal('${item.id}')">
             <div class="news-media">
-                <img src="${resolveArt(item.image, item.title)}" alt="" loading="lazy"
+                <img src="${newsArt(item.image, item.title)}" alt="" loading="lazy"
                      onerror="this.onerror=null; this.src=artForSport('${escapeHtml(item.title).replace(/'/g, '')}')">
             </div>
             <div class="news-body">
@@ -350,7 +350,7 @@ function openArticleModal(newsId) {
 
     content.innerHTML = `
         <div class="article-media">
-            <img src="${resolveArt(item.image, item.title)}" alt="">
+            <img src="${newsArt(item.image, item.title)}" alt="">
         </div>
         <div class="meta-line">
             <span class="cat ${CATEGORY_CLASS[item.category] || ''}">${CATEGORY_LABEL[item.category] || escapeHtml(item.category)}</span>

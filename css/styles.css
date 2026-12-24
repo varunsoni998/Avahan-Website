@@ -1050,7 +1050,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
     padding: 40px; box-shadow: 6px 6px 0 var(--ink);
     background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgba(22, 19, 14, 0.05) 31px 32px);
 }
-.trophy-art svg { width: 200px; height: 200px; transform: rotate(-6deg); }
+.trophy-art :is(svg, img) { width: 200px; height: 200px; transform: rotate(-6deg); }
 .wall-empty h3 { font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1; text-transform: uppercase; }
 .wall-empty p { font-size: 17px; line-height: 26px; color: var(--ink-2); margin-top: 12px; max-width: 40rem; }
 .wall-empty .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
@@ -1070,7 +1070,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
     .win-stats b { font-size: 40px; }
     .win-grid { grid-template-columns: 1fr; }
     .wall-empty { grid-template-columns: 1fr; padding: 24px; text-align: left; }
-    .trophy-art svg { width: 120px; height: 120px; }
+    .trophy-art :is(svg, img) { width: 120px; height: 120px; }
     .wall-empty h3 { font-size: 32px; }
     .win-cta .head-actions { flex-direction: column; align-items: stretch; width: 100%; }
 }
@@ -1160,7 +1160,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 /* Scroll: balls on the hero board fly off as you scroll */
 .rivalry { position: relative; }
 .hero-ball { position: absolute; z-index: 2; pointer-events: none; will-change: transform, opacity; filter: drop-shadow(3px 3px 0 rgba(22, 19, 14, 0.9)); }
-.hero-ball svg { width: 100%; height: 100%; display: block; }
+.hero-ball :is(svg, img) { width: 100%; height: 100%; display: block; }
 .hb-1 { width: 76px; height: 76px; left: -34px; top: 34px; }
 .hb-2 { width: 54px; height: 54px; right: -22px; bottom: -18px; }
 .hb-3 { width: 60px; height: 60px; left: 42%; bottom: -26px; }
@@ -1171,7 +1171,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 #registrations .wrap { position: relative; }
 .bat-scene { position: absolute; top: -44px; right: 40px; width: 220px; height: 140px; cursor: pointer; background: none; border: 0; }
 .bat-scene .bat { position: absolute; left: 34px; top: 4px; width: 30px; height: 112px; transform-origin: 50% 8%; transform: rotate(-70deg); }
-.bat-scene .bat svg, .bat-scene .six-ball svg { width: 100%; height: 100%; display: block; }
+.bat-scene .bat :is(svg, img), .bat-scene .six-ball :is(svg, img) { width: 100%; height: 100%; display: block; }
 .bat-scene .six-ball { position: absolute; left: 62px; top: 92px; width: 22px; height: 22px; }
 .bat-scene .six-tag {
     position: absolute; right: 0; top: 0;
@@ -1202,7 +1202,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 /* Trivia: goal or off the post */
 .kick-scene { position: relative; height: 72px; margin: -4px 0 12px; border-bottom: 1.5px dashed var(--ink-3); overflow: hidden; }
 .kick-scene .goal { position: absolute; right: 8px; bottom: 0; width: 84px; height: 66px; }
-.kick-scene .goal svg, .kick-scene .kick-ball svg { width: 100%; height: 100%; display: block; }
+.kick-scene .goal :is(svg, img), .kick-scene .kick-ball :is(svg, img) { width: 100%; height: 100%; display: block; }
 .kick-scene .kick-ball { position: absolute; left: 8px; bottom: 4px; width: 26px; height: 26px; }
 .kick-scene .kick-word { position: absolute; left: 50%; top: 10px; transform: translateX(-50%) scale(0); font-family: var(--font-display); font-size: 30px; line-height: 1; opacity: 0; white-space: nowrap; }
 .kick-scene.goal-in .kick-word { color: var(--green); }
@@ -1237,12 +1237,12 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
     opacity: 0; transform: translateY(16px); pointer-events: none;
     transition: opacity 200ms var(--ease), transform 200ms var(--ease);
 }
-.shuttle-top svg { width: 100%; height: 100%; display: block; transform: rotate(180deg); }
+.shuttle-top :is(svg, img) { width: 100%; height: 100%; display: block; }
 .shuttle-top.show { opacity: 1; transform: none; pointer-events: auto; }
-.shuttle-top:hover svg { animation: shuttleBob 600ms ease-in-out infinite alternate; }
-.shuttle-top.fly svg { animation: shuttleFly 650ms cubic-bezier(.5,0,.7,.4) forwards; }
-@keyframes shuttleBob { to { transform: rotate(180deg) translateY(4px); } }
-@keyframes shuttleFly { to { transform: rotate(180deg) translateY(160px); opacity: 0; } }
+.shuttle-top:hover :is(svg, img) { animation: shuttleBob 600ms ease-in-out infinite alternate; }
+.shuttle-top.fly :is(svg, img) { animation: shuttleFly 650ms cubic-bezier(.5,0,.7,.4) forwards; }
+@keyframes shuttleBob { to { transform: translateY(-4px); } }
+@keyframes shuttleFly { to { transform: translateY(-160px); opacity: 0; } }
 
 /* Cards rise in */
 .fx .reveal { opacity: 0; transform: translateY(18px); transition: opacity 500ms var(--ease), transform 500ms var(--ease), box-shadow var(--fast) var(--ease); }
@@ -1597,7 +1597,7 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
     animation: introRise 600ms 700ms both;
 }
 .kick-ball-btn { width: 96px; height: 96px; display: block; animation: ballBob 1200ms ease-in-out 1400ms infinite; filter: drop-shadow(0 8px 0 rgba(0,0,0,.5)); }
-.kick-ball-btn svg { width: 100%; height: 100%; display: block; }
+.kick-ball-btn :is(svg, img) { width: 100%; height: 100%; display: block; }
 .kick-label {
     font-family: var(--font-display); font-size: 26px; text-transform: uppercase; letter-spacing: .04em;
     background: var(--red); border: 2px solid #fff; border-radius: 999px; padding: 6px 22px 4px;

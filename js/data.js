@@ -106,6 +106,12 @@ function resolveArt(src, sport) {
     return src;
 }
 
+/* Bulletins: the sport's picture, or the stadium when the bulletin isn't about one sport */
+function newsArt(src, title) {
+    const art = resolveArt(src, title);
+    return art === COURT_ART.ground ? 'assets/sports/stadium.webp' : art;
+}
+
 const SPORTS_ART = {
     cricket: COURT_ART.cricket,
     football: COURT_ART.football,

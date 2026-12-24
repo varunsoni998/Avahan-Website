@@ -16,7 +16,7 @@
 
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const FEST_START = new Date('2027-01-14T00:00:00+05:30');
-    const BALL_SVG = '<svg viewBox="0 0 100 100"><defs><clipPath id="fbClipFly"><circle cx="50" cy="50" r="46"/></clipPath><radialGradient id="fbShadeFly" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f2f0ea"/><stop offset="1" stop-color="#bdb7aa"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#fbShadeFly)"/><g clip-path="url(#fbClipFly)"><g fill="#16130e"><polygon points="50.0,36.5 62.8,45.8 57.9,60.9 42.1,60.9 37.2,45.8"/><polygon points="50.0,23.5 38.1,14.9 42.7,0.9 57.3,0.9 61.9,14.9"/><polygon points="75.2,41.8 79.7,27.8 94.4,27.8 99.0,41.8 87.1,50.4"/><polygon points="65.6,71.4 80.3,71.4 84.8,85.4 72.9,94.1 61.0,85.4"/><polygon points="34.4,71.4 39.0,85.4 27.1,94.1 15.2,85.4 19.7,71.4"/><polygon points="24.8,41.8 12.9,50.4 1.0,41.8 5.6,27.8 20.3,27.8"/></g><g stroke="#16130e" stroke-width="2.2" stroke-linecap="round"><line x1="50.0" y1="36.5" x2="50.0" y2="23.5"/><line x1="62.8" y1="45.8" x2="75.2" y2="41.8"/><line x1="57.9" y1="60.9" x2="65.6" y2="71.4"/><line x1="42.1" y1="60.9" x2="34.4" y2="71.4"/><line x1="37.2" y1="45.8" x2="24.8" y2="41.8"/><line x1="61.9" y1="14.9" x2="74.1" y2="16.8"/><line x1="79.7" y1="27.8" x2="74.1" y2="16.8"/><line x1="74.1" y1="16.8" x2="82.9" y2="4.7"/><line x1="87.1" y1="50.4" x2="89.0" y2="62.7"/><line x1="80.3" y1="71.4" x2="89.0" y2="62.7"/><line x1="89.0" y1="62.7" x2="103.3" y2="67.3"/><line x1="61.0" y1="85.4" x2="50.0" y2="91.0"/><line x1="39.0" y1="85.4" x2="50.0" y2="91.0"/><line x1="50.0" y1="91.0" x2="50.0" y2="106.0"/><line x1="19.7" y1="71.4" x2="11.0" y2="62.7"/><line x1="12.9" y1="50.4" x2="11.0" y2="62.7"/><line x1="11.0" y1="62.7" x2="-3.3" y2="67.3"/><line x1="20.3" y1="27.8" x2="25.9" y2="16.8"/><line x1="38.1" y1="14.9" x2="25.9" y2="16.8"/><line x1="25.9" y1="16.8" x2="17.1" y2="4.7"/><line x1="42.7" y1="0.9" x2="41.7" y2="-5.4"/><line x1="57.3" y1="0.9" x2="58.3" y2="-5.4"/><line x1="94.4" y1="27.8" x2="100.1" y2="25.0"/><line x1="99.0" y1="41.8" x2="105.2" y2="40.8"/><line x1="84.8" y1="85.4" x2="89.3" y2="89.9"/><line x1="72.9" y1="94.1" x2="75.9" y2="99.7"/><line x1="27.1" y1="94.1" x2="24.1" y2="99.7"/><line x1="15.2" y1="85.4" x2="10.7" y2="89.9"/><line x1="1.0" y1="41.8" x2="-5.2" y2="40.8"/><line x1="5.6" y1="27.8" x2="-0.1" y2="25.0"/></g><circle cx="50" cy="50" r="46" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="9"/><ellipse cx="35" cy="27" rx="11" ry="5.5" fill="#fff" fill-opacity=".5" transform="rotate(-32 35 27)"/></g><circle cx="50" cy="50" r="46" fill="none" stroke="#16130e" stroke-width="4.5"/></svg>';
+    const BALL_SVG = '<img src="assets/bricks/football.webp" alt="">';
 
     /* ---------------- Countdown ---------------- */
     const els = {
@@ -153,6 +153,33 @@
         draw(-w / 2, -h / 2, w, h, cs);
         ctx.restore();
     }
+    // brick pictures used in CSS, loaded early so the snapshot can draw them
+    const pics = {};
+    function picOf(css) {
+        const m = /url\("?([^")]+)/.exec(css || ''); if (!m) return null;
+        const im = pics[m[1]] || (pics[m[1]] = Object.assign(new Image(), { src: m[1] }));
+        return im.complete && im.naturalWidth ? im : null;
+    }
+    const loadPics = () => { intro.querySelectorAll('.intro-stripes span').forEach(s => picOf(getComputedStyle(s).backgroundImage)); intro.querySelectorAll('.intro-count > div').forEach(d => picOf(getComputedStyle(d, '::before').borderImageSource)); };
+    setTimeout(loadPics, 300); window.addEventListener('load', () => setTimeout(loadPics, 300));
+    // the studded frame around a countdown box (same nine slices as the CSS border)
+    function drawPanel(ctx, el) {
+        const cs = getComputedStyle(el, '::before'), im = picOf(cs.borderImageSource);
+        if (!im) return;
+        const b = el.getBoundingClientRect(), W = im.naturalWidth, H = im.naturalHeight, n = v => parseFloat(v) || 0;
+        const bs = getComputedStyle(el), x = b.left + n(bs.borderLeftWidth) + n(cs.left), y = b.top + n(bs.borderTopWidth) + n(cs.top);
+        const w = b.right - n(bs.borderRightWidth) - n(cs.right) - x, h = b.bottom - n(bs.borderBottomWidth) - n(cs.bottom) - y;
+        const S = [169, 217, 115], D = [31, 40, 21];
+        const tile = (sx, sy, sw, sh, dx, dy, dw, dh, tw, th) => {
+            const nx = Math.max(1, Math.round(dw / tw)), ny = Math.max(1, Math.round(dh / th));
+            for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) ctx.drawImage(im, sx, sy, sw, sh, dx + i * dw / nx, dy + j * dh / ny, dw / nx + .3, dh / ny + .3);
+        };
+        const mw = W - 2 * S[1], mh = H - S[0] - S[2], iw = w - 2 * D[1], ih = h - D[0] - D[2];
+        const tw = mw * D[0] / S[0], th = mh * D[1] / S[1];
+        if (iw > 0) { tile(S[1], 0, mw, S[0], x + D[1], y, iw, D[0], tw, D[0]); tile(S[1], H - S[2], mw, S[2], x + D[1], y + h - D[2], iw, D[2], mw * D[2] / S[2], D[2]); }
+        if (ih > 0) { tile(0, S[0], S[1], mh, x, y + D[0], D[1], ih, D[1], th); tile(W - S[1], S[0], S[1], mh, x + w - D[1], y + D[0], D[1], ih, D[1], th); }
+        [[0, 0, x, y, 0], [W - S[1], 0, x + w - D[1], y, 0], [0, H - S[2], x, y + h - D[2], 2], [W - S[1], H - S[2], x + w - D[1], y + h - D[2], 2]].forEach(c => ctx.drawImage(im, c[0], c[1], S[1], S[c[4]], c[2], c[3], D[1], D[c[4]]));
+    }
     function snapshotIntro(W, H, dpr) {
         const cv = document.createElement('canvas');
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -160,17 +187,11 @@
         ctx.scale(dpr, dpr);
         ctx.fillStyle = '#16130e';
         ctx.fillRect(0, 0, W, H);
-        // department-colour hem where the two halves meet
-        const top = intro.querySelector('.intro-half.top');
-        if (top) {
-            const y = top.getBoundingClientRect().bottom;
-            ['#d7263d', '#6a3fb5', '#f26a1b', '#3d4654', '#2346c8', '#0f9b8e', '#1f9e5a', '#ffc82c'].forEach((c, i) => {
-                ctx.fillStyle = c; ctx.fillRect(i * W / 8, y - 8, W / 8 + 1, 8); ctx.fillRect(i * W / 8, y, W / 8 + 1, 8);
-            });
-        }
-        // diagonal stripes
+        // brick rows across the corners
         intro.querySelectorAll('.intro-stripes span').forEach(s => {
-            withElementTransform(ctx, s, (x, y, w, h, cs) => { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(x, y, w, h); });
+            const im = picOf(getComputedStyle(s).backgroundImage);
+            if (!im || !s.offsetWidth) return;
+            withElementTransform(ctx, s, (x, y, w, h) => { const tw = h * im.naturalWidth / im.naturalHeight; for (let i = x; i < x + w; i += tw) ctx.drawImage(im, i, y, tw, h); });
         });
         const inner = intro.querySelector('.intro-inner');
         const visible = el => {
@@ -226,8 +247,11 @@
             const walk = (el) => {
                 if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') return;
                 if (el.classList && (el.classList.contains('kick-ball-btn') || el.classList.contains('kickoff') || el.classList.contains('intro-hint'))) return;
+                if (el.classList && el.classList.contains('sr-only')) return;
                 if (!visible(el)) return;
+                if (el.classList.contains('brick-card')) drawPanel(ctx, el);
                 if (el !== inner) drawBox(el);
+                if (el.tagName === 'CANVAS') { const b = el.getBoundingClientRect(); ctx.drawImage(el, b.left, b.top, b.width, b.height); return; }
                 if (el.tagName === 'IMG' && el.complete) {
                     const b = el.getBoundingClientRect();
                     try { ctx.drawImage(el, b.left, b.top, b.width, b.height); } catch (e) {}

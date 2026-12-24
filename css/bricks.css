@@ -245,3 +245,55 @@ html.title-pending .hero h1:not(.play-title), html.title-pending .win-hero h1:no
 .win-hero .win-stats { margin-top: 20px; }
 @media (max-width: 1023px) { .faculty-feature { margin-top: 26px; } }
 .trivia.brick-card { min-width: 0; max-width: 100%; }
+
+/* ---------- Brick objects ---------- */
+.float-brick img { width: 100%; height: 100%; display: block; }
+.hero-ball { filter: drop-shadow(3px 5px 3px rgba(22, 19, 14, .35)); }
+.hb-1 { width: 84px; height: 84px; } .hb-2 { width: 58px; height: 58px; } .hb-3 { width: 52px; height: 70px; bottom: -34px; }
+.shuttle-top img { object-fit: contain; }
+.kick-scene .goal img { object-fit: contain; object-position: 50% 100%; }
+.bat-scene .bat { width: 32px; height: 114px; } .bat-scene .six-ball { width: 28px; height: 28px; }
+.bat-scene .six-tag { width: 130px; right: -14px; top: -6px; padding: 0; background: none; border: 0; box-shadow: none; }
+.trophy-art img { width: 190px; height: auto; display: block; transform: rotate(-4deg); filter: drop-shadow(5px 8px 5px rgba(22, 19, 14, .28)); }
+/* the sports ticker is one long yellow brick */
+.tape { overflow: visible; background: #ffc814; border: 0; z-index: 5; margin: 0; padding: 4px 0 6px; }
+.tape::before { content: ''; position: absolute; inset: -21px -30px -12px; z-index: -1; pointer-events: none; border: solid transparent; border-width: 31px 40px 21px; border-image: url(../assets/bricks/panel-yellow.webp) 169 217 115 / 31px 40px 21px round; }
+.tape { isolation: isolate; }
+.tape span::after { width: 26px; height: 20px; border: 0; transform: none; background: url(../assets/bricks/fly-red-1.webp) center / contain no-repeat; }
+.tape span:nth-child(3n+1)::after { background-image: url(../assets/bricks/fly-blue-1.webp); } .tape span:nth-child(3n+2)::after { background-image: url(../assets/bricks/fly-green-1.webp); }
+/* contact boxes */
+.contact-list { gap: 46px; margin-top: 46px; }
+.contact-list li.brick-card { padding: 12px 14px; align-items: center; }
+/* ---------- Welcome screen ---------- */
+html.title-pending .intro-title:not(.mosaic-text) { visibility: hidden; }
+.intro-title { width: min(92vw, 960px); }
+.intro-title.mosaic-text { margin: 16px 0 4px; }
+.intro-inner { background: none; }
+.intro-half.top::after, .intro-half.bottom::before { display: none; }
+/* brick rows across the two corners */
+.intro-stripes { --h: 38px; --gap: 48px; --first: 34px; }
+.intro-stripes span { left: 0; top: 0; bottom: auto; width: 1100px; height: var(--h); margin: calc(var(--h) / -2) 0 0 -550px; background-size: auto calc(var(--h) * 1) !important; background-repeat: repeat-x !important; background-color: transparent !important;
+    --d: calc(var(--first) + var(--gap) * var(--i)); transform: translate(calc(var(--d) * .643), calc(var(--d) * .766)) rotate(-40deg); animation-name: rowIn; }
+.intro-stripes span:nth-child(n+5) { left: 100%; top: 100%; bottom: auto; transform: translate(calc(var(--d) * -.643), calc(var(--d) * -.766)) rotate(-40deg); animation-name: rowIn2; }
+@keyframes rowIn { from { transform: translate(calc(var(--d) * .643), calc(var(--d) * .766)) rotate(-40deg) translateX(-1100px); } }
+@keyframes rowIn2 { from { transform: translate(calc(var(--d) * -.643), calc(var(--d) * -.766)) rotate(-40deg) translateX(1100px); } }
+.intro-stripes span:nth-child(1) { --i: 0; background-image: url(../assets/bricks/row-red.webp); }
+.intro-stripes span:nth-child(2) { --i: 1; background-image: url(../assets/bricks/row-purple.webp); }
+.intro-stripes span:nth-child(3) { --i: 2; background-image: url(../assets/bricks/row-orange.webp); }
+.intro-stripes span:nth-child(4) { --i: 3; background-image: url(../assets/bricks/row-yellow.webp); }
+.intro-stripes span:nth-child(5) { --i: 3; background-image: url(../assets/bricks/row-blue.webp); }
+.intro-stripes span:nth-child(6) { --i: 2; background-image: url(../assets/bricks/row-teal.webp); }
+.intro-stripes span:nth-child(7) { --i: 1; background-image: url(../assets/bricks/row-green.webp); }
+.intro-stripes span:nth-child(8) { --i: 0; background-image: url(../assets/bricks/row-slate.webp); }
+.intro-count { gap: 26px; margin-top: 50px; }
+.intro-count > div { border-radius: 8px; background: #ffc82c; min-width: 88px; }
+.intro-count > div:nth-child(1) { background: #d7263d; } .intro-count > div:nth-child(2) { background: #2346c8; } .intro-count > div:nth-child(3) { background: #1f9e5a; } .intro-count > div:nth-child(4) { background: #ffc82c; }
+.intro-count b, .intro-count span { color: #fff; } .intro-count > div:nth-child(4) :is(b, span) { color: #16130e; }
+.intro-when { margin-top: 34px; }
+.kick-ball-btn { width: 104px; height: 104px; }
+@media (max-width: 700px) { .intro-count { gap: 20px; } .intro-count > div { min-width: 62px; } .intro-stripes { --h: 20px; --gap: 25px; --first: 12px; } .intro-stripes span:is(:nth-child(4), :nth-child(5)) { display: none; } .kick-ball-btn { width: 84px; height: 84px; } .hb-1 { width: 60px; height: 60px; } .hb-2 { width: 44px; height: 44px; } .hb-3 { width: 38px; height: 51px; } }
+/* shorter screens: tighten the welcome screen so everything fits */
+@media (max-height: 830px) { .intro-inner { padding-block: 12px; } .intro-crest { width: 50px; height: 50px; } .intro-kicker { margin-top: 6px; } .intro-title.mosaic-text { margin: 8px 0 0; } .intro-count { margin-top: 42px; } .intro-count > div { padding: 6px 10px; } .intro-count b { font-size: 34px; } .intro-when { margin-top: 26px; } .kickoff { margin-top: 12px; gap: 8px; } .kick-ball-btn { width: 78px; height: 78px; } .intro-hint { margin-top: 8px; } }
+@media (max-height: 640px) { .intro-crest, .intro-hint { display: none; } .kick-ball-btn { width: 60px; height: 60px; } .intro-stripes { --h: 26px; --gap: 32px; --first: 16px; } }
+@media (max-height: 830px) and (min-width: 701px) { .intro-stripes { --h: 28px; --gap: 35px; --first: 18px; } }
+@media (max-width: 700px) { .intro-count { gap: 14px; } .intro-count > div { min-width: 0; width: 73px; padding-inline: 0; } .intro-count b { font-size: 28px; } .intro-count span { font-size: 9px; } .intro-stripes span:is(:nth-child(3), :nth-child(6)) { display: none; } }

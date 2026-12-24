@@ -228,6 +228,12 @@
             for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && at(x + dx, y + dy)) nb++;
             if (nb <= 1) grid[y * cols + x] = 0;
         }
+        if (o.center) for (let li = 0; li < lines.length; li++) {   // centre each line
+            const r0 = pad + li * lineRows, r1 = Math.min(gridH, r0 + rows); let l = cols, r = -1;
+            for (let y = r0; y < r1; y++) for (let x = 0; x < cols; x++) if (grid[y * cols + x]) { l = Math.min(l, x); r = Math.max(r, x); }
+            const d = Math.round((cols - 1 - r - l) / 2); if (r < 0 || !d) continue;
+            for (let y = r0; y < r1; y++) { const row = Array.from(grid.slice(y * cols, (y + 1) * cols)); for (let x = 0; x < cols; x++) grid[y * cols + x] = row[x - d] || 0; }
+        }
         if (o.big) { bigLetters(el, plain, { grid, cols, gridH, rows, lineRows, pad, s, lines: lines.length, o }); return; }
         // outline ring around the letters
         if (o.outline) {
@@ -377,6 +383,9 @@
     }
     const BIG = (desk, phone) => () => ({ big: true, stud: innerWidth < 700 ? phone : desk, rows: 25, fatten: 0.3, wide: 1.42, letter: '#ffcd0a', lo: '#e3a800', hi: '#ffe25a', hl: '#ee1322' });
     const MOSAIC_TARGETS = [
+        // welcome screen: one line on laptops, two on phones
+        ['.intro-title', el => { const w = el.clientWidth || 340; return { big: true, center: true, stud: w > 620 ? Math.min(3, w / 318) : w / 182, rows: 25, fatten: 0.3, wide: 1.42, letter: '#2450e0', hl: '#e3172b' }; }],
+        ['.six-tag', () => ({ big: true, stud: 1.35, rows: 25, fatten: 0.3, wide: 1.42, letter: '#ffcd0a', lo: '#e3a800', hi: '#ffe25a' })],
         ['.win-hero h1', BIG(2.9, 1.75)],
         ['.team-hero h1', BIG(2.15, 1.32)],
         ['.section h2', BIG(2.2, 1.4)],
@@ -456,7 +465,7 @@
             const lane = document.createElement('div'); lane.className = 'b-lane'; lane.setAttribute('aria-hidden', 'true');
             const b = makeBuddy('b-run', { skin: SKINS[2] });
             const ball = document.createElement('span'); ball.className = 'b-ball';
-            ball.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fff" stroke="#16130e" stroke-width="6"/><polygon points="50,33 66,45 60,64 40,64 34,45" fill="#16130e"/><path d="M50 4v29M66 45l28-8M60 64l18 24M40 64l-18 24M34 45 6 37" stroke="#16130e" stroke-width="5"/></svg>';
+            ball.innerHTML = '<img src="assets/bricks/football.webp" alt="">';
             const runner = document.createElement('div'); runner.className = 'b-runner';
             runner.append(b, ball); lane.appendChild(runner); reg.appendChild(lane);
             liveWhenVisible(lane, reg);
@@ -477,7 +486,7 @@
         if (m.length > 3 && +m[3] === 0) return null;
         return '#' + m.slice(0, 3).map(v => (+v | 0).toString(16).padStart(2, '0')).join('');
     }
-    const CARD_SEL = '.card, .leader-card, .board, .form-card, .rulebook-card, .trivia, .jerseys, .member, .headshot, .win-card, .win-stats > div, .wall-empty';
+    const CARD_SEL = '.card, .leader-card, .board, .form-card, .rulebook-card, .trivia, .jerseys, .member, .headshot, .win-card, .win-stats > div, .wall-empty, .contact-list li, .intro-count > div';
     const PANELS = { blue: '#2348ce', yellow: '#ffc814', red: '#db223a', cream: '#fffbf2', green: '#1f9e5a', orange: '#f26a1b', purple: '#6a3fb5', pink: '#d6336c', teal: '#149696' };
     function brickCard(el) {
         if (el.classList.contains('brick-card')) return;
@@ -531,43 +540,9 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
           letters about, and pile up. Mouse pushes things, a click drops more.
           (2D physics by matter.js)
        ===================================================================== */
-    const PALETTE = ['#d7263d', '#2346c8', '#ffc82c', '#1f9e5a', '#f26a1b', '#6a3fb5', '#ffffff', '#16a3c9'];
-    const brickPics = new Map();
-    function brickPic(c, studs, w, h, round) {
-        const key = [c, studs, w, h, round].join();
-        if (brickPics.has(key)) return brickPics.get(key);
-        const dp = Math.min(2, window.devicePixelRatio || 1);
-        const d = Math.max(6, h * 0.5), sh = Math.max(4, w / studs * 0.32), H2 = sh + d + h, W2 = w + d * 0.55;
-        const cv = document.createElement('canvas'); cv.width = Math.ceil(W2 * dp); cv.height = Math.ceil(H2 * dp);
-        const g = cv.getContext('2d'); g.scale(dp, dp);
-        const sx = d * 0.55;                                     // the top leans back to the right a little
-        // side face
-        g.fillStyle = shade(c, -0.22);
-        g.beginPath(); g.moveTo(w, sh + d); g.lineTo(w + sx, sh); g.lineTo(w + sx, sh + h); g.lineTo(w, sh + d + h); g.closePath(); g.fill();
-        // top face
-        g.fillStyle = shade(c, 0.1);
-        g.beginPath(); g.moveTo(0, sh + d); g.lineTo(sx, sh); g.lineTo(w + sx, sh); g.lineTo(w, sh + d); g.closePath(); g.fill();
-        // studs, two rows deep
-        const pitch = w / studs, rx = pitch * 0.32, ry = rx * 0.45, hg = sh * 0.9;
-        for (const fy of [0.3, 0.78]) for (let i = 0; i < studs; i++) {
-            const cx = pitch * (i + 0.5) + sx * (1 - fy), cy = sh + d * fy;
-            const sg = g.createLinearGradient(cx - rx, 0, cx + rx, 0);
-            sg.addColorStop(0, shade(c, 0.16)); sg.addColorStop(0.5, c); sg.addColorStop(1, shade(c, -0.18));
-            g.fillStyle = sg; g.fillRect(cx - rx, cy - hg, rx * 2, hg);
-            g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 3.1416); g.fill();
-            g.fillStyle = shade(c, 0.18); g.beginPath(); g.ellipse(cx, cy - hg, rx, ry, 0, 0, 6.283); g.fill();
-            g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(cx - rx * 0.35, cy - hg, rx * 0.28, ry * 0.45, 0, 0, 6.283); g.fill();
-        }
-        // front face with a glossy top edge
-        const fg = g.createLinearGradient(0, sh + d, 0, sh + d + h);
-        fg.addColorStop(0, shade(c, 0.08)); fg.addColorStop(0.5, c); fg.addColorStop(1, shade(c, -0.1));
-        g.fillStyle = fg; g.beginPath(); g.roundRect(0, sh + d, w, h, round ? h / 2 : 2); g.fill();
-        g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(3, sh + d + 1.5, w - 6, 2);
-        g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(2, sh + d + 3, 2, h - 7);
-        const out = { cv, W2, H2, top: sh + d };
-        brickPics.set(key, out);
-        return out;
-    }
+    // flying bricks: 3D pictures (assets/bricks/fly-<colour>-<shape>.webp); shape: [width, height] of its picture
+    const PALETTE = { red: '#e3172b', blue: '#2450e0', yellow: '#ffc20e', green: '#1f9e5a', orange: '#f26a1b', purple: '#6a3fb5', white: '#f3f1ec', sky: '#16a3c9' };
+    const SHAPES = [[150, 136], [150, 115], [150, 101], [150, 148], [150, 117]];
     /* Floating bricks behind the whole page. One fixed layer draws every brick
        that is on screen. Each brick floats around its own spot; the pointer
        pushes it away and a soft spring (no bounce) brings it home. The title
@@ -608,7 +583,6 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
         // 2) each brick is its own little picture placed inside its section, so it
         //    scrolls with the page natively; only the gentle float is animated
         let VW = innerWidth, VH = innerHeight;
-        const SHAPES = [[2, 1.2], [4, 1.2], [2, 1.2], [1, 1.2], [3, 1.2], [2, 0.45], [4, 0.45], [1, 1.2, true], [2, 1.2]];
         const blocks = [hero, ...document.querySelectorAll('.section')].filter(Boolean);
         let bricks = [];
         const near = (c1, c2) => { const p = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); const a = p(c1), b2 = p(c2); return Math.hypot(a[0] - b2[0], a[1] - b2[1], a[2] - b2[2]) < 90; };
@@ -643,33 +617,29 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
                 cands.sort(() => Math.random() - 0.5);
                 const want = Math.round(clamp(Math.round(Hb / (small ? 150 : 110)), 3, small ? 9 : 18) * LITE);
                 const mine = [];
-                const palette = PALETTE.filter(c => !near(c, bg));
+                const palette = Object.keys(PALETTE).filter(n => !near(PALETTE[n], bg));
                 for (const cd of cands) {
                     if (mine.length >= want) break;
                     const z = Math.random();
-                    const u = (small ? 11 : 14) + z * (small ? 8 : 16);
-                    const [studs, hh, round] = SHAPES[(Math.random() * SHAPES.length) | 0];
-                    const w = studs * u, h = hh * u;
-                    const rx = w * 0.62, ry = h * 0.62 + u * 0.6;
+                    const k = (Math.random() * SHAPES.length) | 0;
+                    const w = ((small ? 34 : 44) + z * (small ? 22 : 44)) * (k === 2 ? 1.2 : k === 3 ? .8 : 1), h = w * SHAPES[k][1] / SHAPES[k][0];
+                    const rx = w * 0.6, ry = h * 0.62;
                     // edge bricks may hang off the screen; others must stay clear of content
                     const edge = cd.x < 30 || cd.x > Wb - 30;
                     if (!free(cd.x, cd.y, edge ? rx * 0.55 : rx, ry)) continue;
                     if (mine.some(m => Math.hypot(m.x - cd.x, (m.y - cd.y) * 1.2) < (small ? 85 : 115))) continue;
                     const x = cd.x, y = cd.y;
                     mine.push({ x, y, rx, ry });
-                    const pic = brickPic(palette[(Math.random() * palette.length) | 0], studs, w, h, round);
                     // outer box: moved by the mouse only; inner picture: floats by itself (CSS, on the graphics chip)
                     const el = document.createElement('div');
                     el.className = 'float-brick'; el.setAttribute('aria-hidden', 'true');
-                    el.style.left = (x - w / 2) + 'px'; el.style.top = (y - h / 2 - pic.top) + 'px';
-                    el.style.width = pic.W2 + 'px'; el.style.height = pic.H2 + 'px';
-                    el.style.transformOrigin = `${w / 2}px ${h / 2 + pic.top}px`;
+                    el.style.left = (x - w / 2) + 'px'; el.style.top = (y - h / 2) + 'px';
+                    el.style.width = w + 'px'; el.style.height = h + 'px';
                     el.style.setProperty('--o', (0.82 + z * 0.18).toFixed(2));
-                    const cvb = document.createElement('canvas');
-                    cvb.width = pic.cv.width; cvb.height = pic.cv.height;
-                    cvb.getContext('2d').drawImage(pic.cv, 0, 0);
+                    const cvb = document.createElement('img');
+                    cvb.alt = ''; cvb.decoding = 'async'; cvb.src = `assets/bricks/fly-${palette[(Math.random() * palette.length) | 0]}-${k}.webp`;
                     const a0 = rand(-0.55, 0.55), amp = 5 + z * 7;
-                    cvb.style.cssText = `transform-origin:${w / 2}px ${h / 2 + pic.top}px;--r0:${a0.toFixed(3)}rad;--r1:${(a0 + rand(-0.16, 0.16)).toFixed(3)}rad;--ax:${rand(-amp, amp).toFixed(1)}px;--ay:${(rand(-1, 1) * amp * 1.3).toFixed(1)}px;animation-duration:${rand(5, 9).toFixed(2)}s;animation-delay:-${rand(0, 9).toFixed(2)}s`;
+                    cvb.style.cssText = `--r0:${a0.toFixed(3)}rad;--r1:${(a0 + rand(-0.16, 0.16)).toFixed(3)}rad;--ax:${rand(-amp, amp).toFixed(1)}px;--ay:${(rand(-1, 1) * amp * 1.3).toFixed(1)}px;animation-duration:${rand(5, 9).toFixed(2)}s;animation-delay:-${rand(0, 9).toFixed(2)}s`;
                     el.appendChild(cvb);
                     blk.appendChild(el);
                     bricks.push({ el, blk, bi, x, y, z, dx: 0, dy: 0, vx: 0, vy: 0, a: 0, va: 0, on: false });
@@ -831,6 +801,7 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
         ['tournamentsGrid', 'boardSide', 'newsGrid', 'leaderboard', 'teamGroups', 'facultyFeature', 'winnersGrid', 'winStats'].forEach(id => { const el = document.getElementById(id); if (el) new MutationObserver(applyBrickCards).observe(el, { childList: true, subtree: true }); });
         (document.fonts ? Promise.all([document.fonts.ready, document.fonts.load('64px Anton'), document.fonts.load('700 16px Barlow')]).catch(() => {}) : Promise.resolve()).then(() => {
             applyStuds();
+            document.querySelectorAll('.intro-title, .six-tag').forEach(el => { if (!el._near) { el._near = true; nearIO.unobserve(el); el.dataset.mShown = '1'; build(el); } });
             setupFloatingBricks();
             ['tournamentsGrid', 'boardSide', 'newsGrid'].forEach(id => { const el = document.getElementById(id); if (el) new MutationObserver(queueStuds).observe(el, { childList: true, subtree: false }); });
             window.addEventListener('resize', queueStuds);

@@ -76,7 +76,7 @@ function renderWinners() {
         grid.innerHTML = `
             <div class="wall-empty">
                 <div class="trophy-art" aria-hidden="true">
-                    <svg viewBox="0 0 160 160"><path d="M48 24h64v34c0 22-14 38-32 38S48 80 48 58V24z" fill="#ffc82c" stroke="#16130e" stroke-width="5" stroke-linejoin="round"/><path d="M48 34H26c0 22 10 34 26 36M112 34h22c0 22-10 34-26 36" fill="none" stroke="#16130e" stroke-width="5" stroke-linecap="round"/><path d="M70 96h20v20H70z" fill="#d7263d" stroke="#16130e" stroke-width="5"/><path d="M50 116h60v18H50z" fill="#2346c8" stroke="#16130e" stroke-width="5" stroke-linejoin="round"/><path d="M80 40l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff" stroke="#16130e" stroke-width="3" stroke-linejoin="round"/></svg>
+                    <img src="assets/bricks/trophy.webp" alt="" width="534" height="602">
                 </div>
                 <div>
                 <h3>The wall is ready for its first champions</h3>
