@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script>if (location.hash === '#standings') location.replace('departments.html#standings');</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AVAHAN 2027 · VCET Sports Committee</title>
@@ -51,21 +50,6 @@
     </div>
 
 
-    <!-- Notice bar -->
-    <div class="notice">
-        <div class="wrap">
-            <span class="notice-label">Notice</span>
-            <div class="ticker-wrapper">
-                <div id="tickerTrack" class="ticker-content">
-                    <span class="tick">Loading notices</span>
-                </div>
-            </div>
-            <a class="notice-link" href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" target="_blank" rel="noopener">
-                <i data-lucide="message-circle"></i>
-                <span>Join the WhatsApp community</span>
-            </a>
-        </div>
-    </div>
 
     <!-- Navigation -->
     <nav class="nav">
@@ -79,7 +63,8 @@
             </a>
 
             <div class="nav-links">
-                <a href="departments.html">Departments</a>
+                <a href="#standings">Standings</a>
+                <a href="#departments">Departments</a>
                 <a href="#winners">Winners</a>
                 <a href="#news">Bulletins</a>
                 <a href="#registrations">Sports</a>
@@ -102,7 +87,8 @@
         </div>
 
         <div id="mobileMenu" class="mobile-menu hidden">
-            <a href="departments.html" class="mobile-link">Departments and standings</a>
+            <a href="#standings" class="mobile-link">Standings</a>
+            <a href="#departments" class="mobile-link">Departments</a>
             <a href="#winners" class="mobile-link">VCET winners</a>
             <a href="#news" class="mobile-link">Bulletins</a>
             <a href="#registrations" class="mobile-link">Sports and registration</a>
@@ -123,26 +109,27 @@
         <div class="arena-top">
             <span class="hero-kicker">VCET Sports Committee presents</span>
             <h1 class="home-title">Avahan <span class="hl">2027</span></h1>
-            <p class="arena-lede"><b>17 sports, 4 days, one campus.</b> From VCET or another college? Pick your goal to register.</p>
+            <p class="arena-lede"><b>17 sports, 4 days, one campus.</b> Tell us where you study to register.</p>
             <p class="arena-when">14–17 January 2027 · VCET campus, Vasai</p>
         </div>
-        <div class="stadium" id="stadium">
-            <picture>
-                <source media="(max-width: 700px)" srcset="assets/hero/m-stage.webp" width="900" height="1000">
-                <img class="st-pic" src="assets/hero/d-stage.webp" alt="A brick stadium full of cheering fans" width="1920" height="720" fetchpriority="high">
-            </picture>
-            <video class="st-vid crowd" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-            <video class="st-vid cheer" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-            <button type="button" class="goal goal-l" data-side="L" data-mode="intra" aria-label="I'm from VCET: see the sports for VCET departments">
-                <picture><source media="(max-width: 700px)" srcset="assets/hero/m-goal-L.webp"><img src="assets/hero/d-goal-L.webp" alt=""></picture>
-            </button>
-            <button type="button" class="goal goal-r" data-side="R" data-mode="inter" aria-label="I'm from another college: see the sports open to other colleges">
-                <picture><source media="(max-width: 700px)" srcset="assets/hero/m-goal-R.webp"><img src="assets/hero/d-goal-R.webp" alt=""></picture>
-            </button>
-            <div class="boy" aria-hidden="true"><img src="assets/hero/boy-still.webp" alt="" width="320" height="320"><i></i></div>
-            <img class="st-ball" src="assets/bricks/football.webp" alt="">
-            <div class="goal-word six-tag" aria-hidden="true">GOAL</div>
-            <p class="pick">Pick your goal to register</p>
+        <div class="field" id="stadium">
+            <div class="picks">
+                <button type="button" class="btn btn-lg btn-blue pick-btn" data-side="L" data-mode="intra">I'm from VCET<i data-lucide="arrow-right"></i></button>
+                <button type="button" class="btn btn-lg btn-primary pick-btn" data-side="R" data-mode="inter">I'm from another college<i data-lucide="arrow-right"></i></button>
+            </div>
+            <div class="stadium">
+                <picture>
+                    <source media="(max-width: 700px)" srcset="assets/hero/m-stage.webp" width="900" height="1000">
+                    <img class="st-pic" src="assets/hero/d-stage.webp" alt="A brick stadium full of cheering fans" width="1920" height="720" fetchpriority="high">
+                </picture>
+                <video class="st-vid crowd" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+                <video class="st-vid cheer" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+                <div class="goal goal-l" data-side="L" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/hero/m-goal-L.webp"><img src="assets/hero/d-goal-L.webp" alt=""></picture></div>
+                <div class="goal goal-r" data-side="R" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="assets/hero/m-goal-R.webp"><img src="assets/hero/d-goal-R.webp" alt=""></picture></div>
+                <div class="boy" aria-hidden="true"><img src="assets/hero/boy-still.webp" alt="" width="320" height="320"><i></i></div>
+                <img class="st-ball" src="assets/bricks/football.webp" alt="">
+                <div class="goal-word six-tag" aria-hidden="true">GOAL</div>
+            </div>
         </div>
     </header>
 
@@ -161,8 +148,44 @@
         <div id="sportsTape" class="tape-track"></div>
     </div>
 
+    <!-- Standings / leaderboard -->
+    <section id="standings" class="section">
+        <div class="wrap">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow"><i data-lucide="trophy"></i>Department standings</p>
+                    <h2>Who rules <span class="hl">VCET</span></h2>
+                    <p class="section-sub">Points each department has earned this year and last year. Updated live by the committee as results come in.</p>
+                </div>
+                <div class="segmented" id="boardYearFilters"></div>
+            </div>
+
+            <div class="board-wrap">
+                <div id="leaderboard" class="board"></div>
+                <aside id="boardSide" class="board-side"></aside>
+            </div>
+        </div>
+    </section>
+
+    <!-- Departments -->
+    <section id="departments" class="section section-paper2">
+        <div class="wrap">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow"><i data-lucide="shirt"></i>For VCET students</p>
+                    <h2>Pick <span class="hl">your side</span></h2>
+                    <p class="section-sub">Nine departments play for the AVAHAN 2027 title. Find yours, then register your squad.</p>
+                </div>
+                <div class="head-actions">
+                    <a href="#registrations" class="btn btn-primary btn-lg" onclick="setRegMode('intra')">Register your department<i data-lucide="arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="rivalry"><div id="deptJerseys" class="jerseys"></div></div>
+        </div>
+    </section>
+
     <!-- Bulletins -->
-    <section id="news" class="section section-paper2">
+    <section id="news" class="section">
         <div class="wrap">
             <div class="section-head">
                 <div>

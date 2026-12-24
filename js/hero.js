@@ -63,7 +63,7 @@
     const wait = ms => new Promise(r => setTimeout(r, ms));
     async function shoot(btn) {
         if (busy) return;
-        const mode = btn.dataset.mode, side = btn.dataset.side;
+        const mode = btn.dataset.mode, side = btn.dataset.side, goal = st.querySelector(`.goal[data-side="${side}"]`);
         const go = () => {
             if (window.setRegMode) setRegMode(mode);
             const reg = document.getElementById('registrations');
@@ -71,6 +71,7 @@
         };
         if (reduce) { go(); return; }
         busy = true; loadExtras();
+        if (phone) { boy.scrollIntoView({ behavior: 'smooth', block: 'center' }); await wait(550); }   // bring the kick into view
         // 20 frames in a 5 x 4 sheet
         kick.style.backgroundImage = `url(${A}kick-${side}.webp)`;
         const im = new Image(); im.src = `${A}kick-${side}.webp`;
@@ -79,8 +80,8 @@
         const frames = Array.from({ length: 20 }, (_, i) => ({ backgroundPosition: `${(i % 5) * 25}% ${(i / 5 | 0) * 100 / 3}%`, easing: 'step-end' }));
         kick.animate(frames, { duration: 800, fill: 'forwards' });
         await wait(360);
-        const b = ball.getBoundingClientRect(), g = btn.getBoundingClientRect();
-        const dx = g.left + g.width / 2 - b.left - b.width / 2, dy = g.top + g.height * 0.72 - b.top - b.height / 2, spin = side === 'L' ? -1 : 1;
+        const b = ball.getBoundingClientRect(), g = goal.getBoundingClientRect();
+        const dx = g.left + g.width / 2 - b.left - b.width / 2, dy = g.top + g.height * 0.5 - b.top - b.height / 2, spin = side === 'L' ? -1 : 1;
         const fly = ball.animate([
             { transform: 'none', easing: 'cubic-bezier(.2,.6,.6,1)' },
             { transform: `translate(${dx * 0.55}px, ${dy - b.height * 1.1}px) scale(.82) rotate(${spin * 380}deg)`, offset: 0.55, easing: 'cubic-bezier(.4,0,.8,.6)' },
@@ -88,13 +89,21 @@
         ], { duration: 620, fill: 'forwards' });
         await wait(600);
         if (!lite && cheer.readyState >= 3) { cheer.currentTime = 0; cheer.play().catch(() => {}); st.classList.add('cheering'); }
-        st.classList.add('scored'); btn.classList.add('hit');
+        st.classList.add('scored'); goal.classList.add('hit');
         if (window.confetti && !lite) confetti({ particleCount: phone ? 40 : 80, spread: 75, startVelocity: 32, origin: { x: (g.left + g.width / 2) / innerWidth, y: Math.max(0, g.top + g.height * 0.4) / innerHeight }, disableForReducedMotion: true });
         await wait(1500);
         go();
         await wait(1400);
-        st.classList.remove('scored', 'cheering'); btn.classList.remove('hit'); boy.classList.remove('kicking');
+        st.classList.remove('scored', 'cheering'); goal.classList.remove('hit'); boy.classList.remove('kicking');
         fly.cancel(); kick.getAnimations().forEach(a => a.cancel()); cheer.pause(); busy = false;
     }
-    st.querySelectorAll('.goal').forEach(b => b.addEventListener('click', () => shoot(b)));
+    st.querySelectorAll('.pick-btn').forEach(b => {
+        const goal = st.querySelector(`.goal[data-side="${b.dataset.side}"]`);
+        b.addEventListener('click', () => shoot(b));
+        goal.addEventListener('click', () => shoot(b));          // the goal itself works too
+        [b, goal].forEach(el => {                                 // pointing at one lights up both
+            el.addEventListener('pointerenter', () => { goal.classList.add('aim'); b.classList.add('aim'); });
+            el.addEventListener('pointerleave', () => { goal.classList.remove('aim'); b.classList.remove('aim'); });
+        });
+    });
 })();

@@ -127,7 +127,7 @@ function renderJerseys() {
     const el = document.getElementById('deptJerseys');
     if (!el) return;
     el.innerHTML = AVAHAN_DEPARTMENTS.map(code => `
-        <a class="jersey" href="index.html#registrations" title="${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : code)}">
+        <a class="jersey" href="#registrations" title="${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : code)}">
             ${jerseyArt(code)}
             <b>${escapeHtml(DEPT_SHORT[code] || code)}</b>
             <span>${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : '')}</span>
@@ -243,7 +243,7 @@ function renderLeaderboard() {
                     <p>${currentBoardYear === current
                         ? 'Matches start on 14 January. Every win earns your department points, and this table updates live as results come in.'
                         : 'The committee has not entered the ' + currentBoardYear + ' results yet. Check back soon.'}</p>
-                    <a href="index.html#registrations" class="btn btn-yellow">Register your squad</a>
+                    <a href="#registrations" class="btn btn-yellow">Register your squad</a>
                 </div>`;
         } else {
             const lead = rows[0];
