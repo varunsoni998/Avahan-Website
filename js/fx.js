@@ -203,12 +203,15 @@
                 const i = Math.max(0, siblings.indexOf(el)) % 4;
                 el.style.transitionDelay = (i * 60) + 'ms';
                 el.classList.add('shown');
+                if (el.parentElement) el.parentElement._seen = true;
                 io.unobserve(el);
             });
         }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
         const SEL = '.card, .member, .win-card, .board, .leader-card, .trivia, .rulebook-card, .form-card, .tile, .headshot';
         const scan = (root) => root.querySelectorAll(SEL).forEach(el => {
-            if (!el.dataset.fx) { el.dataset.fx = '1'; el.classList.add('reveal'); io.observe(el); }
+            if (!el.dataset.fx) { el.dataset.fx = '1'; // redrawn with fresh committee data after people already saw it: no second entrance
+            if (el.parentElement && el.parentElement._seen) { el.classList.add('reveal', 'shown'); return; }
+            el.classList.add('reveal'); io.observe(el); }
         });
         scan(document);
         new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches(SEL)) scan(n.parentElement || document); else scan(n); } })))

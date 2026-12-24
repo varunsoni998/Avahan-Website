@@ -18,7 +18,7 @@
     const net = navigator.connection || {};
     let lite = reduce || net.saveData || /(^|-)2g/.test(net.effectiveType || '') || (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
     const crowd = st.querySelector('.crowd'), cheer = st.querySelector('.cheer');
-    const boy = st.querySelector('.boy'), boyImg = boy.querySelector('img'), kick = boy.querySelector('i'), ball = st.querySelector('.st-ball');
+    const boy = st.querySelector('.st-boy'), boyImg = boy.querySelector('img'), kick = boy.querySelector('i'), ball = st.querySelector('.st-ball');
     let onScreen = false, busy = false, extras = false, loaded = false;
 
     const goLite = () => { lite = true; root.classList.add('lite'); [crowd, cheer].forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); v.style.display = 'none'; }); boyImg.src = A + 'boy-still.webp'; };
@@ -97,5 +97,5 @@
         st.classList.remove('scored', 'cheering', 'busy'); goal.classList.remove('hit'); boy.classList.remove('kicking');
         fly.cancel(); kick.getAnimations().forEach(a => a.cancel()); cheer.pause(); busy = false;
     }
-    st.querySelectorAll('.goal').forEach(b => b.addEventListener('click', () => shoot(b)));
+    st.querySelectorAll('.st-goal').forEach(b => b.addEventListener('click', () => shoot(b)));
 })();

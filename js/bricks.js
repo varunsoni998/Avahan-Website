@@ -524,9 +524,9 @@
 cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; cv.style.backgroundPosition = (-si * 173) + 'px 0';
     }
     function setupDividers() {
-        const blocks = [document.querySelector('.hero'), ...document.querySelectorAll('.section')].filter(Boolean);
         const rows = [];
-        blocks.forEach((sec, si) => {
+        const fill = () => [...document.querySelectorAll('.section')].forEach((sec, si) => {
+            if (sec.querySelector(':scope > .brick-row')) return;
             const row = document.createElement('canvas');
             row.className = 'brick-row'; row.setAttribute('aria-hidden', 'true');
             sec.appendChild(row); drawRow(row, si); rows.push([row, si]);
@@ -536,6 +536,7 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
             }), { rootMargin: '0px 0px -4% 0px' });
             io.observe(row);
         });
+        fill(); setTimeout(fill, 500); addEventListener('load', fill);   // the committee page builds its sections a moment later
         let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => rows.forEach(([r, si]) => drawRow(r, si)), 200); });
     }
 
