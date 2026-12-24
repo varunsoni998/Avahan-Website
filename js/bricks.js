@@ -83,7 +83,7 @@
         el.setAttribute('aria-hidden', 'true');
         // the 3D boy, filmed frame by frame; a still picture for people who turned animations off
         const pose = { 'b-run': 'run', 'b-bye': 'mega', 'b-sit': 'sit' }[cls] || 'wave';
-        const [w, h] = { run: [169, 288], mega: [166, 286], sit: [140, 262], wave: [180, 287] }[pose];
+        const [w, h] = { run: [174, 293], mega: [172, 291], sit: [145, 268], wave: [185, 292] }[pose];
         el.innerHTML = `<img src="assets/bricks/boy-${pose}${reduce ? '-still' : ''}.webp" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
         return el;
     }
@@ -446,7 +446,7 @@
             rivalry.appendChild(b); liveWhenVisible(b, rivalry);
             // sit him on the top edge of the jersey board, legs dangling over the front
             const board = document.getElementById('deptJerseys');
-            const place = () => { if (board) b.style.top = (board.offsetTop - b.offsetWidth * 262 / 140 * .725 - 20) + 'px'; };
+            const place = () => { if (board) b.style.top = (board.offsetTop - b.offsetWidth * 268 / 145 * .72 - 20) + 'px'; };
             place(); window.addEventListener('resize', place);
         }
         // b) peeking from behind the standings card
@@ -620,19 +620,16 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
                     [...el.children].forEach(walk);
                 };
                 [...wrap.children].forEach(walk);
-                blk.querySelectorAll('.b-lane, .b-sit, .bat-scene').forEach(el => { const r = el.getBoundingClientRect(); if (r.width) keep.push({ l: r.left - br.left, t: r.top - br.top, r: r.right - br.left, b: r.bottom - br.top }); });
+                [...blk.querySelectorAll('.b-lane, .b-sit, .bat-scene'), ...document.querySelectorAll('.b-bye')].forEach(el => { const r = el.getBoundingClientRect(); if (r.width) keep.push({ l: r.left - br.left, t: r.top - br.top, r: r.right - br.left, b: r.bottom - br.top }); });
                 const free = (x, y, rx, ry) => keep.every(k => x + rx < k.l || x - rx > k.r || y + ry < k.t || y - ry > k.b);
-                const cell = small ? 95 : 105;
+                // random spots over the whole section (no grid), each brick keeping its own distance from the others
                 const cands = [];
-                for (let gy = 80; gy < Hb - 70; gy += cell * 0.8) for (let gx = small ? -10 : 20; gx < Wb + 10; gx += cell) {
-                    cands.push({ x: gx + rand(-0.32, 0.32) * cell, y: gy + rand(-0.3, 0.3) * cell * 0.8 });
-                }
-                // phones have tiny margins: also try spots hugging both edges, half off-screen
-                if (small) for (let gy = 60; gy < Hb - 60; gy += 110) { cands.push({ x: rand(-8, 8), y: gy + rand(-20, 20) }); cands.push({ x: Wb + rand(-8, 8), y: gy + rand(-20, 20) }); }
-                cands.sort(() => Math.random() - 0.5);
-                const want = Math.round(clamp(Math.round(Hb / (small ? 95 : 48)), small ? 4 : 8, small ? 14 : 34) * LITE);
+                for (let i = 0; i < 700; i++) cands.push({ x: rand(small ? -6 : -14, Wb + (small ? 6 : 14)), y: rand(70, Hb - 80) });
+                const want = Math.round(clamp(Math.round(Hb * Math.min(Wb, 1700) / (small ? 62000 : 165000)), small ? 3 : 4, small ? 9 : 14) * LITE);
+                const side = Math.max(60, wrap.getBoundingClientRect().left - br.left + parseFloat(getComputedStyle(wrap).paddingLeft || 0));   // width of the empty margin beside the content
+                const margin = x => x < side ? 'l' : x > Wb - side ? 'r' : '';
                 const mine = [];
-                const palette = Object.keys(PALETTE).filter(n => !near(PALETTE[n], bg));
+                const palette = Object.keys(PALETTE).filter(n => !near(PALETTE[n], bg)).sort(() => Math.random() - .5);
                 for (const cd of cands) {
                     if (mine.length >= want) break;
                     const z = Math.random();
@@ -643,7 +640,9 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
                     // edge bricks may hang off the screen; others must stay clear of content
                     const edge = cd.x < 30 || cd.x > Wb - 30;
                     if (!free(cd.x, cd.y, edge ? rx * 0.55 : rx, ry)) continue;
-                    if (mine.some(m => Math.hypot(m.x - cd.x, (m.y - cd.y) * 1.2) < (small ? 78 : 98))) continue;
+                    const gap = small ? rand(110, 170) : rand(190, 330), mg = margin(cd.x);
+                    // beside the content there is only a narrow column, so keep those far apart and out of line
+                    if (mine.some(m => { const d = Math.hypot(m.x - cd.x, m.y - cd.y), dy = Math.abs(m.y - cd.y); return d < gap || (mg && margin(m.x) === mg && (dy < (small ? 260 : 380) || (dy < 800 && Math.abs(m.x - cd.x) < side * .3))); })) continue;
                     const x = cd.x, y = cd.y;
                     mine.push({ x, y, rx, ry });
                     // outer box: moved by the mouse only; inner picture: floats by itself (CSS, on the graphics chip)
@@ -651,10 +650,10 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
                     el.className = 'float-brick'; el.setAttribute('aria-hidden', 'true');
                     el.style.left = (x - w / 2) + 'px'; el.style.top = (y - h / 2) + 'px';
                     el.style.width = w + 'px'; el.style.height = h + 'px';
-                    el.style.setProperty('--o', (0.82 + z * 0.18).toFixed(2));
+                    el.style.setProperty('--o', 1);
                     const cvb = document.createElement('img');
-                    cvb.alt = ''; cvb.decoding = 'async'; cvb.src = `assets/bricks/fly-${palette[(Math.random() * palette.length) | 0]}-${k}.webp`;
-                    const a0 = rand(-0.55, 0.55), amp = 5 + z * 7;
+                    cvb.alt = ''; cvb.decoding = 'async'; cvb.src = `assets/bricks/fly-${palette[mine.length % palette.length]}-${k}.webp`;
+                    const a0 = rand(-0.95, 0.95), amp = 5 + z * 7;
                     cvb.style.cssText = `--r0:${a0.toFixed(3)}rad;--r1:${(a0 + rand(-0.16, 0.16)).toFixed(3)}rad;--ax:${rand(-amp, amp).toFixed(1)}px;--ay:${(rand(-1, 1) * amp * 1.3).toFixed(1)}px;animation-duration:${rand(5, 9).toFixed(2)}s;animation-delay:-${rand(0, 9).toFixed(2)}s`;
                     el.appendChild(cvb);
                     blk.appendChild(el);
