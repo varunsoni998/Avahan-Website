@@ -415,15 +415,15 @@ function renderAdminTournaments() {
         const busy = GF.creating === t.id + '|' + mode;
         const viewing = typeof REGV !== 'undefined' && REGV.sport === t.id;
         return `<div class="sf-mode">
-            <span class="sf-label">Squads${n !== null ? ` · <b class="num">${n}</b>` : ''}</span>
             ${f && f.id
-                ? `<button onclick="gfViewSport('${t.id}', '${mode}')" class="btn ${viewing ? 'btn-primary' : 'btn-secondary'} btn-sm"><i data-lucide="table"></i>View squads</button>
-                   <button onclick="gfDownload('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" title="Download squads as Excel"><i data-lucide="download"></i></button>
-                   <a href="${f.url}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form"><i data-lucide="eye"></i>Form</a>
+                ? `<button onclick="gfViewSport('${t.id}', '${mode}')" class="btn ${viewing ? 'btn-primary' : 'btn-secondary'} btn-sm"><i data-lucide="table"></i>View squads${n !== null ? ` <span class="sf-count num">${n}</span>` : ''}</button>
+                   <button onclick="gfDownload('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" title="Download squads as Excel"><i data-lucide="download"></i>Download</button>
+                   <a href="${f.url}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="See the form"><i data-lucide="eye"></i>See form</a>
                    <a href="${f.edit}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="Change the questions"><i data-lucide="file-pen-line"></i>Edit form</a>`
                 : `<button onclick="gfCreateFormFor('${t.id}', '${mode}')" class="btn btn-ghost btn-sm" ${busy ? 'disabled' : ''}><i data-lucide="file-plus"></i>${busy ? 'Making…' : 'Make form'}</button>`}
         </div>`;
     };
+    const dayName = d => { const x = new Date(d + 'T00:00'); return d && !isNaN(x) ? x.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : (d || 'TBA'); };
     const shown = all.filter(t => offered(t, mode));
     if (!shown.length) { list.innerHTML = `<p class="muted" style="font-weight:600">No sports are open to ${mode === 'inter' ? 'other colleges' : 'VCET departments'} yet. Add one below, or edit a sport and change "Who can register".</p>`; refreshIcons(); return; }
     list.innerHTML = shown.map(t => `
@@ -432,7 +432,7 @@ function renderAdminTournaments() {
                 <img src="${resolveArt(t.banner, t.sport)}" class="thumb" alt="">
                 <div style="min-width:0">
                     <b>${escapeHtml(t.name)}</b>
-                    <span>${escapeHtml(t.teamSize || '')} · closes <span class="num">${escapeHtml(t.deadline || 'TBA')}</span> · <span class="state ${t.status === 'OPEN' ? 'open' : 'closed'}">${t.status === 'OPEN' ? 'Open' : 'Closed'}</span></span>
+                    <span>${escapeHtml(t.teamSize || '')} · closes ${escapeHtml(dayName(t.deadline))}</span>
                 </div>
             </div>
             <div class="sf-forms">
