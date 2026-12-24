@@ -385,6 +385,7 @@
     const MOSAIC_TARGETS = [
         // welcome screen: one line on laptops, two on phones
         ['.intro-title', el => { const w = el.clientWidth || 340; return { big: true, center: true, stud: w > 620 ? Math.min(3, w / 318) : w / 182, rows: 25, fatten: 0.3, wide: 1.42, letter: '#2450e0', hl: '#e3172b' }; }],
+        ['.home-title', el => { const w = el.clientWidth || 340; return { big: true, center: true, stud: w > 620 ? Math.min(3.5, w / 322) : w / 182, rows: 25, fatten: 0.3, wide: 1.42, letter: '#2450e0', hl: '#e3172b' }; }],
         ['.six-tag', () => ({ big: true, stud: 1.35, rows: 25, fatten: 0.3, wide: 1.42, letter: '#ffcd0a', lo: '#e3a800', hi: '#ffe25a' })],
         ['.win-hero h1', BIG(2.9, 1.75)],
         ['.team-hero h1', BIG(2.15, 1.32)],
@@ -816,7 +817,7 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
         ['tournamentsGrid', 'boardSide', 'newsGrid', 'leaderboard', 'teamGroups', 'facultyFeature', 'winnersGrid', 'winStats'].forEach(id => { const el = document.getElementById(id); if (el) new MutationObserver(applyBrickCards).observe(el, { childList: true, subtree: true }); });
         (document.fonts ? Promise.all([document.fonts.ready, document.fonts.load('64px Anton'), document.fonts.load('700 16px Barlow')]).catch(() => {}) : Promise.resolve()).then(() => {
             applyStuds();
-            document.querySelectorAll('.intro-title, .six-tag').forEach(el => { if (!el._near) { el._near = true; nearIO.unobserve(el); el.dataset.mShown = '1'; build(el); } });
+            document.querySelectorAll('.intro-title, .home-title, .six-tag').forEach(el => { if (!el._near) { el._near = true; nearIO.unobserve(el); el.dataset.mShown = '1'; build(el); } });
             setupFloatingBricks();
             ['tournamentsGrid', 'boardSide', 'newsGrid'].forEach(id => { const el = document.getElementById(id); if (el) new MutationObserver(queueStuds).observe(el, { childList: true, subtree: false }); });
             window.addEventListener('resize', queueStuds);

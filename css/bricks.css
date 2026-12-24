@@ -252,7 +252,7 @@ html.title-pending .hero h1:not(.play-title), html.title-pending .win-hero h1:no
 .contact-list { gap: 46px; margin-top: 46px; }
 .contact-list li.brick-card { padding: 12px 14px; align-items: center; }
 /* ---------- Welcome screen ---------- */
-html.title-pending .intro-title:not(.mosaic-text) { visibility: hidden; }
+html.title-pending .intro-title:not(.mosaic-text), html.title-pending .home-title:not(.mosaic-text) { visibility: hidden; }
 .intro-title { width: min(92vw, 960px); }
 .intro-title.mosaic-text { margin: 16px 0 4px; }
 .intro-inner { background: none; }
@@ -287,3 +287,52 @@ html.title-pending .intro-title:not(.mosaic-text) { visibility: hidden; }
 .win-hero, .team-hero { position: relative; }
 @media (max-width: 1400px) { .section:last-of-type { padding-bottom: 190px; } }
 @media (max-width: 700px) { .section:last-of-type { padding-bottom: 150px; } .hb-1 { top: 60px; left: -12px; } }
+
+/* ---------- Opening section: brick stadium ---------- */
+.arena { position: relative; overflow: hidden; border-bottom: var(--border); background: linear-gradient(#bfe6fb, #dcedf0 160px); }
+.arena-top { position: relative; z-index: 3; text-align: center; padding: 18px 16px 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.home-title { font-family: var(--font-display); font-weight: 400; font-size: 88px; line-height: 1; text-transform: uppercase; width: min(94vw, 1050px); margin: 8px auto 0; text-align: center; min-height: 130px; }
+.home-title.mosaic-text { display: flex; justify-content: center; align-items: flex-start; }
+.home-title .hl { color: var(--red); }
+.arena-lede { font-size: 20px; line-height: 27px; margin-top: 8px; }
+.arena-when { font-size: 16px; line-height: 23px; font-weight: 600; color: var(--ink-2); }
+/* the bottom of the pitch is trimmed (never more than 4.5vw) so the section fits short screens */
+.stadium { position: relative; width: 100%; aspect-ratio: 8 / 3; margin-top: clamp(-52px, -2.7vw, -30px); margin-bottom: calc(-1 * clamp(0px, 37.5vw + 300px - 100svh, 4.5vw)); contain: layout paint; }
+.st-pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.st-vid { position: absolute; left: 0; top: 4.444%; width: 100%; height: 48.889%; object-fit: fill; opacity: 0; pointer-events: none; }
+.st-vid.crowd.on { opacity: 1; }
+.cheering .cheer { opacity: 1; }
+.goal { position: absolute; top: 14.17%; width: 30.1%; height: 52.5%; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform 200ms var(--ease); -webkit-tap-highlight-color: transparent; }
+.goal-l { left: 3.28%; } .goal-r { left: 66.61%; }
+.goal img { width: 100%; height: 100%; display: block; }
+.goal:hover { transform: scale(1.035); }
+.goal:active { transform: scale(.99); }
+.goal:focus-visible { outline: 4px solid var(--yellow); outline-offset: 4px; border-radius: 10px; }
+.goal.hit { animation: goalShake 420ms ease-out; }
+@keyframes goalShake { 20% { transform: translateY(-4px) rotate(-.8deg); } 45% { transform: rotate(.7deg); } 70% { transform: rotate(-.4deg); } }
+.boy { position: absolute; left: 50%; top: 36.4%; height: 45.3%; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
+.boy img { width: 100%; height: 100%; display: block; }
+.boy i { position: absolute; inset: 0; display: none; background-size: 500% 400%; background-repeat: no-repeat; }
+.boy.kicking img { visibility: hidden; } .boy.kicking i { display: block; }
+.st-ball { position: absolute; left: 50%; top: 71%; width: 3.5%; margin-left: -1.75%; pointer-events: none; }
+.pick { position: absolute; left: 50%; top: 80.5%; transform: translateX(-50%); padding: 7px 18px; background: var(--yellow); border: var(--border); border-radius: 8px; box-shadow: var(--pop-sm); font-weight: 700; font-size: 17px; white-space: nowrap; pointer-events: none; }
+.scored .pick { visibility: hidden; }
+.goal-word { position: absolute; left: 50%; top: 13%; width: 220px; margin-left: -110px; transform: scale(0); transition: transform 380ms cubic-bezier(.3, 1.7, .5, 1); font-family: var(--font-display); font-size: 60px; line-height: 1; text-align: center; color: var(--yellow); z-index: 4; pointer-events: none; display: flex; justify-content: center; }
+.scored .goal-word { transform: scale(1.7); }
+.lite .float-brick img { animation: none !important; }
+@media (max-width: 700px) {
+    .arena-top { padding-top: 24px; } .home-title { min-height: 150px; margin-top: 10px; }
+    .arena-lede { font-size: 17px; line-height: 24px; } .arena-when { font-size: 14px; }
+    .stadium { aspect-ratio: 9 / 10; margin-top: -14px; margin-bottom: 0; }
+    .st-vid { top: 5.2%; height: 34.4%; }
+    .goal { top: 22.6%; width: 45.78%; height: 33.7%; } .goal-l { left: 1.33%; } .goal-r { left: 52.89%; }
+    .boy { top: 45%; height: 38%; } .st-ball { top: 77%; width: 8.4%; margin-left: -4.2%; } .pick { top: 87.5%; font-size: 15px; }
+    .goal-word { top: 6%; } .scored .goal-word { transform: scale(1.35); }
+}
+/* ---------- Departments page ---------- */
+.dept-hero .wrap { grid-template-columns: 1fr; gap: 74px; padding-top: 56px; padding-bottom: 88px; }
+.dept-hero .jerseys { grid-template-columns: repeat(5, 1fr); gap: 26px 14px; padding: 30px 24px; }
+.dept-hero .jersey img { max-width: 150px; } .dept-hero .b-sit { right: 8%; }
+@media (max-width: 700px) { .dept-hero .wrap { gap: 56px; } .dept-hero .jerseys { grid-template-columns: repeat(3, 1fr); padding: 18px 10px; } .dept-hero .b-sit { display: none; } }
+/* menu stays on one line */
+@media (min-width: 1024px) { .nav-links a { white-space: nowrap; } .nav .brand { flex-shrink: 0; } .nav .brand * { white-space: nowrap; } .nav-links { gap: 0; } }
