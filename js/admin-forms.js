@@ -209,7 +209,6 @@ async function gfCreateFormFor(tournId, mode, quiet) {
         const lim = (typeof DEPT_TEAM_LIMIT !== 'undefined') ? DEPT_TEAM_LIMIT : { default: 3, ASH: 4 };
         const description = [
             `VCET Sports Committee · AVAHAN 2027 · ${t.sport}${mode === 'inter' ? ' · for teams from other colleges' : ' · for VCET department teams'}.`,
-            t.deadline ? `Entries close ${t.deadline}.` : '',
             t.teamSize ? `Squad size: ${t.teamSize}.` : '',
             mode === 'intra' ? `Each department can enter up to ${lim.default} teams in this sport (ASH up to ${lim.ASH}).` : (t.interFee ? `Entry fee: ${t.interFee}.` : ''),
             'One form per squad, filled in by the captain. Every player needs a valid college ID on match day.'

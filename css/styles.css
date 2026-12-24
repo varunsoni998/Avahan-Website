@@ -2022,6 +2022,7 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
 .ev-prize span, .ev-fact span { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; opacity: .7; }
 .ev-prize b { font-size: 20px; }
 .ev-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 22px; }
+@media (min-width: 701px) { .ev-facts > :last-child:nth-child(3n+2) { grid-column: span 2; } }
 .ev-fact { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--card); }
 .ev-fact svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--red); }
 .ev-fact b { font-size: 14px; line-height: 1.3; }

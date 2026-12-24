@@ -616,7 +616,6 @@ function openEventModal(tournamentId) {
             ${fact('users', 'Team', tourn.teamSize || 'Open squad')}
             ${fact('map-pin', 'Venue', tourn.venue || 'VCET ground')}
             ${fact('calendar', 'Event days', '14–17 January 2027')}
-            ${fact('clock', 'Entries close', niceDate(tourn.deadline))}
             ${fact('ticket', 'VCET entry', tourn.fee || 'Free for VCET students')}
             ${tourn.inter !== false ? fact('indian-rupee', 'Other colleges', interFee || 'See rulebook') : ''}
         </div>
