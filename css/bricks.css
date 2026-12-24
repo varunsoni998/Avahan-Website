@@ -96,21 +96,20 @@
 
 
 /* ---------- Cards become bricks ---------- */
-.brick-card { position: relative; overflow: visible !important; clip-path: inset(-14px -10px -10px -2px); }
+/* Every card sits in a brick frame (assets/bricks/panel-*.webp). The picture's corners stay put
+   and its middle bricks repeat, so one small file fits any card size. */
+.brick-card {
+    --r-lg: 3px; --r-xl: 3px;
+    position: relative; isolation: isolate; overflow: visible !important;
+    border: solid transparent !important; border-width: 7px 8px !important; border-radius: 8px !important;
+    background-color: var(--pc, var(--card)) !important; background-image: none !important; background-clip: padding-box !important;
+    box-shadow: none !important;
+}
 .brick-card::before {
-    content: ''; position: absolute; left: 12px; right: 12px; top: -12px; height: 12px; z-index: 3; pointer-events: none;
-    background: var(--studs) space 0 0 / 28px 12px;
+    content: ''; position: absolute; inset: -28px -10.5px -19px; z-index: -1; pointer-events: none;
+    border: solid transparent; border-width: 31px 40px 21px;
+    border-image: var(--pn) 169 217 115 / 31px 40px 21px round;
 }
-.brick-gloss {
-    position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
-    background:
-        linear-gradient(180deg, rgba(255,255,255,.34) 0, rgba(255,255,255,.08) 10px, rgba(255,255,255,0) 26px),
-        linear-gradient(90deg, rgba(255,255,255,.16) 0, rgba(255,255,255,0) 10px),
-        linear-gradient(0deg, rgba(0,0,0,.08) 0, rgba(0,0,0,0) 12px);
-}
-.brick-card > .tourn-art, .brick-card > .news-media, .brick-card > .board-head { border-top-left-radius: calc(var(--r-lg) - 2px); border-top-right-radius: calc(var(--r-lg) - 2px); }
-.board.brick-card > .board-head { border-top-left-radius: calc(var(--r-xl) - 2px); border-top-right-radius: calc(var(--r-xl) - 2px); }
-.news-card.lead.brick-card > .news-media { border-top-right-radius: 0; border-bottom-left-radius: calc(var(--r-lg) - 2px); }
 .fx .brick-card.reveal { transition: box-shadow var(--fast) var(--ease); }
 .fx .brick-card.reveal.snap { animation: brickSnap 620ms cubic-bezier(.3,.8,.4,1) both; }
 @keyframes brickSnap {
@@ -202,3 +201,47 @@ html.title-pending .hero h1:not(.play-title), html.title-pending .win-hero h1:no
 .hero h1.title-in .play-ltr { animation: ltrDrop .55s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms); }
 @keyframes ltrDrop { from { opacity: 0; translate: 0 -40px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .hero h1.title-in .play-ltr { animation: none; } }
+
+.brick-row { background: url(../assets/bricks/strip.webp) repeat-x 0 0 / auto 34px; border-top: 2px solid #16130e; border-bottom: 3px solid #16130e; box-sizing: content-box; }
+/* the brick guy: each part swings on its own joint */
+.guy { position: relative; transform-origin: 50% 100%; animation: guyBob 2.4s ease-in-out infinite alternate; }
+.guy img { width: 100%; display: block; will-change: transform; }
+.guy img + img { position: absolute; inset: 0; }
+.guy-arm { transform-origin: 34.4% 39.5%; animation: guyWave 2.8s ease-in-out infinite; }
+@keyframes guyWave { 0%, 40%, 100% { transform: rotate(0); } 50%, 70% { transform: rotate(-13deg); } 60%, 80% { transform: rotate(7deg); } }
+@keyframes guyBob { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+.b-run .guy { animation: runBob 260ms ease-in-out infinite alternate; }
+@keyframes runBob { from { transform: translateY(1px) rotate(1deg); } to { transform: translateY(-5px) rotate(-1deg); } }
+.run-backleg { transform-origin: 45.9% 68.9%; animation: runA 520ms ease-in-out infinite alternate; }
+.run-frontleg { transform-origin: 48.5% 63.9%; animation: runB 520ms ease-in-out infinite alternate; }
+.run-neararm { transform-origin: 41.8% 36.9%; animation: runC 520ms ease-in-out infinite alternate; }
+.run-fararm { transform-origin: 69.6% 44.7%; animation: runD 520ms ease-in-out infinite alternate; }
+@keyframes runA { from { transform: rotate(9deg); } to { transform: rotate(-20deg); } }
+@keyframes runB { from { transform: rotate(-9deg); } to { transform: rotate(24deg); } }
+@keyframes runC { from { transform: rotate(9deg); } to { transform: rotate(-16deg); } }
+@keyframes runD { from { transform: rotate(-9deg); } to { transform: rotate(16deg); } }
+.b-bye .guy { animation: megaShout 1.5s ease-in-out infinite; }
+.mega-lines { transform-origin: 74% 24%; animation: megaLines 1.5s ease-in-out infinite; }
+@keyframes megaShout { 0%, 55%, 100% { transform: rotate(0); } 12%, 36% { transform: rotate(-2.4deg); } 24% { transform: rotate(-.8deg); } }
+@keyframes megaLines { 0%, 60%, 100% { transform: scale(.72); opacity: 0; } 14%, 38% { transform: scale(1.04); opacity: 1; } 26% { transform: scale(.94); opacity: .9; } }
+.b-peek { width: 82px; } .b-sit { width: 60px; } .b-run { width: 78px; bottom: 34px; } .b-ball { bottom: 36px; left: 88px; } .b-lane { height: 136px; }
+.b-bye { width: 86px; top: -119px; right: 7%; }
+@media (max-width: 700px) { .b-sit { width: 46px; } .b-bye { width: 60px; top: -80px; } .b-peek { display: none; } }
+@media (prefers-reduced-motion: reduce) { .guy, .guy img { animation: none !important; } }
+/* the frames stand a little proud of their cards, so rows need more air */
+.win-stats { gap: 46px 24px; }
+.news-grid, .team-grid, .win-grid { row-gap: 52px; column-gap: 28px; }
+.news-grid { margin-top: 20px; }
+.board-wrap { padding-top: 14px; }
+#winners .win-stats-row { margin: 18px 0 52px; }
+@media (min-width: 701px) { #tournamentsGrid { padding: 26px 12px 26px; margin: 0 -12px; gap: 28px; } }
+@media (max-width: 700px) { #tournamentsGrid { padding-top: 26px; padding-bottom: 26px; gap: 22px; } .win-stats { gap: 44px 20px; } .news-grid, .team-grid, .win-grid { row-gap: 50px; } .post-clusters { --gap: 20px; } }
+.post-clusters { --gap: 24px; row-gap: 54px; } .cluster-cards { row-gap: 50px; }
+.cluster-label { margin-bottom: 22px; }
+.brick-card.jerseys, .brick-card.wall-empty { background-image: none !important; }
+.headshot.brick-card .hs-body { background: #fffbf2; }
+.rivalry-head { margin-bottom: 30px; }
+.news-grid { margin-top: 36px; } #winners .win-stats-row { margin-top: 34px; }
+.win-hero .win-stats { margin-top: 20px; }
+@media (max-width: 1023px) { .faculty-feature { margin-top: 26px; } }
+.trivia.brick-card { min-width: 0; max-width: 100%; }

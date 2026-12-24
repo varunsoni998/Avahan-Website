@@ -81,7 +81,10 @@
         const el = document.createElement('div');
         el.className = 'buddy ' + cls;
         el.setAttribute('aria-hidden', 'true');
-        el.innerHTML = buddySVG(opts);
+        // pictures in assets/bricks/, cut into parts so arms and legs move smoothly
+        const parts = cls === 'b-run' ? ['run-fararm', 'run-joint', 'run-backleg', 'run-frontleg', 'run-body', 'run-neararm']
+            : cls === 'b-bye' ? ['mega-body', 'mega-lines'] : ['guy-body', 'guy-arm'];
+        el.innerHTML = '<div class="guy">' + parts.map(n => `<img class="${n}" src="assets/bricks/${n}.webp" alt="" decoding="async">`).join('') + '</div>';
         return el;
     }
     // play/pause a buddy's looping animation only while it is on screen
@@ -434,7 +437,7 @@
             rivalry.appendChild(b); liveWhenVisible(b, rivalry);
             // sit him on the top edge of the jersey board, legs dangling over the front
             const board = document.getElementById('deptJerseys');
-            const place = () => { if (board) b.style.top = (board.offsetTop - b.offsetWidth * 1.4 * 0.6) + 'px'; };
+            const place = () => { if (board) b.style.top = (board.offsetTop - b.offsetWidth * 1.752 - 9) + 'px'; };
             place(); window.addEventListener('resize', place);
         }
         // b) peeking from behind the standings card
@@ -474,19 +477,19 @@
         if (m.length > 3 && +m[3] === 0) return null;
         return '#' + m.slice(0, 3).map(v => (+v | 0).toString(16).padStart(2, '0')).join('');
     }
-    // one stud seen from the front, outlined in ink like the rest of the site
-    function studURI(color) {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="12"><path d="M6 13V4.5A3.5 3.5 0 0 1 9.5 1h9A3.5 3.5 0 0 1 22 4.5V13" fill="${color}" stroke="#16130e" stroke-width="2"/><rect x="9" y="3.5" width="3" height="8" rx="1.5" fill="#fff" fill-opacity=".5"/><rect x="18" y="3.5" width="2" height="8" rx="1" fill="#000" fill-opacity=".14"/></svg>`;
-        return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    }
-    const CARD_SEL = '.card, .leader-card, .board, .form-card, .rulebook-card, .trivia, .jerseys, .member, .headshot, .win-card, .win-stats > div, .empty';
+    const CARD_SEL = '.card, .leader-card, .board, .form-card, .rulebook-card, .trivia, .jerseys, .member, .headshot, .win-card, .win-stats > div, .wall-empty';
+    const PANELS = { blue: '#2348ce', yellow: '#ffc814', red: '#db223a', cream: '#fffbf2', green: '#1f9e5a', orange: '#f26a1b', purple: '#6a3fb5', pink: '#d6336c', teal: '#149696' };
     function brickCard(el) {
         if (el.classList.contains('brick-card')) return;
         const bg = toHex(getComputedStyle(el).backgroundColor) || '#fffbf2';
-        el.style.setProperty('--studs', studURI(bg));
+        // the frame colour closest to the card's own colour; people cards take their post's colour
+        const photo = el.matches('.headshot') && el.querySelector('.hs-photo');
+        const want = (photo && toHex(getComputedStyle(photo).backgroundColor)) || bg;
+        const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), w = rgb(want);
+        const pn = Object.keys(PANELS).sort((p, q) => { const d = n => rgb(PANELS[n]).reduce((t, v, i) => t + (v - w[i]) ** 2, 0); return d(p) - d(q); })[0];
+        el.style.setProperty('--pn', `url("${new URL('assets/bricks/panel-' + pn + '.webp', document.baseURI)}")`);
+        if (!photo) el.style.setProperty('--pc', PANELS[pn]);
         el.classList.add('brick-card');
-        const gloss = document.createElement('span'); gloss.className = 'brick-gloss'; gloss.setAttribute('aria-hidden', 'true');
-        el.appendChild(gloss);
         // snap down into place like a brick when it scrolls in
         if (!reduce && el.classList.contains('reveal') && !el.classList.contains('shown')) {
             const mo = new MutationObserver(() => {
@@ -505,26 +508,7 @@
         const dp = Math.min(2, window.devicePixelRatio || 1), W = cv.parentElement.clientWidth + 20, H = 36;
         if (cv._w === W) return;
         cv._w = W;
-        cv.width = Math.ceil(W * dp); cv.height = H * dp; cv.style.width = W + 'px'; cv.style.height = H + 'px';
-        const g = cv.getContext('2d'); g.setTransform(dp, 0, 0, dp, 0, 0);
-        const top = 13, bh = 22, U = 28;
-        for (let x = 0, i = 0; x < W; i++) {
-            const n = [2, 4, 4, 6, 3][(si * 7 + i * 3) % 5], c = ROW_COLORS[(i * 5 + si * 3 + ((i * i) % 4)) % ROW_COLORS.length];
-            const w = n * U;
-            // studs on top
-            for (let k = 0; k < n; k++) {
-                const sx = x + k * U + 6;
-                g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 2;
-                g.beginPath(); g.moveTo(sx, top + 1); g.lineTo(sx, top - 8); g.quadraticCurveTo(sx, top - 11, sx + 3, top - 11); g.lineTo(sx + 13, top - 11); g.quadraticCurveTo(sx + 16, top - 11, sx + 16, top - 8); g.lineTo(sx + 16, top + 1); g.fill(); g.stroke();
-                g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(sx + 3, top - 8, 3, 8);
-            }
-            // the brick
-            g.fillStyle = c; g.fillRect(x + 1, top, w - 2, bh);
-            g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 2, top + 1, w - 4, 3);
-            g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(x + 2, top + bh - 5, w - 4, 4);
-            g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x + 1, top, w - 2, bh);
-            x += w - 2;
-        }
+cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; cv.style.backgroundPosition = (-si * 173) + 'px 0';
     }
     function setupDividers() {
         const blocks = [document.querySelector('.hero'), ...document.querySelectorAll('.section')].filter(Boolean);
