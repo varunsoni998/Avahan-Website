@@ -545,7 +545,7 @@ function openRegistrationModal(tournamentId, mode) {
     if (!urls.embed) { window.open(urls.open, '_blank', 'noopener'); return; }
 
     const modal = document.getElementById('gformModal');
-    const frame = document.getElementById('gformFrame');
+    let frame = document.getElementById('gformFrame');
     if (!modal || !frame) { window.open(urls.open, '_blank', 'noopener'); return; }
 
     document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · ${mode === 'inter' ? 'other colleges' : 'VCET departments'}` : 'Squad registration';
@@ -553,7 +553,12 @@ function openRegistrationModal(tournamentId, mode) {
     document.getElementById('gformOpen').href = urls.open;
     modal.classList.remove('loaded');
     frame.onload = () => modal.classList.add('loaded');
-    if (frame.getAttribute('src') !== urls.embed) frame.setAttribute('src', urls.embed);
+    if (frame.getAttribute('src') !== urls.embed) {
+        // a fresh frame for each form, so the phone's Back button closes the form instead of stepping through old ones
+        const fresh = frame.cloneNode(false);
+        fresh.onload = frame.onload; fresh.setAttribute('src', urls.embed);
+        frame.replaceWith(fresh); frame = fresh;
+    }
     else modal.classList.add('loaded');
 
     modal.classList.remove('hidden');
@@ -1190,3 +1195,42 @@ function formatDate(dateStr) {
         return dateStr;
     }
 }
+
+/* Phones: the Back button closes an open pop-up instead of leaving the site,
+   and the page behind a pop-up (or the open menu) does not scroll. */
+(function () {
+    const small = () => matchMedia('(max-width: 1023px), (pointer: coarse)').matches;
+    const modals = [...document.querySelectorAll('.modal')];
+    if (!modals.length) return;
+    const openOnes = () => modals.filter(m => !m.classList.contains('hidden'));
+    let pushed = false, was = false;
+    // a form filled in inside the pop-up can add steps of its own, so go back until ours is gone
+    const unwind = n => {
+        if (pushed || !n || !(history.state && history.state.avahanPopup)) { if (!pushed) history.scrollRestoration = 'auto'; return; }
+        history.back(); setTimeout(() => unwind(n - 1), 250);
+    };
+    const check = () => {
+        const open = openOnes().length > 0;
+        if (open === was) return;
+        was = open;
+        document.documentElement.classList.toggle('modal-open', open);
+        if (open && small() && !pushed) {
+            history.scrollRestoration = 'manual';
+            history.pushState({ avahanPopup: true }, '');
+            pushed = true;
+        } else if (!open && pushed) {
+            pushed = false;
+            // closed with its own button: remove the extra step again (unless a link already moved on)
+            unwind(6);
+        }
+    };
+    const mo = new MutationObserver(check);
+    modals.forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['class'] }));
+    addEventListener('popstate', () => {
+        if (pushed) {
+            pushed = false;
+            openOnes().forEach(m => { const x = m.querySelector('.modal-close, .media-close'); if (x) x.click(); m.classList.add('hidden'); });
+        }
+        setTimeout(() => { if (!pushed) history.scrollRestoration = 'auto'; }, 100);
+    });
+})();

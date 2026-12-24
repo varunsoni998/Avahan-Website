@@ -378,3 +378,67 @@ html.title-pending .intro-title:not(.mosaic-text), html.title-pending .home-titl
     .sport-row .sf-mode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; } .sport-row .sf-mode > :first-child { grid-column: 1 / -1; }
     .sport-row .sf-mode .btn { width: 100%; justify-content: center; } .sport-row .sf-mode .btn-ghost { padding-inline: 4px; } .sport-row .sf-mode .btn-ghost:not(:first-child) svg { display: none; }
 }
+
+/* =====================================================================
+   PHONES: comfortable to tap, nothing cut off, less scrolling
+   ===================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.modal-open body { overflow: hidden; }
+.modal { overscroll-behavior: contain; }
+.wrap { padding-left: max(var(--page-x), env(safe-area-inset-left)); padding-right: max(var(--page-x), env(safe-area-inset-right)); }
+.contact-list li { position: relative; }
+@media (max-width: 1023px) {
+    button, a, label, select { touch-action: manipulation; }
+    .input, .rv-head .input, .board-input { font-size: 16px; }            /* smaller text makes iPhones zoom in */
+    .icon-btn { width: 44px; height: 44px; }
+    .segmented button { min-height: 42px; padding-inline: 15px; }
+    .btn-sm:not(.btn-ghost) { height: 42px; } .btn-ghost.btn-sm { min-height: 42px; }
+    .footer-links { gap: 4px 20px; } .footer-links a, .footer-links button { min-height: 44px; }
+    .contact-list li a::after { content: ''; position: absolute; inset: 0; }   /* the whole box opens the link */
+    .footer { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+    .mobile-menu { max-height: calc(100vh - 74px); max-height: calc(100dvh - 74px); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-width: 700px) {
+    /* buttons: slimmer stud part so the words always fit */
+    .btn:not(.btn-ghost):not(.btn-sm) { --stud: 44px; --dot: 10px; --gap: 12px; --pe: 14px; }
+    .btn-sm:not(.btn-ghost) { --stud: 34px; --gap: 10px; --pe: 12px; }
+    .btn { min-width: 0; }
+    .mobile-menu .mobile-actions { flex-direction: column; gap: 14px; } .mobile-menu .mobile-actions .btn { flex: none; width: 100%; justify-content: center; }
+    .modal-actions { gap: 14px; } .modal-actions .btn.grow { flex: 1 1 0; min-height: 50px; } .modal-actions:has(> :nth-child(2)) { flex-direction: column; } .modal-actions:has(> :nth-child(2)) .btn.grow { flex: none; width: 100%; }
+    #rulebookModal .modal-actions .btn { font-size: 15px; } #rulebookModal .modal-actions .btn svg { display: none; }
+    /* contact boxes: number under the name */
+    .contact-list li .mono { white-space: nowrap; }
+    .contact-list .person { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .hs-phone { font: 600 14px var(--font-ui); letter-spacing: 0; gap: 5px; min-height: 40px; margin-bottom: -8px; } .hs-phone svg { width: 14px; height: 14px; }
+    /* carousel: "3 / 17" is easier than 17 tiny dots */
+    .tc-dots { display: none; } .tc-count { display: block; flex: 1; text-align: center; color: #fff; font-weight: 700; font-size: 16px; } .tc-count b { color: var(--yellow); font-size: 20px; }
+    .tc-arrow { width: 48px; height: 48px; }
+    /* registration form fills the screen */
+    #gformModal { padding: 0; }
+    #gformModal .gform-panel { min-height: 100vh; min-height: 100dvh; max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); }
+    #gformModal .kicker { align-self: flex-start; } #gformModal h3.title { font-size: 25px; } #gformModal .lede { display: none; } #gformModal h3.title { margin-bottom: 12px; }
+    #gformModal .gform-frame { flex: 1; height: auto; min-height: 260px; margin-bottom: 14px; }
+    #gformModal .modal-close { top: 10px; right: 10px; }
+    #gformModal .modal-actions { flex-direction: row; gap: 10px; margin: 0; } #gformModal .modal-actions .btn.grow { flex: 1 1 0; width: auto; font-size: 14px; } #gformModal .modal-actions #gformOpen.grow { flex-grow: 1.7; } #gformModal .modal-actions .btn svg { display: none; }
+    /* bulletins after the first: small picture beside the headline */
+    .news-grid { row-gap: 44px; }
+    .news-card:not(.lead) { flex-direction: row; }
+    .news-card:not(.lead) .news-media { width: 36%; flex-shrink: 0; aspect-ratio: auto; border-bottom: 0; border-right: var(--border); }
+    .news-card:not(.lead) .news-body { padding: 14px; gap: 7px; min-width: 0; } .news-card:not(.lead) h3 { font-size: 16px; line-height: 21px; } .news-card:not(.lead) p { display: none; }
+    .news-card:not(.lead) .news-foot { font-size: 13px; }
+    /* past editions: two pictures per row */
+    .gallery-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 150px; gap: 12px; }
+    .tile.feature { grid-column: span 2; grid-row: span 1; height: 210px; } .gallery-grid:has(.tile.feature) { grid-template-rows: 210px; }
+    .tile:nth-child(even):last-child { grid-column: span 2; }
+    .tile-info { left: 10px; right: 10px; bottom: 10px; } .tile:not(.feature) .tile-info h4 { font-size: 13.5px; line-height: 17px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .tile:not(.feature) .tile-info .meta-line > :not(.num) { display: none; }
+    .tile:not(.feature) .play { top: 8px; right: 8px; width: 32px; height: 32px; }
+    .mobile-menu a.mobile-link { height: 46px; font-size: 20px; } .mobile-menu .mobile-actions { padding-bottom: 8px; }
+    .section { padding: 56px 0 72px; }
+}
+/* phone turned sideways: slim menu bar and title */
+@media (max-width: 1023px) and (max-height: 480px) and (orientation: landscape) {
+    .nav .wrap { height: 54px; } .nav .brand img { width: 36px; height: 36px; } .mobile-menu { max-height: calc(100dvh - 56px); }
+    .arena-top { padding-top: 6px; } .home-title { width: 640px; min-height: 76px; margin-top: 2px; } .arena-lede { font-size: 15px; line-height: 20px; margin-top: 2px; } .arena-when { font-size: 13px; line-height: 17px; }
+    .st-field { margin-top: -22px; }
+}

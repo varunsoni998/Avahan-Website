@@ -381,7 +381,7 @@
         if (sec && (sec.classList.contains('section-blue') || sec.classList.contains('section-night'))) return { plate: YEL, letter: INK, hl: RED, outline: WHITE };
         return { plate: BLUE, letter: WHITE, hl: YEL, outline: INK };
     }
-    const BIG = (desk, phone) => () => ({ big: true, stud: innerWidth < 700 ? phone : desk, rows: 25, fatten: 0.3, wide: 1.42, letter: '#ffcd0a', lo: '#e3a800', hi: '#ffe25a', hl: '#ee1322' });
+    const BIG = (desk, phone) => () => ({ big: true, stud: innerWidth < 700 ? phone * Math.min(1, innerWidth / 390) : desk, rows: 25, fatten: 0.3, wide: 1.42, letter: '#ffcd0a', lo: '#e3a800', hi: '#ffe25a', hl: '#ee1322' });
     const MOSAIC_TARGETS = [
         // welcome screen: one line on laptops, two on phones
         ['.intro-title', el => { const w = el.clientWidth || 340; return { big: true, center: true, stud: w > 620 ? Math.min(3, w / 318) : w / 182, rows: 25, fatten: 0.3, wide: 1.42, letter: '#2450e0', hl: '#e3172b' }; }],
