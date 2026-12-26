@@ -35,7 +35,8 @@ async function gfApi(url, opts, interactive, retried) {
     } catch (e) {
         throw new Error(e && e.name === 'AbortError' ? 'Google Forms took too long to answer. Try again.' : 'Could not reach Google Forms. Check the internet connection.');
     } finally { clearTimeout(timer); }
-    if (r.status === 401 && !retried) {
+    if (r.status === 401 && !retried) {   // the key ran out: ask Google for a new one
+
         cloudForgetGoogleToken();
         return gfApi(url, opts, interactive, true);
     }
@@ -126,6 +127,7 @@ async function gfConnect() {
         };
         await Promise.all(Array.from({ length: Math.min(6, jobs.length) }, worker));   // 6 forms at a time
         GF.connected = true;
+        gfRefreshText(false).then(n => { if (n) adminToast(n + (n === 1 ? ' form was' : ' forms were') + ' updated to match the website'); });
         if (failed) GF.error = failed + (failed === 1 ? ' form' : ' forms') + ' could not be loaded. Press Refresh counts to try again.';
     } catch (e) {
         if (!(e && e.code === 'auth/popup-closed-by-user')) GF.error = e.message || 'Could not connect to Google';
@@ -137,8 +139,9 @@ async function gfConnect() {
 }
 
 function gfCsvCell(v) {
-    const s = String(v == null ? '' : v);
-    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    let s = String(v == null ? '' : v);
+    if (/^[=@\t\r]/.test(s) || /^[+-](?![\d\s().-]+$)/.test(s)) s = "'" + s;   // never let a typed answer run as an Excel formula
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
 function gfSaveCsv(name, head, body) {
@@ -155,11 +158,13 @@ async function gfDownload(tournId, onlyMode) {
         await cloudGoogleToken(true);
         const all = getStore().tournaments || [];
         const list = tournId ? all.filter(t => t.id === tournId) : all;
-        const titles = []; const rows = [];
+        const titles = []; const rows = []; const fresh = new Set();
+        adminToast('Getting the latest squads…');
         for (const t of list) for (const mode of GF_MODES) {
             if (onlyMode && mode !== onlyMode) continue;
             const src = gfSourceFor(t, mode);
-            if (!src) continue;
+            if (!src || !gfModeOpen(t, mode)) continue;
+            if (!fresh.has(src.id)) { delete GF.cache[src.id]; fresh.add(src.id); }   // always the newest entries
             const data = await gfLoadSource(src, false);
             const qs = gfQuestionsOf(data.form);
             qs.forEach(q => { if (!titles.includes(q.title)) titles.push(q.title); });
@@ -185,6 +190,60 @@ async function gfDownload(tournId, onlyMode) {
     }
 }
 
+/* The text at the top of a sport's form */
+function gfDescription(t, mode) {
+    const lim = (typeof DEPT_TEAM_LIMIT !== 'undefined') ? DEPT_TEAM_LIMIT : { default: 3, ASH: 4 };
+    return [
+        `VCET Sports Committee · AVAHAN 2027 · ${t.sport}${mode === 'inter' ? ' · for teams from other colleges' : ' · for VCET department teams'}.`,
+        t.teamSize ? `Squad size: ${t.teamSize}.` : '',
+        mode === 'intra' ? `Each department can enter up to ${lim.default} teams in this sport (ASH up to ${lim.ASH}).` : (t.interFee ? `Entry fee: ${t.interFee}.` : ''),
+        'One form per squad, filled in by the captain. Every player needs a valid college ID on match day.'
+    ].filter(Boolean).join(' ');
+}
+const gfFormTitle = (t, mode) => `${t.name} · ${mode === 'inter' ? 'Other colleges' : 'VCET departments'} · AVAHAN 2027`;
+
+/* Forms keep the text they were made with. This brings the name, squad size and fee on every
+   form in line with what the website says now. Questions, answers and text the committee wrote
+   by hand are not touched. */
+async function gfRefreshText(interactive, onlyId) {
+    if (GF.fixing) return 0;
+    GF.fixing = true;
+    const jobs = [];
+    (getStore().tournaments || []).filter(t => !onlyId || t.id === onlyId).forEach(t => GF_MODES.forEach(m => { if (t.forms && t.forms[m] && t.forms[m].id) jobs.push([t, m]); }));
+    let changed = 0, failed = 0;
+    try {
+        if (interactive) await cloudGoogleToken(true);
+        let next = 0;
+        const worker = async () => {
+            while (next < jobs.length) {
+                const [t, m] = jobs[next++], id = t.forms[m].id;
+                try {
+                    const form = await gfForm(id, false);
+                    const info = form.info || {}, was = String(info.description || '');
+                    // Text the committee wrote by hand stays; only an old closing date is taken out of it
+                    const ours = !was || /^VCET Sports Committee · AVAHAN 2027 · [^\n]*valid college ID on match day\.$/.test(was);
+                    const description = ours ? gfDescription(t, m) : was.replace(/\s*Entries close \d{4}-\d\d-\d\d\./, '');
+                    const title = !info.title || / · AVAHAN 2027$/.test(info.title) ? gfFormTitle(t, m) : info.title;
+                    if (info.title === title && was === description) continue;
+                    await gfBatch(id, [{ updateFormInfo: { info: { title, description }, updateMask: 'title,description' } }], false);
+                    changed++;
+                } catch (e) { failed++; }
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker));
+        if (interactive) adminToast(failed ? `${changed} forms updated, ${failed} could not be opened by this Google account.` : changed ? `${changed} ${changed === 1 ? 'form' : 'forms'} updated` : 'Every form already matches the website', failed ? 'err' : 'ok');
+    } catch (e) {
+        if (interactive && !(e && e.code === 'auth/popup-closed-by-user')) adminToast(e.message || 'Could not connect to Google', 'err');
+    } finally { GF.fixing = false; }
+    return changed;
+}
+
+/* A deleted sport's forms stop taking entries */
+function gfCloseForms(t) {
+    GF_MODES.map(m => t.forms && t.forms[m] && t.forms[m].id).filter(Boolean)
+        .forEach(id => gfSetAccepting(id, false, false).catch(() => adminToast('Also turn off "Accepting responses" in ' + t.sport + "'s Google Forms.", 'err')));
+}
+
 /* ---------- Making a form for a sport ---------- */
 function gfChoice(title, type, options, required) {
     return { title, questionItem: { question: { required: !!required, choiceQuestion: { type, options: options.map(v => ({ value: v })) } } } };
@@ -203,16 +262,10 @@ async function gfCreateFormFor(tournId, mode, quiet) {
     GF.creating = t.id + '|' + mode; renderAdminTournaments();
     try {
         await cloudGoogleToken(true);
-        const title = `${t.name} · ${mode === 'inter' ? 'Other colleges' : 'VCET departments'} · AVAHAN 2027`;
+        const title = gfFormTitle(t, mode);
         const created = await gfApi(GF_API, { method: 'POST', body: JSON.stringify({ info: { title, documentTitle: title } }) }, false);
         const id = created.formId;
-        const lim = (typeof DEPT_TEAM_LIMIT !== 'undefined') ? DEPT_TEAM_LIMIT : { default: 3, ASH: 4 };
-        const description = [
-            `VCET Sports Committee · AVAHAN 2027 · ${t.sport}${mode === 'inter' ? ' · for teams from other colleges' : ' · for VCET department teams'}.`,
-            t.teamSize ? `Squad size: ${t.teamSize}.` : '',
-            mode === 'intra' ? `Each department can enter up to ${lim.default} teams in this sport (ASH up to ${lim.ASH}).` : (t.interFee ? `Entry fee: ${t.interFee}.` : ''),
-            'One form per squad, filled in by the captain. Every player needs a valid college ID on match day.'
-        ].filter(Boolean).join(' ');
+        const description = gfDescription(t, mode);
         const items = mode === 'intra'
             ? [gfChoice('Department', 'DROP_DOWN', DEPARTMENT_OPTIONS, true)]
             : [gfText('College name', false, true), gfText('College city', false, true)];
@@ -256,7 +309,7 @@ async function gfCreateAllMissing() {
     const jobs = [];
     (getStore().tournaments || []).forEach(t => GF_MODES.forEach(m => { if (gfModeOpen(t, m) && !(t.forms && t.forms[m] && t.forms[m].id)) jobs.push([t, m]); }));
     if (!jobs.length) { adminToast('Every sport already has its forms'); return; }
-    if (!confirm(`Make ${jobs.length} Google Form${jobs.length === 1 ? '' : 's'}? They are saved in the signed-in Google account's Drive.`)) return;
+    if (!await adminAsk(`Make ${jobs.length} Google Form${jobs.length === 1 ? '' : 's'}?`, "They are saved in the signed-in Google account's Drive.", { yes: 'Make them' })) return;
     try { await cloudGoogleToken(true); } catch (e) { return; }
     let ok = 0;
     for (const [t, m] of jobs) { if (await gfCreateFormFor(t.id, m, true)) ok++; }
@@ -300,6 +353,7 @@ function gfAfterSportChange(tournId) {
         adminToast('Also switch "Accepting responses" in that sport\'s Google Forms (press Load squad lists first to do this automatically).', 'err');
     }));
     gfSyncSports(false).catch(() => {});
+    if (t && ids.length) gfRefreshText(false, t.id).catch(() => {});
 }
 
 function renderGformPanel() {
@@ -321,6 +375,7 @@ function renderGformPanel() {
             <button onclick="gfConnect()" class="btn btn-primary btn-sm" ${GF.busy ? 'disabled' : ''}><i data-lucide="${known ? 'refresh-cw' : 'users'}"></i><span id="gfCountBtnText">${GF.busy ? 'Loading ' + (GF.progress || '') + '…' : known ? 'Refresh counts' : 'Show squad counts'}</span></button>
             <button onclick="gfDownload('', '${mode}')" class="btn btn-secondary btn-sm"><i data-lucide="download"></i>Download all (${mode === 'inter' ? 'other colleges' : 'VCET'})</button>
             ${own < list.length ? `<button onclick="gfCreateAllMissing()" class="btn btn-secondary btn-sm"><i data-lucide="wand-2"></i>Make the missing forms</button>` : ''}
+            ${own ? `<button onclick="gfRefreshText(true)" class="btn btn-ghost btn-sm" title="Bring the text on every form in line with the website"><i data-lucide="wand-sparkles"></i>Update form text</button>` : ''}
             <a href="https://docs.google.com/forms/u/0/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"><i data-lucide="external-link"></i>All forms in Google</a>
         </div>`;
     refreshIcons();
@@ -343,7 +398,9 @@ async function gfViewSport(tournId, mode) {
         const t = (getStore().tournaments || []).find(x => x.id === tournId);
         const src = gfSourceFor(t, REGV.mode);
         if (!src) { if (v) v.innerHTML = '<p class="gform-warn">This sport has no form for this group yet. Press Make form on it above.</p>'; return; }
+        delete GF.cache[src.id];   // always the newest entries
         const data = await gfLoadSource(src, true);
+        if (REGV.sport !== tournId) return;   // another sport was opened meanwhile
         GF.counts[t.id + '|' + REGV.mode] = gfRowsFor(t, data, REGV.mode).length;
         GF.connected = true;
         renderRegistrationsPanel();

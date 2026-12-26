@@ -144,7 +144,7 @@ function renderSportWall() {
         const open = t.status === 'OPEN';
         return `
         <button class="wall-tile ${i === 0 ? 'featured' : ''}" data-sport="${escapeHtml(t.sport)}" style="--i:${i}"
-                onclick="openRegistrationModal('${t.id}')" title="Register for ${escapeHtml(t.name)}">
+                onclick="${open ? `openSportFromWall('${t.id}')` : `openEventModal('${t.id}')`}" title="${open ? 'Register for' : 'See'} ${escapeHtml(t.name)}">
             <img src="${resolveArt(t.banner, t.sport)}" alt="" loading="${i < 6 ? 'eager' : 'lazy'}">
             <span class="wall-name">${escapeHtml(t.sport)}</span>
             ${i === 0 ? `<span class="wall-cta">Register squad <i data-lucide="arrow-right"></i></span>` : ''}
@@ -277,11 +277,10 @@ function renderNews() {
 
     // Filter by search query
     if (currentNewsSearch.trim()) {
-        const query = currentNewsSearch.toLowerCase();
+        const query = currentNewsSearch.trim().toLowerCase();
         newsItems = newsItems.filter(item => 
-            item.title.toLowerCase().includes(query) ||
-            item.summary.toLowerCase().includes(query) ||
-            item.category.toLowerCase().includes(query)
+            [item.title, item.summary, item.content, item.author, CATEGORY_LABEL[item.category] || item.category]
+                .some(x => String(x || '').toLowerCase().includes(query))
         );
     }
 
@@ -298,9 +297,9 @@ function renderNews() {
     }
 
     container.innerHTML = newsItems.map((item, i) => `
-        <article class="card news-card ${i === 0 && currentNewsCategory === 'ALL' && !currentNewsSearch.trim() ? 'lead' : ''}" onclick="openArticleModal('${item.id}')">
+        <article class="card news-card ${i === 0 && currentNewsCategory === 'ALL' && !currentNewsSearch.trim() ? 'lead' : ''} ${i > 0 && i === newsItems.length - 1 && currentNewsCategory === 'ALL' && !currentNewsSearch.trim() && (newsItems.length + 1) % 3 === 2 ? 'fill' : ''}" onclick="openArticleModal('${item.id}')">
             <div class="news-media">
-                <img src="${newsArt(item.image, item.title)}" alt="" loading="lazy"
+                <img src="${newsArt(item.image, item.title, item.summary)}" alt="" loading="lazy"
                      onerror="this.onerror=null; this.src=artForSport('${escapeHtml(item.title).replace(/'/g, '')}')">
             </div>
             <div class="news-body">
@@ -350,7 +349,7 @@ function openArticleModal(newsId) {
 
     content.innerHTML = `
         <div class="article-media">
-            <img src="${newsArt(item.image, item.title)}" alt="">
+            <img src="${newsArt(item.image, item.title, item.summary)}" alt="">
         </div>
         <div class="meta-line">
             <span class="cat ${CATEGORY_CLASS[item.category] || ''}">${CATEGORY_LABEL[item.category] || escapeHtml(item.category)}</span>
@@ -364,7 +363,7 @@ function openArticleModal(newsId) {
         <div class="actions">
             <button onclick="likeArticle('${item.id}')" class="btn btn-ghost btn-sm">
                 <i data-lucide="heart"></i>
-                <span id="likeCount-${item.id}" class="num">${item.likes || 0} cheers</span>
+                <span id="likeCount-${item.id}" class="num">${cheersText(item)}</span>
             </button>
             <button onclick="shareArticle(${JSON.stringify(plainText(item.title)).replace(/"/g, '&quot;')})" class="btn btn-ghost btn-sm">
                 <i data-lucide="share-2"></i>
@@ -382,30 +381,45 @@ function closeArticleModal() {
     if (modal) modal.classList.add('hidden');
 }
 
+function cheersText(item) {
+    let mine = [];
+    try { mine = JSON.parse(localStorage.getItem('avahan_cheers') || '[]'); } catch (e) {}
+    const n = (+item.likes || 0) + (mine.includes(item.id) ? 1 : 0);
+    return n === 0 ? 'Cheer' : `${n} ${n === 1 ? 'cheer' : 'cheers'}`;
+}
+
 function likeArticle(newsId) {
     const store = getStore();
     const item = store.news.find(n => n.id === newsId);
     if (!item) return;
 
-    item.likes = (item.likes || 100) + 1;
-    saveStore(store);
+    // One cheer per person; pressing again takes it back
+    let mine = [];
+    try { mine = JSON.parse(localStorage.getItem('avahan_cheers') || '[]'); } catch (e) {}
+    const had = mine.includes(newsId);
+    try { localStorage.setItem('avahan_cheers', JSON.stringify(had ? mine.filter(x => x !== newsId) : mine.concat(newsId))); } catch (e) {}
 
     const span = document.getElementById(`likeCount-${newsId}`);
     if (span) {
-        span.textContent = `${item.likes} cheers`;
+        span.textContent = cheersText(item);
+        span.closest('button').classList.toggle('cheered', !had);
     }
 }
+
+/* Small message at the bottom of the screen */
+function siteToast(msg) { if (typeof adminToast === 'function') adminToast(msg); }
 
 function shareArticle(title) {
     if (navigator.share) {
         navigator.share({
             title: title,
-            text: `Check out this sports update from AVAHAN College Sports Committee: ${title}`,
-            url: window.location.href
+            text: `${title} · AVAHAN 2027`,
+            url: location.origin + location.pathname + '#news'
         }).catch(() => {});
     } else {
-        navigator.clipboard.writeText(`${title} - Read more on AVAHAN Sports Portal: ${window.location.href}`);
-        alert('Link copied');
+        const url = location.origin + location.pathname + '#news';
+        const copied = navigator.clipboard ? navigator.clipboard.writeText(`${title} · AVAHAN 2027: ${url}`) : Promise.reject();
+        copied.then(() => siteToast('Link copied'), () => siteToast('Copy this link: ' + url));
     }
 }
 
@@ -448,7 +462,6 @@ document.addEventListener('DOMContentLoaded', () => { moveRegKnob(false); if (do
 function renderTournaments() {
     const store = getStore();
     const grid = document.getElementById('tournamentsGrid');
-    const select = document.getElementById('regTournamentSelect');
     if (!grid) return;
 
     const all = store.tournaments || [];
@@ -497,13 +510,6 @@ ${regMode === 'inter' && tourn.interFee ? `                    <li><i data-lucid
         </article>`;
     }).join('');
 
-    // Populate registration form select dropdown
-    if (select) {
-        select.innerHTML = tournaments.map(t => `
-            <option value="${t.id}" data-sport="${t.sport}" data-min="${t.minPlayers || 1}">${t.name}</option>
-        `).join('');
-    }
-
     refreshIcons();
 }
 
@@ -534,12 +540,20 @@ function buildFormUrls(link, tourn) {
     return { open, embed };
 }
 
+/* A sport tile: use the group chosen above, or the only group this sport is open to */
+function openSportFromWall(id) {
+    const t = (getStore().tournaments || []).find(x => x.id === id);
+    if (!t) return;
+    openRegistrationModal(id, sportOpenFor(t, regMode) ? regMode : sportOpenFor(t, 'intra') ? 'intra' : 'inter');
+}
+
 function openRegistrationModal(tournamentId, mode) {
     mode = mode || regMode;
     const store = getStore();
     const tourn = (store.tournaments || []).find(t => t.id === tournamentId);
+    if (tourn && tourn.status !== 'OPEN') { openEventModal(tournamentId); return; }
     const link = formLinkFor(tourn, mode);
-    if (!link) return;
+    if (!link) { if (tourn) openEventModal(tournamentId); return; }
     const urls = buildFormUrls(link, tourn);
 
     if (!urls.embed) { window.open(urls.open, '_blank', 'noopener'); return; }
@@ -577,11 +591,6 @@ function eventFeesFor(tourn) {
         const ev = f.event.toLowerCase();
         return ev.startsWith(sp) || sp.startsWith(ev);
     });
-}
-function niceDate(d) {
-    if (!d) return '';
-    const x = new Date(d + 'T00:00:00');
-    return isNaN(x) ? d : x.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 function openEventModal(tournamentId) {
     const tourn = (getStore().tournaments || []).find(t => t.id === tournamentId);
@@ -662,174 +671,14 @@ function closeRegistrationModal() {
     document.body.style.overflow = '';
 }
 
-// When tournament dropdown changes in registration form
-const regTournamentSelect = document.getElementById('regTournamentSelect');
-if (regTournamentSelect) {
-    regTournamentSelect.addEventListener('change', (e) => {
-        const store = getStore();
-        const tourn = store.tournaments.find(t => t.id === e.target.value);
-        if (tourn) {
-            document.getElementById('regModalSportTag').textContent = `${tourn.sport} · squad registration`;
-            document.getElementById('regModalTitle').textContent = tourn.name;
-            document.getElementById('regSquadLimitHint').textContent = `${tourn.teamSize || 'At least ' + (tourn.minPlayers || 1) + ' players'}`;
-        }
-    });
-}
-
-// Handle Team Registration Submission
-const teamRegistrationForm = document.getElementById('teamRegistrationForm');
-if (teamRegistrationForm) {
-    teamRegistrationForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        
-        const store = getStore();
-        const tournSelect = document.getElementById('regTournamentSelect');
-        const tournId = tournSelect.value;
-        const tourn = store.tournaments.find(t => t.id === tournId) || { name: 'Sports Tournament', sport: 'General' };
-
-        const teamName = document.getElementById('regTeamName').value.trim();
-        const department = document.getElementById('regDepartment').value;
-        const year = document.getElementById('regYear').value;
-        const captainName = document.getElementById('regCaptainName').value.trim();
-        const captainEmail = document.getElementById('regCaptainEmail').value.trim();
-        const captainPhone = document.getElementById('regCaptainPhone').value.trim();
-        const playerNamesRaw = document.getElementById('regPlayerNames').value.trim();
-
-        const playersList = playerNamesRaw.split(',').map(p => p.trim()).filter(Boolean);
-        const minReq = tourn.minPlayers || 1;
-
-        if (playersList.length < minReq) {
-            alert(`${tourn.sport} needs at least ${minReq} players. You entered ${playersList.length}.`);
-            return;
-        }
-
-        // Generate unique Registration Code
-        const randNum = Math.floor(1000 + Math.random() * 9000);
-        const sportCode = (tourn.sport || 'SPT').substring(0, 4).toUpperCase();
-        const regId = `AVH-2027-${sportCode}-${randNum}`;
-        const submittedAt = new Date().toLocaleString();
-
-        const newRegistration = {
-            id: regId,
-            tournamentId: tournId,
-            tournamentName: tourn.name,
-            sport: tourn.sport,
-            teamName,
-            department,
-            year,
-            captainName,
-            captainEmail,
-            captainPhone,
-            playerCount: playersList.length,
-            playerNames: playerNamesRaw,
-            submittedAt
-        };
-
-        // Save into LocalStorage store
-        store.registrations = store.registrations || [];
-        store.registrations.unshift(newRegistration);
-        saveStore(store);
-
-        // Reset form & close form modal
-        teamRegistrationForm.reset();
-        closeRegistrationModal();
-
-        // One celebration, for the moment that matters: a squad is in
-        if (window.confetti && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            window.confetti({
-                particleCount: 70,
-                spread: 70,
-                origin: { y: 0.6 },
-                colors: ['#d7263d', '#2346c8', '#ffc82c', '#1f9e5a']
-            });
-        }
-
-        // Display Official Match Slip Modal
-        showRegistrationSlip(newRegistration);
-    });
-}
-
-function showRegistrationSlip(reg) {
-    document.getElementById('slipRegId').textContent = reg.id;
-    document.getElementById('slipTournament').textContent = reg.tournamentName;
-    document.getElementById('slipTeamName').textContent = reg.teamName;
-    document.getElementById('slipDepartment').textContent = `${reg.department} (${reg.year})`;
-    document.getElementById('slipCaptain').textContent = `${reg.captainName} (${reg.captainPhone})`;
-    document.getElementById('slipPlayerCount').textContent = `${reg.playerCount}`;
-    document.getElementById('slipTimestamp').textContent = reg.submittedAt;
-
-    const modal = document.getElementById('slipModal');
-    if (modal) modal.classList.remove('hidden');
-    refreshIcons();
-}
-
-function closeSlipModal() {
-    const modal = document.getElementById('slipModal');
-    if (modal) modal.classList.add('hidden');
-}
-
-function printSlip() {
-    window.print();
-}
-
-// Check Registration status lookup
-function openCheckRegistrationModal() {
-    const modal = document.getElementById('checkRegModal');
-    const result = document.getElementById('checkRegResult');
-    const input = document.getElementById('checkRegInput');
-    if (result) result.classList.add('hidden');
-    if (input) input.value = '';
-    if (modal) modal.classList.remove('hidden');
-    refreshIcons();
-}
-
-function closeCheckRegistrationModal() {
-    const modal = document.getElementById('checkRegModal');
-    if (modal) modal.classList.add('hidden');
-}
-
-function findRegistration() {
-    const query = document.getElementById('checkRegInput').value.trim().toLowerCase();
-    const resultDiv = document.getElementById('checkRegResult');
-    if (!query) return;
-
-    const store = getStore();
-    const match = (store.registrations || []).find(r => 
-        r.id.toLowerCase() === query || 
-        r.captainName.toLowerCase().includes(query) ||
-        r.teamName.toLowerCase().includes(query)
-    );
-
-    resultDiv.classList.remove('hidden');
-    if (match) {
-        resultDiv.innerHTML = `
-            <div class="ok" style="display:flex;justify-content:space-between;gap:12px">
-                <span>Entry confirmed</span>
-                <span class="mono">${escapeHtml(match.id)}</span>
-            </div>
-            <div style="margin-top:8px">${escapeHtml(match.teamName)} · ${escapeHtml(match.tournamentName)}</div>
-            <div class="muted">Captain ${escapeHtml(match.captainName)} · ${escapeHtml(match.department)}</div>
-            <button onclick="closeCheckRegistrationModal(); showRegistrationSlip(${JSON.stringify(match).replace(/"/g, '&quot;')})"
-                    class="btn btn-secondary btn-block" style="margin-top:12px">
-                <i data-lucide="ticket"></i>
-                View and print slip
-            </button>
-        `;
-        refreshIcons();
-    } else {
-        resultDiv.innerHTML = `
-            <div class="no">No registration found for "${escapeHtml(query)}"</div>
-            <div class="muted" style="margin-top:4px">Check the ID on your slip, or try the captain's name.</div>
-        `;
-    }
-}
-
 // =========================================================================
 // 4. SPORTS TRIVIA ZONE
 // =========================================================================
 function renderTriviaQuestion() {
     const store = getStore();
     const questions = store.trivia || [];
+    const card = document.querySelector('.trivia');
+    if (card) card.closest('section').classList.toggle('hidden', questions.length === 0);
     if (questions.length === 0) return;
 
     if (currentTriviaIndex >= questions.length) {
@@ -870,7 +719,8 @@ function handleTriviaAnswer(selectedIdx) {
     triviaAnswered = true;
 
     const store = getStore();
-    const q = store.trivia[currentTriviaIndex];
+    const q = (store.trivia || [])[currentTriviaIndex];
+    if (!q) { renderTriviaQuestion(); return; }
     const isCorrect = (selectedIdx === q.answer);
 
     const explanationBox = document.getElementById('triviaExplanationBox');
@@ -924,7 +774,7 @@ const triviaNextBtn = document.getElementById('triviaNextBtn');
 if (triviaNextBtn) {
     triviaNextBtn.addEventListener('click', () => {
         const store = getStore();
-        currentTriviaIndex = (currentTriviaIndex + 1) % store.trivia.length;
+        currentTriviaIndex = (currentTriviaIndex + 1) % Math.max(1, (store.trivia || []).length);
         renderTriviaQuestion();
     });
 }
@@ -953,10 +803,17 @@ function renderGallery() {
     if (!grid) return;
 
     let items = store.gallery || [];
+    // One button for each year that has something in it
+    const yearBar = document.getElementById('galleryYearFilters');
+    if (yearBar) {
+        const years = [...new Set(items.map(g => String(g.year || '')).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+        if (currentGalleryYear !== 'ALL' && !years.includes(currentGalleryYear)) currentGalleryYear = 'ALL';
+        yearBar.innerHTML = ['ALL', ...years].map(y => `<button class="gallery-pill ${y === currentGalleryYear ? 'active' : ''}" data-year="${escapeHtml(y)}">${y === 'ALL' ? 'All years' : escapeHtml(y)}</button>`).join('');
+    }
 
     // Filter by year
     if (currentGalleryYear !== 'ALL') {
-        items = items.filter(g => g.year === currentGalleryYear);
+        items = items.filter(g => String(g.year) === currentGalleryYear);
     }
 
     // Filter by type
@@ -996,15 +853,15 @@ function renderGallery() {
     refreshIcons();
 }
 
+/* Works with watch, youtu.be, shorts, live and embed links */
+function youTubeId(url) {
+    const m = String(url || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:shorts\/|live\/|embed\/|v\/|watch\?(?:[^#]*&)?v=))([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : '';
+}
+
 function getYouTubeEmbedUrl(url) {
-    if (!url) return 'https://www.youtube-nocookie.com/embed/H1Qt0MZ2cLQ';
-    if (url.includes('embed/')) return url;
-    let videoId = '';
-    const matchShort = url.match(/youtu\.be\/([a-zA-Z0-9_-]+)/);
-    if (matchShort) videoId = matchShort[1];
-    const matchWatch = url.match(/[?&]v=([a-zA-Z0-9_-]+)/);
-    if (matchWatch) videoId = matchWatch[1];
-    return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}` : url;
+    const id = youTubeId(url);
+    return id ? `https://www.youtube-nocookie.com/embed/${id}` : (url || '');
 }
 
 function openRulebookModal() {
@@ -1045,7 +902,7 @@ function openMediaModal(itemId) {
         <div class="meta-line"><span class="num">AVAHAN ${escapeHtml(item.year)}</span><span class="sep"></span><span>${escapeHtml(item.sport || 'Fest')}</span></div>
         <h3>${escapeHtml(item.title)}</h3>
         <p>${escapeHtml(item.caption || '')}</p>
-        ${item.videoDirectUrl ? `<a href="${item.videoDirectUrl}" target="_blank" rel="noopener" class="link" style="margin-top:12px">Watch on YouTube <i data-lucide="external-link"></i></a>` : ''}
+        ${item.type === 'video' && /^https?:/.test(item.videoDirectUrl || '') ? `<a href="${escapeHtml(item.videoDirectUrl)}" target="_blank" rel="noopener" class="link" style="margin-top:12px">Watch on YouTube <i data-lucide="external-link"></i></a>` : ''}
     `;
 
     modal.classList.remove('hidden');
@@ -1068,10 +925,12 @@ function setupEventListeners() {
     const mobileMenu = document.getElementById('mobileMenu');
     if (mobileMenuBtn && mobileMenu) {
         mobileMenuBtn.addEventListener('click', () => {
-            mobileMenu.classList.toggle('hidden');
+            const open = !mobileMenu.classList.toggle('hidden');
+            mobileMenuBtn.setAttribute('aria-expanded', open);
+            mobileMenuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
         });
         document.querySelectorAll('.mobile-link, .mobile-link-btn').forEach(link => {
-            link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+            link.addEventListener('click', () => { mobileMenu.classList.add('hidden'); mobileMenuBtn.setAttribute('aria-expanded', false); });
         });
     }
 
@@ -1095,13 +954,10 @@ function setupEventListeners() {
     }
 
     // Gallery year filters
-    document.querySelectorAll('#galleryYearFilters .gallery-pill').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            document.querySelectorAll('#galleryYearFilters .gallery-pill').forEach(b => b.classList.remove('active'));
-            e.currentTarget.classList.add('active');
-            currentGalleryYear = e.currentTarget.dataset.year;
-            renderGallery();
-        });
+    const yearBar = document.getElementById('galleryYearFilters');
+    if (yearBar) yearBar.addEventListener('click', e => {
+        const b = e.target.closest('.gallery-pill');
+        if (b) { currentGalleryYear = b.dataset.year; renderGallery(); }
     });
 
     // Gallery type filters
@@ -1133,34 +989,31 @@ function setupEventListeners() {
                 '',
                 'Name: ' + f.name.value.trim(),
                 'Department: ' + f.department.value,
-                'Roll number: ' + f.roll.value.trim().toUpperCase(),
+                ...(f.roll.value.trim() ? ['Roll number: ' + f.roll.value.trim().toUpperCase()] : []),
                 'WhatsApp: +91 ' + phone,
                 '',
                 f.message.value.trim()
             ].join('\n');
             const url = 'https://wa.me/' + SECRETARY_WA + '?text=' + encodeURIComponent(text);
-            const win = window.open(url, '_blank', 'noopener');
-            if (!win) location.href = url;   // pop-up blocked: open WhatsApp in this tab
+            const a = document.createElement('a');
+            a.href = url; a.target = '_blank'; a.rel = 'noopener';
+            document.body.appendChild(a); a.click(); a.remove();
             if (status) { status.textContent = 'WhatsApp is opening with your message. Press send there to deliver it.'; status.className = 'cf-status ok'; }
-            contactForm.reset();
+            contactForm.reset(); rollRule();
         });
-    }
-
-    // Check registration Enter key
-    const checkRegInput = document.getElementById('checkRegInput');
-    if (checkRegInput) {
-        checkRegInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                findRegistration();
-            }
-        });
+        // Visitors from other colleges have no VCET roll number
+        const rollRule = () => {
+            const other = contactForm.elements.department.value === 'Other college', roll = contactForm.elements.roll;
+            roll.required = !other; roll.placeholder = other ? 'Not needed' : '23AIDS102';
+        };
+        contactForm.elements.department.addEventListener('change', rollRule);
     }
 
     // Modal background click close
     // Escape closes any open modal
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        ['registrationModal', 'slipModal', 'checkRegModal', 'articleModal', 'rulebookModal', 'adminModal', 'eventModal'].forEach(id => {
+        ['articleModal', 'rulebookModal', 'adminModal', 'eventModal'].forEach(id => {
             const m = document.getElementById(id);
             if (m) m.classList.add('hidden');
         });
@@ -1168,7 +1021,7 @@ function setupEventListeners() {
         closeRegistrationModal();
     });
 
-    ['gformModal', 'slipModal', 'checkRegModal', 'articleModal', 'mediaModal', 'rulebookModal', 'eventModal'].forEach(modalId => {
+    ['gformModal', 'articleModal', 'mediaModal', 'rulebookModal', 'eventModal'].forEach(modalId => {
         const modal = document.getElementById(modalId);
         if (modal) {
             modal.addEventListener('click', (e) => {

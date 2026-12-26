@@ -7,6 +7,14 @@
     <title>AVAHAN 2027 · VCET Sports Committee</title>
     <link rel="canonical" href="https://www.avahan.site/">
     <meta property="og:url" content="https://www.avahan.site/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AVAHAN 2027">
+    <meta property="og:title" content="AVAHAN 2027 · VCET sports fest, 14–17 January">
+    <meta property="og:description" content="17 sports, 4 days, one campus. Pick your side, pick your sport and register your squad.">
+    <meta property="og:image" content="https://www.avahan.site/assets/share.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="description" content="AVAHAN 2027, the inter-department sports fest of VCET Vasai, 14–17 January 2027. Register your department's squad, check the standings and read the rules.">
     <link rel="icon" type="image/png" href="assets/vcet_logo_white.png">
 
@@ -191,7 +199,7 @@
                     <p class="section-sub">Fixtures, trial notices and results, straight from the sports committee.</p>
                 </div>
                 <div class="head-actions">
-                    <button onclick="openNewsAdminModal()" class="btn btn-ghost btn-sm">
+                    <button onclick="openNewsAdminModal()" class="btn btn-ghost btn-sm admin-only">
                         <i data-lucide="plus"></i>
                         Post bulletin
                     </button>
@@ -204,6 +212,7 @@
                     <button class="filter-pill" data-category="Mega Event">Fest</button>
                     <button class="filter-pill" data-category="Tournament Alert">Tournaments</button>
                     <button class="filter-pill" data-category="College Victory">Results</button>
+                    <button class="filter-pill" data-category="Trial Notice">Trials</button>
                 </div>
                 <label class="search">
                     <i data-lucide="search"></i>
@@ -313,7 +322,7 @@
                     <p class="section-sub">Aftermovies and match moments from earlier editions.</p>
                 </div>
                 <div class="head-actions">
-                    <button onclick="openGalleryAdminModal()" class="btn btn-ghost btn-sm">
+                    <button onclick="openGalleryAdminModal()" class="btn btn-ghost btn-sm admin-only">
                         <i data-lucide="image-plus"></i>
                         Add media
                     </button>
@@ -321,14 +330,7 @@
             </div>
 
             <div class="toolbar">
-                <div class="segmented" id="galleryYearFilters">
-                    <button class="gallery-pill active" data-year="ALL">All years</button>
-                    <button class="gallery-pill" data-year="2026">2026</button>
-                    <button class="gallery-pill" data-year="2025">2025</button>
-                    <button class="gallery-pill" data-year="2024">2024</button>
-                    <button class="gallery-pill" data-year="2023">2023</button>
-                    <button class="gallery-pill" data-year="2022">2022</button>
-                </div>
+                <div class="segmented" id="galleryYearFilters"></div>
                 <div class="segmented" id="galleryTypeFilters">
                     <button class="type-pill active" data-type="ALL">All</button>
                     <button class="type-pill" data-type="video">Videos</button>
@@ -345,7 +347,7 @@
         <div class="wrap contact-grid">
             <div>
                 <p class="eyebrow"><i data-lucide="users"></i>Committee</p>
-                <h2>Talk to the <span class="hl">sports committee</span></h2>
+                <h2>Talk to <span class="hl">the committee</span></h2>
                 <p class="section-sub">Questions about trials, fixtures, court slots or an objection after a match.</p>
 
                 <ul class="contact-list">
@@ -367,7 +369,7 @@
                         <i data-lucide="instagram" class="ic"></i>
                         <div>
                             <b>Instagram</b>
-                            <a href="https://www.instagram.com/avahan_vcet?exln=Ync0bjRrNHZ3Mm41" target="_blank" rel="noopener">@avahan_vcet</a>
+                            <a href="https://www.instagram.com/avahan_vcet" target="_blank" rel="noopener">@avahan_vcet</a>
                         </div>
                     </li>
                     <li>
@@ -440,7 +442,7 @@
             </div>
             <div class="footer-links">
                 <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a>
-                <a href="https://www.instagram.com/avahan_vcet?exln=Ync0bjRrNHZ3Mm41" target="_blank" rel="noopener"><i data-lucide="instagram"></i>@avahan_vcet</a>
+                <a href="https://www.instagram.com/avahan_vcet" target="_blank" rel="noopener"><i data-lucide="instagram"></i>@avahan_vcet</a>
                 <a href="#winners"><i data-lucide="trophy"></i>VCET winners</a>
                 <a href="committee.html"><i data-lucide="users"></i>Committee</a>
                 <a href="#contact"><i data-lucide="mail"></i>Contact</a>
@@ -649,7 +651,7 @@
                                     <select id="admWinDept" required class="input">
                                         <option value="">Select</option>
                                         <option>EXTC</option><option>VLSI</option><option>CIVIL</option><option>MECHANICAL</option>
-                                        <option>IT</option><option>AIDS</option><option>CSE-DS</option><option>COMPS</option>
+                                        <option>IT</option><option>AIDS</option><option>CSE-DS</option><option>COMPS</option><option>ASH</option>
                                     </select>
                                 </div>
                             </div>
@@ -695,8 +697,14 @@
                             </div>
                             <div class="form-row">
                                 <div class="field">
-                                    <label>Photo path (optional)</label>
-                                    <input type="text" id="admWinPhoto" placeholder="assets/winners/aditya.jpg" class="input">
+                                    <label for="admWinPhoto">Photo (optional)</label>
+                                    <div class="with-upload">
+                                        <input type="text" id="admWinPhoto" placeholder="Upload, or paste a link" class="input">
+                                        <label class="upload-btn" title="Upload photo">
+                                            <i data-lucide="upload"></i>
+                                            <input type="file" id="admWinFileInput" accept="image/*" class="hidden">
+                                        </label>
+                                    </div>
                                 </div>
                                 <div class="field">
                                     <label>One line about the win (optional)</label>
@@ -791,6 +799,7 @@
                                 <div class="field">
                                     <label>Edition</label>
                                     <select id="admGalYear" class="input">
+                                        <option>2027</option>
                                         <option selected>2026</option>
                                         <option>2025</option>
                                         <option>2024</option>

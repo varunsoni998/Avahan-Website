@@ -107,8 +107,9 @@ function resolveArt(src, sport) {
 }
 
 /* Bulletins: the sport's picture, or the stadium when the bulletin isn't about one sport */
-function newsArt(src, title) {
-    const art = resolveArt(src, title);
+function newsArt(src, title, summary) {
+    let art = resolveArt(src, title);
+    if (art === COURT_ART.ground && summary) art = resolveArt(src, summary);
     return art === COURT_ART.ground ? 'assets/sports/stadium.webp' : art;
 }
 
@@ -169,7 +170,7 @@ const AVAHAN_DEFAULT_DATA = {
             badge: "Jan 14-17",
             date: "2026-11-04",
             summary: "Vidyavardhini's College of Engineering and Technology (VCET) announces the flagship annual sports fest AVAHAN 2027 scheduled from 14th Jan to 17th Jan.",
-            content: "AVAHAN 2027 is back with 15 intense sports disciplines across 3 days of high-octane sporting action. Inter-department bragging rights are up for grabs across all 9 departments: EXTC, VLSI, CIVIL, MECHANICAL, IT, AIDS, CSE-DS, COMPS and ASH. Register your team before slots close.",
+            content: "AVAHAN 2027 is back with 17 sports across 4 days of high-octane sporting action. Inter-department bragging rights are up for grabs across all 9 departments: EXTC, VLSI, CIVIL, MECHANICAL, IT, AIDS, CSE-DS, COMPS and ASH. Register your team before slots close.",
             image: SPORTS_ART.torch,
             author: "Milind Sonkar",
             likes: 248
@@ -519,53 +520,7 @@ const AVAHAN_DEFAULT_DATA = {
             banner: ""
         }
     ],
-    registrations: [
-        {
-            id: "AVH-2027-CRIC-101",
-            tournamentId: "tourn-box-cricket",
-            tournamentName: "Box Cricket Championship 2027",
-            sport: "Box Cricket",
-            teamName: "COMPS Thunder Strikers",
-            department: "COMPS",
-            year: "3rd Year",
-            captainName: "Aditya Raut",
-            captainEmail: "aditya.comps@vcet.edu.in",
-            captainPhone: "9876501234",
-            playerCount: 10,
-            playerNames: "Aditya Raut (C), Sahil Kulkarni, Devendra Patil, Rohan Naik, Pranav S, Varun M, Chinmay G, Tanmay D, Harsh V, Omkar P",
-            submittedAt: "2026-11-04 15:30"
-        },
-        {
-            id: "AVH-2027-KBD-102",
-            tournamentId: "tourn-kabaddi",
-            tournamentName: "Pro Kabaddi Championship 2027",
-            sport: "Kabaddi",
-            teamName: "Mechanical Raiders",
-            department: "MECHANICAL",
-            year: "4th Year",
-            captainName: "Siddhesh More",
-            captainEmail: "siddhesh.mech@vcet.edu.in",
-            captainPhone: "9811223344",
-            playerCount: 12,
-            playerNames: "Siddhesh More (C), Gaurav Tare, Yashwant P, Balraj Gill, Sanket D, Roshan K, Aniket W, Mayur S, Tejas P, Hitesh B, Sumit J, Prathamesh R",
-            submittedAt: "2026-11-04 16:45"
-        },
-        {
-            id: "AVH-2027-FB-103",
-            tournamentId: "tourn-rink-football",
-            tournamentName: "Rink Football Cup 2027",
-            sport: "Rink Football",
-            teamName: "AIDS Dynamo FC",
-            department: "AIDS",
-            year: "2nd Year",
-            captainName: "Farhan Qureshi",
-            captainEmail: "farhan.aids@vcet.edu.in",
-            captainPhone: "9822334455",
-            playerCount: 8,
-            playerNames: "Farhan Qureshi (C), Kevin D'souza, Samar Patel, Ayush Roy, Neil Fernandes, Shlok Sharma, Manasvi K, Rohit G",
-            submittedAt: "2026-11-05 10:15"
-        }
-    ],
+    registrations: [],
     trivia: [
         {
             id: 1,

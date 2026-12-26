@@ -22,6 +22,56 @@ function adminToast(msg, kind) {
     el._t = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
+/* A question in the site's own style. Resolves to true / false, or to the typed text when ask is set. */
+function adminAsk(title, text, opts) {
+    opts = opts || {};
+    return new Promise(resolve => {
+        const last = document.activeElement;
+        const box = document.createElement('div');
+        box.className = 'modal center admin-ask';
+        box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true');
+        box.innerHTML = `<form class="modal-panel sm">
+            <h3 class="title">${escapeHtml(title)}</h3>
+            <p class="lede">${escapeHtml(text || '')}</p>
+            ${opts.ask ? `<input class="input" inputmode="${opts.mode || 'text'}" placeholder="${escapeHtml(opts.ask)}" maxlength="60">` : ''}
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary grow" data-no>Cancel</button>
+                <button type="submit" class="btn btn-primary grow">${escapeHtml(opts.yes || 'Yes')}</button>
+            </div></form>`;
+        const done = v => { document.removeEventListener('keydown', key, true); box.remove(); if (last && last.focus) last.focus(); resolve(v); };
+        const key = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); done(opts.ask ? '' : false); } };
+        document.addEventListener('keydown', key, true);
+        box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-no]')) done(opts.ask ? '' : false); });
+        box.querySelector('form').addEventListener('submit', e => { e.preventDefault(); done(opts.ask ? box.querySelector('input').value.trim() : true); });
+        document.body.appendChild(box);
+        (box.querySelector('input') || box.querySelector('[type=submit]')).focus();
+    });
+}
+
+/* Today's date in India, not in London */
+function todayISO() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/* If the item open in the form above was just deleted, clear the form */
+function stopEditing(formId, id) {
+    const form = document.getElementById(formId);
+    if (form && form.dataset.editId !== undefined && (id === undefined || form.dataset.editId === String(id))) endEdit(formId);
+}
+
+/* Old facts still saved in the live data, corrected once when a committee member signs in */
+function tidyLiveData() {
+    const store = getStore();
+    const before = JSON.stringify(store);
+    (store.tournaments || []).forEach(t => { delete t.deadline; });
+    (store.news || []).forEach(n => {
+        if (n.id !== 'news-1') return;
+        n.content = String(n.content || '').replace('15 intense sports disciplines across 3 days', '17 sports across 4 days');
+    });
+    if (JSON.stringify(store) !== before) saveStore(store);
+}
+
 // Open the committee area
 async function openAdminModal() {
     const modal = document.getElementById('adminModal');
@@ -42,9 +92,12 @@ async function refreshAdminAccess() {
     if (Cloud.user && Cloud.isAdmin) {
         showAuthScreen('loading');
         await cloudWhenSynced();
+        if (Cloud.failed) { showAuthScreen('offline'); return; }
         // The very first time, publish what the site shows now so there is something to edit
         if (!Cloud.exists) await cloudPushNow();
         isAdminAuthenticated = true;
+        document.documentElement.classList.add('is-admin');
+        tidyLiveData();
         showAdminPanel();
     } else if (Cloud.user) {
         isAdminAuthenticated = false;
@@ -80,7 +133,9 @@ async function adminSignIn() {
 }
 
 async function adminLogout() {
+    if (Cloud._pushTimer || Cloud._pushing) await cloudPushNow();
     isAdminAuthenticated = false;
+    document.documentElement.classList.remove('is-admin');
     try { await cloudSignOut(); } catch (e) {}
     showAuthScreen('signin');
 }
@@ -96,7 +151,7 @@ function showAuthScreen(state) {
         loading: 'Loading the latest data…',
         signin: 'Sign in with the Google account the committee added. Changes you make go live for everyone straight away.',
         denied: `${email} is not on the committee list. Ask the sports secretary to add this email, or sign in with another account.`,
-        offline: 'The committee area could not load. Check the internet connection and try again.'
+        offline: 'The committee area could not load. Check the internet connection and reload the page.'
     }[state || 'signin'];
     if (msg) { msg.textContent = text; msg.classList.toggle('err', state === 'denied' || state === 'offline'); }
     if (btn) btn.classList.toggle('hidden', state === 'checking' || state === 'loading');
@@ -110,7 +165,7 @@ function showAdminPanel() {
     const who = document.getElementById('adminWho');
     if (who && Cloud.user) who.textContent = Cloud.user.email;
     renderAllAdmin();
-    cloudStatus('saved');
+    if (!Cloud._pushTimer && !Cloud._pushing) cloudStatus('saved');
 }
 
 function renderAllAdmin() {
@@ -183,6 +238,8 @@ const EDIT_BTN = (fn, what) => `<button onclick="${fn}" class="icon-btn" title="
 
 // Tab Switching inside Admin Portal
 function switchAdminTab(tabName) {
+    const strip = document.querySelector('.admin-tab[data-tab="' + tabName + '"]');
+    if (strip && strip.parentElement) strip.parentElement.scrollLeft = strip.offsetLeft - strip.parentElement.offsetLeft - 40;
     document.querySelectorAll('.admin-tab').forEach(tab => {
         tab.classList.toggle('active', tab.dataset.tab === tabName);
     });
@@ -219,7 +276,7 @@ function renderAdminNews() {
     list.innerHTML = (store.news || []).map(item => `
         <div class="row">
             <div class="main">
-                <img src="${resolveArt(item.image, item.title)}" class="thumb" alt="">
+                <img src="${newsArt(item.image, item.title, item.summary)}" class="thumb" alt="">
                 <div style="min-width:0">
                     <b>${escapeHtml(plainText(item.title))}</b>
                     <span>${CATEGORY_LABEL[item.category] || escapeHtml(item.category)} · <span class="num">${escapeHtml(item.date)}</span></span>
@@ -259,7 +316,9 @@ if (adminNewsForm) {
         const editId = adminNewsForm.dataset.editId;
         if (editId) {
             const item = (store.news || []).find(n => n.id === editId);
-            if (item) Object.assign(item, { title, category, badge, summary, content, image, author });
+            if (!item) { endEdit('adminNewsForm'); adminToast('This bulletin was deleted by someone else.', 'err'); return; }
+            store.ticker = (store.ticker || []).map(x => x === item.title ? title : x);   // keep the ticker line in step
+            Object.assign(item, { title, category, badge, summary, content, image, author });
             saveStore(store);
             endEdit('adminNewsForm');
             renderAdminNews(); renderNews(); renderTicker();
@@ -268,7 +327,7 @@ if (adminNewsForm) {
         }
 
         const newId = `news-${Date.now()}`;
-        const today = new Date().toISOString().split('T')[0];
+        const today = todayISO();
 
         const newArticle = {
             id: newId,
@@ -280,7 +339,7 @@ if (adminNewsForm) {
             content,
             image,
             author,
-            likes: 1
+            likes: 0
         };
 
         store.news = store.news || [];
@@ -313,14 +372,18 @@ function editNews(id) {
     }, id, plainText(n.title));
 }
 
-function deleteNews(id) {
-    if (!confirm('Delete this bulletin?')) return;
+async function deleteNews(id) {
+    if (!await adminAsk('Delete this bulletin?', 'It disappears from the website for everyone.', { yes: 'Delete' })) return;
+    stopEditing('adminNewsForm', id);
     const store = getStore();
+    const gone = (store.news || []).find(n => n.id === id);
+    if (gone) store.ticker = (store.ticker || []).filter(x => x !== gone.title);
     store.news = (store.news || []).filter(n => n.id !== id);
     saveStore(store);
     renderAdminNews();
     updateAdminCounters();
-    renderNews();
+    renderNews(); renderTicker();
+    adminToast('Bulletin deleted');
 }
 
 // =========================================================================
@@ -338,57 +401,6 @@ function setAdmMode(mode) {
     REGV.mode = mode; REGV.sport = ''; REGV.search = '';
     const v = document.getElementById('adminRegViewer'); if (v) v.innerHTML = '';
     renderAdminTournaments();
-}
-
-function deleteRegistration(regId) {
-    if (!confirm(`Remove registration ${regId}?`)) return;
-    const store = getStore();
-    store.registrations = (store.registrations || []).filter(r => r.id !== regId);
-    saveStore(store);
-    renderAdminRegistrations();
-    updateAdminCounters();
-}
-
-// Export All Registered Teams to CSV/Excel file
-function exportRegistrationsToCSV() {
-    const store = getStore();
-    const data = store.registrations || [];
-
-    if (data.length === 0) {
-        alert('There are no registrations to export yet.');
-        return;
-    }
-
-    const headers = ["Registration ID", "Tournament", "Sport", "Team Name", "Department", "Academic Year", "Captain Name", "Captain Email", "Captain Phone", "Player Count", "Squad Players", "Registered At"];
-
-    const csvRows = [headers.join(',')];
-
-    data.forEach(item => {
-        const row = [
-            `"${item.id}"`,
-            `"${(item.tournamentName || '').replace(/"/g, '""')}"`,
-            `"${(item.sport || '').replace(/"/g, '""')}"`,
-            `"${(item.teamName || '').replace(/"/g, '""')}"`,
-            `"${(item.department || '').replace(/"/g, '""')}"`,
-            `"${(item.year || '').replace(/"/g, '""')}"`,
-            `"${(item.captainName || '').replace(/"/g, '""')}"`,
-            `"${(item.captainEmail || '').replace(/"/g, '""')}"`,
-            `"${(item.captainPhone || '').replace(/"/g, '""')}"`,
-            item.playerCount || 0,
-            `"${(item.playerNames || '').replace(/"/g, '""')}"`,
-            `"${item.submittedAt || ''}"`
-        ];
-        csvRows.push(row.join(','));
-    });
-
-    const csvBlob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(csvBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `AVAHAN_Sports_Registrations_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
 }
 
 // =========================================================================
@@ -484,7 +496,8 @@ if (adminTournForm) {
         const editId = adminTournForm.dataset.editId;
         if (editId) {
             const t = (store.tournaments || []).find(x => x.id === editId);
-            if (t) Object.assign(t, { name, sport, venue, teamSize, minPlayers, heads, intra, inter, interFee, prize }, banner ? { banner } : {});
+            if (!t) { endEdit('adminTournForm'); adminToast('This sport was deleted by someone else.', 'err'); return; }
+            Object.assign(t, { name, sport, venue, teamSize, minPlayers, heads, intra, inter, interFee, prize }, banner ? { banner } : {});
             saveStore(store);
             endEdit('adminTournForm');
             renderAdminTournaments(); renderTournaments(); renderSportWall(); renderSportsTape();
@@ -529,7 +542,7 @@ if (adminTournForm) {
 
 function toggleTournamentStatus(id) {
     const store = getStore();
-    const tourn = store.tournaments.find(t => t.id === id);
+    const tourn = (store.tournaments || []).find(t => t.id === id);
     if (!tourn) return;
     tourn.status = (tourn.status === 'OPEN' ? 'CLOSED' : 'OPEN');
     saveStore(store);
@@ -539,8 +552,13 @@ function toggleTournamentStatus(id) {
     adminToast(tourn.status === 'OPEN' ? tourn.sport + ' is open again' : tourn.sport + ' entries closed');
 }
 
-function deleteTournament(id) {
-    if (!confirm('Delete this sport form?')) return;
+async function deleteTournament(id) {
+    const t = (getStore().tournaments || []).find(x => x.id === id);
+    if (!t) return;
+    if (!await adminAsk('Delete ' + t.sport + '?', 'It is removed from the website. Its Google Forms stop taking entries, but stay in your Google Drive with every squad already registered.', { yes: 'Delete sport' })) return;
+    stopEditing('adminTournForm', id);
+    if (typeof REGV !== 'undefined' && REGV.sport === id) { REGV.sport = ''; const v = document.getElementById('adminRegViewer'); if (v) v.innerHTML = ''; }
+    gfCloseForms(t);
     const store = getStore();
     store.tournaments = (store.tournaments || []).filter(t => t.id !== id);
     saveStore(store);
@@ -548,6 +566,7 @@ function deleteTournament(id) {
     updateAdminCounters();
     renderTournaments(); renderSportWall(); renderSportsTape();
     gfAfterSportChange();
+    adminToast(t.sport + ' deleted');
 }
 
 // =========================================================================
@@ -595,17 +614,14 @@ if (adminGalleryForm) {
         let videoEmbedUrl = '';
         let thumb = '';
 
+        if (!mediaUrl) { adminToast(type === 'video' ? 'Paste the YouTube link first.' : 'Upload a photo or paste its link first.', 'err'); document.getElementById('admGalUrl').focus(); return; }
+        if (type === 'video' && !youTubeId(mediaUrl)) { adminToast('That is not a YouTube link. For a photo, change Type to Photo.', 'err'); document.getElementById('admGalUrl').focus(); return; }
+
         if (type === 'video') {
-            let videoId = '';
-            const matchShort = mediaUrl.match(/youtu\.be\/([a-zA-Z0-9_-]+)/);
-            if (matchShort) videoId = matchShort[1];
-            const matchWatch = mediaUrl.match(/[?&]v=([a-zA-Z0-9_-]+)/);
-            if (matchWatch) videoId = matchWatch[1];
+            const videoId = youTubeId(mediaUrl);
             if (videoId) {
                 videoEmbedUrl = `https://www.youtube-nocookie.com/embed/${videoId}`;
                 thumb = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
-            } else {
-                videoEmbedUrl = mediaUrl;
             }
         } else {
             thumb = mediaUrl || '';
@@ -622,14 +638,15 @@ if (adminGalleryForm) {
             caption,
             url: type === 'image' ? mediaUrl : '',
             videoEmbedUrl,
-            videoDirectUrl: mediaUrl,
+            videoDirectUrl: type === 'video' ? mediaUrl : '',
             thumb
         };
 
         store.gallery = store.gallery || [];
         if (editId) {
             const i = store.gallery.findIndex(g => g.id === editId);
-            if (i >= 0) store.gallery[i] = newItem;
+            if (i < 0) { endEdit('adminGalleryForm'); adminToast('This item was deleted by someone else.', 'err'); return; }
+            store.gallery[i] = newItem;
             saveStore(store);
             endEdit('adminGalleryForm');
             renderAdminGallery(); renderGallery();
@@ -655,14 +672,16 @@ function editGalleryItem(id) {
     beginEdit('adminGalleryForm', { admGalTitle: g.title, admGalYear: g.year, admGalSport: g.sport, admGalType: g.type, admGalUrl: media, admGalCaption: g.caption }, id, g.title);
 }
 
-function deleteGalleryItem(id) {
-    if (!confirm('Delete this gallery item?')) return;
+async function deleteGalleryItem(id) {
+    if (!await adminAsk('Delete this photo or video?', 'It disappears from Past editions for everyone.', { yes: 'Delete' })) return;
+    stopEditing('adminGalleryForm', id);
     const store = getStore();
     store.gallery = (store.gallery || []).filter(g => g.id !== id);
     saveStore(store);
     renderAdminGallery();
     updateAdminCounters();
     renderGallery();
+    adminToast('Deleted');
 }
 
 // =========================================================================
@@ -719,9 +738,11 @@ if (adminTriviaForm) {
 
         store.trivia = store.trivia || [];
         const editIdx = adminTriviaForm.dataset.editId;
-        if (editIdx !== undefined && store.trivia[+editIdx]) {
-            newTrivia.id = store.trivia[+editIdx].id;
-            store.trivia[+editIdx] = newTrivia;
+        if (editIdx !== undefined) {
+            const at = store.trivia.findIndex(q => String(q.id) === editIdx);
+            if (at < 0) { endEdit('adminTriviaForm'); adminToast('This question was deleted by someone else.', 'err'); return; }
+            newTrivia.id = store.trivia[at].id;
+            store.trivia[at] = newTrivia;
             saveStore(store);
             endEdit('adminTriviaForm');
             renderAdminTrivia(); renderTriviaQuestion();
@@ -747,17 +768,20 @@ function editTrivia(idx) {
         admTrivSport: t.sport, admTrivCorrect: t.answer, admTrivQuestion: t.question,
         admTrivOpt1: t.options[0], admTrivOpt2: t.options[1], admTrivOpt3: t.options[2], admTrivOpt4: t.options[3],
         admTrivExp: t.explanation
-    }, idx, t.question);
+    }, t.id, t.question);
 }
 
-function deleteTrivia(idx) {
-    if (!confirm('Delete this trivia question?')) return;
+async function deleteTrivia(idx) {
+    const q = (getStore().trivia || [])[idx];
+    if (!q || !await adminAsk('Delete this question?', q.question, { yes: 'Delete' })) return;
+    stopEditing('adminTriviaForm', q.id);
     const store = getStore();
-    store.trivia.splice(idx, 1);
+    store.trivia = (store.trivia || []).filter(x => x.id !== q.id);
     saveStore(store);
     renderAdminTrivia();
     updateAdminCounters();
     renderTriviaQuestion();
+    adminToast('Question deleted');
 }
 
 // =========================================================================
@@ -812,9 +836,11 @@ function bumpStanding(code, key, delta) {
 // Kept for older buttons: everything already saves by itself
 function saveAdminStandings() { cloudQueuePush(); }
 
-function addBoardEdition() {
-    const year = (prompt('Which year? For example 2021') || '').trim();
-    if (!/^\d{4}$/.test(year)) return;
+async function addBoardEdition() {
+    const year = await adminAsk('Add an edition', 'Which year were the results from?', { ask: '2021', mode: 'numeric', yes: 'Add' });
+    if (!year) return;
+    const top = new Date().getFullYear() + 2;
+    if (!/^\d{4}$/.test(year) || +year < 1994 || +year > top) { adminToast('Type a year, like 2021', 'err'); return; }
     const store = getStore();
     const board = store.leaderboard;
     if (!board.editions.includes(year)) {
@@ -850,7 +876,8 @@ async function addAdminEmail() {
     const email = (input.value || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { adminToast('Type a full email address, like name@gmail.com', 'err'); return; }
     try {
-        await cloudSaveAdmins([...(Cloud.admins || []), email]);
+        if (email === OWNER_EMAIL || (Cloud.admins || []).includes(email)) { adminToast(email + ' already has access'); return; }
+        await cloudSaveAdmins(list => [...list, email]);
         input.value = '';
         renderAdminAccess();
         adminToast(email + ' can now sign in to the admin area');
@@ -858,9 +885,10 @@ async function addAdminEmail() {
 }
 
 async function removeAdminEmail(email) {
-    if (!confirm('Remove admin access for ' + email + '?')) return;
+    const self = Cloud.user && String(Cloud.user.email).toLowerCase() === email;
+    if (!await adminAsk('Remove access?', self ? 'This is your own account. You will not be able to open the admin area again unless someone adds you back.' : email + ' will no longer be able to change the website.', { yes: 'Remove' })) return;
     try {
-        await cloudSaveAdmins((Cloud.admins || []).filter(e => e !== email));
+        await cloudSaveAdmins(list => list.filter(e => String(e).toLowerCase() !== email));
         renderAdminAccess();
         adminToast('Access removed for ' + email);
     } catch (e) { adminToast('Could not save. Try again.', 'err'); }
@@ -870,32 +898,32 @@ async function removeAdminEmail(email) {
 // 6. CLOUD / JSON DATA BACKUP & RESTORE
 // =========================================================================
 function exportDataJSON() {
-    const store = getStore();
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(store, null, 2));
-    const dlAnchorElem = document.createElement('a');
-    dlAnchorElem.setAttribute("href", dataStr);
-    dlAnchorElem.setAttribute("download", `avahan_data_backup_${new Date().toISOString().split('T')[0]}.json`);
-    dlAnchorElem.click();
+    const blob = new Blob([JSON.stringify(cloudPublicCopy(getStore()), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `avahan_data_backup_${todayISO()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    adminToast('Backup downloaded');
 }
 
 function importDataJSON(event) {
-    const file = event.target.files[0];
+    const input = event.target, file = input.files[0];
     if (!file) return;
-
     const reader = new FileReader();
-    reader.onload = function(e) {
-        try {
-            const data = JSON.parse(e.target.result);
-            if (data.news && data.tournaments) {
-                if (!confirm('Replace everything on the live website with this backup?')) return;
-                saveStore(data);
-                cloudPushNow().then(() => { adminToast('Backup restored and live'); renderAllAdmin(); renderLeaderboard(); renderNews(); renderTournaments(); renderGallery(); });
-            } else {
-                adminToast('This file is not an AVAHAN backup.', 'err');
-            }
-        } catch (err) {
-            adminToast('This file could not be read.', 'err');
-        }
+    reader.onload = async e => {
+        input.value = '';   // so the same file can be picked again
+        let data;
+        try { data = JSON.parse(e.target.result); } catch (err) { adminToast('This file could not be read.', 'err'); return; }
+        if (!data || !Array.isArray(data.news) || !Array.isArray(data.tournaments)) { adminToast('This file is not an AVAHAN backup.', 'err'); return; }
+        if (!await adminAsk('Restore this backup?', `It replaces everything on the live website: ${data.tournaments.length} sports, ${data.news.length} bulletins, standings, winners and media.`, { yes: 'Restore' })) return;
+        const before = localStorage.getItem('avahan_data_2027');
+        localStorage.setItem('avahan_data_2027', JSON.stringify(Object.assign({}, AVAHAN_DEFAULT_DATA, data, { registrations: [] })));
+        cloudStatus('saving');
+        if (await cloudPushNow(true)) adminToast('Backup restored and live');
+        else localStorage.setItem('avahan_data_2027', before);
+        renderAllAdmin();
+        window.dispatchEvent(new CustomEvent('avahan:data'));
     };
     reader.readAsText(file);
 }
@@ -906,16 +934,28 @@ function shrinkImage(file) {
         const img = new Image();
         const url = URL.createObjectURL(file);
         img.onload = () => {
-            const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+            const scale = Math.min(1, 900 / Math.max(img.width, img.height));
             const c = document.createElement('canvas');
             c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            const x = c.getContext('2d');
+            x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+            x.drawImage(img, 0, 0, c.width, c.height);
             URL.revokeObjectURL(url);
-            resolve(c.toDataURL('image/jpeg', 0.72));
+            let q = 0.72, out = c.toDataURL('image/jpeg', q);
+            while (out.length > 90000 && q > 0.35) { q -= 0.08; out = c.toDataURL('image/jpeg', q); }   // about 65 KB each
+            resolve(out);
         };
-        img.onerror = () => { URL.revokeObjectURL(url); const r = new FileReader(); r.onload = e => resolve(e.target.result); r.readAsDataURL(file); };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
         img.src = url;
     });
+}
+
+async function attachPhoto(file, inputId, picker) {
+    const url = await shrinkImage(file);
+    if (picker) picker.value = '';
+    if (!url) { adminToast('This photo type is not supported. Use a JPG or PNG.', 'err'); return; }
+    document.getElementById(inputId).value = url;
+    adminToast('Photo attached. Press the red button to publish it.');
 }
 
 // Set up Admin Button triggers
@@ -935,10 +975,7 @@ document.addEventListener('DOMContentLoaded', () => {
         newsFileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (file) {
-                shrinkImage(file).then(url => {
-                    document.getElementById('admNewsImage').value = url;
-                    adminToast('Image attached');
-                });
+                attachPhoto(file, 'admNewsImage', e.target);
             }
         });
     }
@@ -948,13 +985,14 @@ document.addEventListener('DOMContentLoaded', () => {
         galFileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (file) {
-                shrinkImage(file).then(url => {
-                    document.getElementById('admGalUrl').value = url;
-                    adminToast('Photo attached');
-                });
+                document.getElementById('admGalType').value = 'image';
+                attachPhoto(file, 'admGalUrl', e.target);
             }
         });
     }
+
+    const winFileInput = document.getElementById('admWinFileInput');
+    if (winFileInput) winFileInput.addEventListener('change', e => { if (e.target.files[0]) attachPhoto(e.target.files[0], 'admWinPhoto', e.target); });
 
     // Links from other pages (e.g. winners.html) open the committee login
     if (location.hash === '#committee-login') openAdminModal();

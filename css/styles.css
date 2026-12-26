@@ -2135,3 +2135,20 @@ details.add-sport[open] > summary { margin-bottom: 16px; }
 
 /* phones: the two hero buttons sit one above the other, so their words are never cut off */
 @media (max-width: 640px) { .hero-actions { flex-direction: column; align-items: stretch; } .hero-actions .btn { flex: none; width: 100%; } }
+
+/* Buttons only the committee needs, shown after signing in */
+.admin-only { display: none !important; }
+.is-admin .admin-only { display: inline-flex !important; }
+.admin-ask { z-index: 9990; }
+.admin-ask .modal-panel { width: min(92vw, 460px); }
+.admin-ask h3.title { padding-right: 0; font-size: 30px; }
+.admin-ask .lede { margin-bottom: 18px; overflow-wrap: anywhere; }
+.admin-ask .input { width: 100%; margin-bottom: 18px; }
+.btn.cheered { background: var(--yellow); }
+.btn.cheered svg { fill: currentColor; }
+
+/* Bulletins: the last card fills the row, so there is no empty corner */
+@media (min-width: 1181px) {
+    .news-card.fill { grid-column: span 2; flex-direction: row; }
+    .news-card.fill .news-media { width: 46%; aspect-ratio: auto; flex-shrink: 0; border-bottom: 0; border-right: var(--border); }
+}

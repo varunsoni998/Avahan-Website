@@ -1,7 +1,6 @@
 /**
  * Committee admin · Winners tab
- * Add students and teams who won competitions for VCET, then download an
- * updated js/winners.js to publish them on the website.
+ * Add students and teams who won competitions for VCET. Changes go live straight away.
  */
 
 function publishedWinners() {
@@ -58,8 +57,9 @@ function editWinner(i) {
         admWinName: w.name, admWinMembers: w.members, admWinDept: w.department, admWinYear: w.studyYear,
         admWinSport: w.sport, admWinComp: w.competition, admWinLevel: w.level, admWinPos: w.position,
         admWinDate: w.date, admWinPhoto: w.photo, admWinNote: w.note
-    }, i, w.name);
+    }, winnerKey(w), w.name);
 }
+function winnerKey(w) { return [w.name, w.competition, w.date, w.sport].join('|'); }
 
 const adminWinnerForm = document.getElementById('adminWinnerForm');
 if (adminWinnerForm) {
@@ -82,54 +82,33 @@ if (adminWinnerForm) {
             note: val('admWinNote')
         });
         const editIdx = adminWinnerForm.dataset.editId;
-        if (editIdx !== undefined && store.winners[+editIdx]) {
-            store.winners[+editIdx] = entry;
+        if (editIdx !== undefined) {
+            const at = store.winners.findIndex(w => winnerKey(w) === editIdx);
+            if (at < 0) { endEdit('adminWinnerForm'); adminToast('This winner was changed or removed by someone else.', 'err'); return; }
+            store.winners[at] = entry;
             saveStore(store);
             endEdit('adminWinnerForm');
-            renderAdminWinners();
+            renderAdminWinners(); renderWinners();
             adminToast('Winner updated');
             return;
         }
         store.winners.push(entry);
         saveStore(store);
         adminWinnerForm.reset();
-        renderAdminWinners();
-        adminToast('Winner added. It is now live on the Winners page.');
+        renderAdminWinners(); renderWinners();
+        adminToast('Winner added. It is live on the wall of champions.');
     });
 }
 
-function deleteWinnerDraft(i) {
-    if (!confirm('Remove this winner from the website?')) return;
+async function deleteWinnerDraft(i) {
+    const w = (getStore().winners || [])[i];
+    if (!w || !await adminAsk('Remove this winner?', `${w.name} · ${w.competition}`, { yes: 'Remove' })) return;
+    const k = winnerKey(w);
+    stopEditing('adminWinnerForm', k);
     const store = getStore();
-    (store.winners || []).splice(i, 1);
+    const at = (store.winners || []).findIndex(x => winnerKey(x) === k);
+    if (at >= 0) store.winners.splice(at, 1);
     saveStore(store);
-    renderAdminWinners();
-}
-
-function downloadWinnersFile() {
-    const key = w => [w.name, w.competition, w.date].join('|').toLowerCase();
-    const merged = publishedWinners().slice();
-    const seen = new Set(merged.map(key));
-    (getStore().winners || []).forEach(w => { if (!seen.has(key(w))) { merged.push(w); seen.add(key(w)); } });
-    const fields = ['name', 'members', 'department', 'studyYear', 'sport', 'competition', 'level', 'position', 'date', 'photo', 'note'];
-    const clean = merged.map(w => {
-        const o = {};
-        fields.forEach(k => { if (w[k]) o[k] = w[k]; });
-        return o;
-    });
-    const body = `/**
- * VCET Winners · students and teams who won competitions for the college.
- * Generated from the committee admin on ${new Date().toISOString().split('T')[0]}.
- * To add more: Committee login → Winners → add → Download winners.js → replace this file → push.
- */
-
-const VCET_WINNERS = ${JSON.stringify(clean, null, 4)};
-`;
-    const blob = new Blob([body], { type: 'text/javascript;charset=utf-8' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'winners.js';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    renderAdminWinners(); renderWinners();
+    adminToast('Winner removed');
 }

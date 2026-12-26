@@ -34,6 +34,7 @@ const Cloud = {
     _fs: null, _db: null, _app: null, _authMod: null, _auth: null,
     _waiters: [],
     _lastJson: null,
+    _base: {},            // the live copy our edits started from
     _pushTimer: null,
     _pushing: false
 };
@@ -74,9 +75,44 @@ function cloudPublicCopy(store) {
     return copy;
 }
 
+/* Two committee members can edit at the same time. Only what changed here (compared with the
+   live copy the edits started from) is applied on top of the newest live copy. */
+function cloudMerge(base, mine, live) {
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (same(mine, base) || same(mine, live)) return live;
+    if (same(live, base)) return mine;
+    const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+    const isList = v => Array.isArray(v) && v.length > 0 && v.every(x => isObj(x) && x.id !== undefined);
+    if (isObj(mine) && isObj(live)) {
+        const b = isObj(base) ? base : {}, out = {};
+        new Set([...Object.keys(live), ...Object.keys(mine)]).forEach(k => {
+            const v = cloudMerge(b[k], mine[k], live[k]);
+            if (v !== undefined) out[k] = v;
+        });
+        return out;
+    }
+    if (isList(mine) && isList(live)) {
+        const by = list => new Map((Array.isArray(list) ? list : []).map(x => [String(x.id), x]));
+        const b = by(base), m = by(mine), l = by(live), out = [];
+        live.forEach(x => {
+            const id = String(x.id);
+            if (!m.has(id) && b.has(id)) return;                      // deleted here
+            out.push(m.has(id) ? cloudMerge(b.get(id), m.get(id), x) : x);
+        });
+        const added = mine.filter(x => !l.has(String(x.id)) && !b.has(String(x.id)));
+        const atTop = added.length && mine[0] === added[0];
+        return atTop ? added.concat(out) : out.concat(added);
+    }
+    return mine;
+}
+
 function cloudApplyRemote(remote) {
     const local = getStore();
-    const merged = Object.assign({}, AVAHAN_DEFAULT_DATA, remote, { registrations: local.registrations || [] });
+    const live = remote;
+    // Something typed here is still waiting to be saved: keep it on top of the new live copy
+    if (Cloud.isAdmin && (Cloud._pushTimer || Cloud._pushing)) remote = cloudMerge(Cloud._base, cloudPublicCopy(local), remote);
+    Cloud._base = live;
+    const merged = Object.assign({}, AVAHAN_DEFAULT_DATA, remote, { registrations: [] });
     const json = JSON.stringify(merged);
     if (json === Cloud._lastJson) return;
     Cloud._lastJson = json;
@@ -90,6 +126,7 @@ function cloudStartLive() {
         const { onSnapshot, doc } = Cloud._fs;
         onSnapshot(doc(Cloud._db, 'site', 'main'), snap => {
             Cloud.exists = snap.exists();
+            Cloud.failed = false;
             if (snap.exists()) {
                 try { cloudApplyRemote(JSON.parse(snap.data().json || '{}')); } catch (e) { console.warn('Live data could not be read', e); }
             }
@@ -99,11 +136,13 @@ function cloudStartLive() {
             }
         }, err => {
             console.warn('Live data unavailable', err);
+            Cloud.failed = true;
             Cloud.synced = true;
             Cloud._waiters.splice(0).forEach(fn => fn());
         });
     }).catch(err => {
         console.warn('Firebase did not load', err);
+        Cloud.failed = true; Cloud._coreLoading = null;
         Cloud.synced = true;
         Cloud._waiters.splice(0).forEach(fn => fn());
     });
@@ -151,7 +190,8 @@ async function cloudReadAdmins() {
     try {
         const snap = await getDoc(doc(Cloud._db, 'config', 'admins'));
         Cloud.admins = snap.exists() ? (snap.data().emails || []) : [];
-    } catch (e) { Cloud.admins = []; }
+        Cloud._adminsRead = true;
+    } catch (e) { Cloud._adminsRead = false; }   // keep the list we already have
     return Cloud.admins;
 }
 
@@ -238,8 +278,13 @@ async function cloudSignOut() {
     await Cloud._authMod.signOut(Cloud._auth);
 }
 
-async function cloudSaveAdmins(emails) {
+/* change: a function that gets the current list and returns the new one.
+   The list is read again first, so nobody already on it can be lost by accident. */
+async function cloudSaveAdmins(change) {
     const { setDoc, doc } = Cloud._fs;
+    const now = await cloudReadAdmins();
+    if (!Cloud._adminsRead) throw new Error('The committee list could not be loaded.');
+    const emails = change(now.slice());
     const clean = [...new Set(emails.map(e => String(e).trim().toLowerCase()).filter(e => /.+@.+\..+/.test(e)))];
     await setDoc(doc(Cloud._db, 'config', 'admins'), { emails: clean });
     Cloud.admins = clean;
@@ -254,30 +299,59 @@ function cloudQueuePush() {
     Cloud._pushTimer = setTimeout(cloudPushNow, 400);
 }
 
-async function cloudPushNow() {
-    if (!Cloud.isAdmin || !Cloud._fs) return;
-    const { setDoc, doc, serverTimestamp } = Cloud._fs;
-    const data = cloudPublicCopy(getStore());
-    const json = JSON.stringify(data);
-    if (json.length > 950000) {
-        cloudStatus('error', 'Too much data. Remove some large photos and try again.');
-        return;
+/* Returns true when the change is live. replaceAll is used when a backup is restored. */
+async function cloudPushNow(replaceAll) {
+    clearTimeout(Cloud._pushTimer);
+    Cloud._pushTimer = null;
+    if (!Cloud.isAdmin || !Cloud._fs) return false;
+    if (Cloud.failed || !Cloud.synced) {   // never save on top of live data we have not seen
+        cloudStatus('error', 'Not saved. The live data did not load, please reload the page.');
+        return false;
     }
-    try {
-        await setDoc(doc(Cloud._db, 'site', 'main'), {
-            json,
-            updatedAt: serverTimestamp(),
-            updatedBy: (Cloud.user && Cloud.user.email) || ''
-        });
-        Cloud.exists = true;
-        cloudStatus('saved');
-    } catch (e) {
-        console.warn(e);
-        cloudStatus('error', e && e.code === 'permission-denied'
-            ? 'This account is not allowed to make changes.'
-            : 'Could not save. Check the internet connection.');
-    }
+    if (Cloud._pushing) { Cloud._pushAgain = true; return Cloud._pushing; }
+    const run = async () => {
+        const { runTransaction, doc, serverTimestamp } = Cloud._fs;
+        const ref = doc(Cloud._db, 'site', 'main');
+        const mine = cloudPublicCopy(getStore());
+        let sent = null;
+        try {
+            await runTransaction(Cloud._db, async tx => {
+                const snap = await tx.get(ref);
+                let live = {};
+                try { live = snap.exists() ? JSON.parse(snap.data().json || '{}') : {}; } catch (e) { live = {}; }
+                sent = (replaceAll === true || !snap.exists()) ? mine : cloudMerge(Cloud._base, mine, live);
+                const json = JSON.stringify(sent);
+                if (new Blob([json]).size > 950000) throw Object.assign(new Error('too big'), { code: 'avahan/too-big' });
+                tx.set(ref, { json, updatedAt: serverTimestamp(), updatedBy: (Cloud.user && Cloud.user.email) || '' });
+            });
+            Cloud._base = sent;
+            Cloud.exists = true;
+            cloudStatus('saved');
+            const t = document.getElementById('adminToast');
+            if (t && t.classList.contains('err')) t.classList.remove('show');
+            return true;
+        } catch (e) {
+            console.warn(e);
+            cloudStatus('error', e && e.code === 'avahan/too-big' ? 'Not saved: too many photos. Remove a few and try again.'
+                : e && e.code === 'permission-denied' ? 'Not saved: this account is not allowed to make changes.'
+                : 'Not saved. Check the internet connection.');
+            if (typeof adminToast === 'function') adminToast(e && e.code === 'avahan/too-big'
+                ? 'There are too many photos on the site. Delete a few old ones, then save again.'
+                : 'That change is not live yet. Check the internet connection and save again.', 'err');
+            return false;
+        }
+    };
+    Cloud._pushing = run();
+    const ok = await Cloud._pushing;
+    Cloud._pushing = false;
+    if (Cloud._pushAgain) { Cloud._pushAgain = false; return cloudPushNow(); }
+    return ok;
 }
+
+/* Closing the page while a change is still being sent */
+window.addEventListener('beforeunload', e => {
+    if (Cloud.isAdmin && (Cloud._pushTimer || Cloud._pushing)) { cloudPushNow(); e.preventDefault(); e.returnValue = ''; }
+});
 
 /* Small status pill in the admin header: Saving… / Live for everyone / error */
 function cloudStatus(state, msg) {

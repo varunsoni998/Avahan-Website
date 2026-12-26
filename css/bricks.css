@@ -442,3 +442,11 @@ html.modal-open body { overflow: hidden; }
     .arena-top { padding-top: 6px; } .home-title { width: 640px; min-height: 76px; margin-top: 2px; } .arena-lede { font-size: 15px; line-height: 20px; margin-top: 2px; } .arena-when { font-size: 13px; line-height: 17px; }
     .st-field { margin-top: -22px; }
 }
+
+/* Small laptops: the whole menu fits next to the register button */
+@media (min-width: 1024px) and (max-width: 1100px) {
+    .nav .wrap { gap: 6px; }
+    .nav .nav-links { gap: 1px; }
+    .nav .nav-actions { gap: 4px; }
+    .nav .nav-links a { padding-inline: 3px; font-size: 12.5px; }
+}
