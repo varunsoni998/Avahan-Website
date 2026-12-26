@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f6efe0">
+    <title>Inter-college sports · AVAHAN 2027</title>
+    <link rel="canonical" href="https://www.avahan.site/inter.html">
+    <meta property="og:url" content="https://www.avahan.site/inter.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AVAHAN 2027">
+    <meta property="og:title" content="Inter-college sports · AVAHAN 2027">
+    <meta property="og:description" content="Away team: other colleges register here. Pick your sport and bring your squad to VCET Vasai.">
+    <meta property="og:image" content="https://www.avahan.site/assets/share.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="description" content="Away team: other colleges register here. Pick your sport and bring your squad to VCET Vasai.">
+    <link rel="icon" type="image/png" href="assets/vcet_logo_white.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Graduate&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/bricks.css">
+    <script>try { if (!sessionStorage.getItem('avahan_intro_seen')) document.documentElement.classList.add('show-intro'); } catch (e) {}</script>
+    <script>try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('title-pending'); setTimeout(function () { document.documentElement.classList.remove('title-pending'); }, 5000); } } catch (e) {}</script>
+
+
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body class="page-sports page-inter" data-reg-mode="inter">
+
+    <!-- Intro screen: shown once per visit, click Kick off to enter -->
+    <div id="intro" class="intro" role="dialog" aria-modal="true" aria-label="Welcome to AVAHAN 2027">
+        <div class="intro-half top"></div>
+        <div class="intro-half bottom"></div>
+        <div class="intro-stripes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="intro-inner">
+            <img class="intro-crest" src="assets/vcet_logo_white.png" alt="VCET crest">
+            <p class="intro-kicker">VCET Sports Committee presents</p>
+            <h2 class="intro-title">Avahan <span>2027</span></h2>
+            <span class="intro-tag">#MORE THAN A GAME</span>
+            <div class="intro-count" id="introCount" aria-live="polite">
+                <div><b id="icDays">00</b><span>Days</span></div>
+                <div><b id="icHours">00</b><span>Hours</span></div>
+                <div><b id="icMins">00</b><span>Min</span></div>
+                <div><b id="icSecs">00</b><span>Sec</span></div>
+            </div>
+            <p class="intro-when">14–17 January 2027 · VCET campus, Vasai</p>
+            <button type="button" class="kickoff" id="kickoffBtn">
+                <span class="kick-ball-btn" aria-hidden="true"><img src="assets/bricks/football.webp" alt="" width="96" height="96"></span>
+                <span class="kick-label">Kick off</span>
+            </button>
+            <p class="intro-hint">Tap the ball to start</p>
+        </div>
+    </div>
+
+
+
+    <!-- Navigation: only the pages of the site -->
+    <nav class="nav">
+        <div class="wrap">
+            <a href="index.html" class="brand" aria-label="AVAHAN 2027 home">
+                <img src="assets/vcet_logo_black.png" alt="VCET crest">
+                <div>
+                    <span class="brand-name">AVAHAN <em>2027</em></span>
+                    <span class="brand-sub">VCET Sports Committee</span>
+                </div>
+            </a>
+
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="intra.html">Intra · VCET</a>
+                <a href="inter.html" class="current" aria-current="page">Inter · Other colleges</a>
+                <a href="winners.html">Winners</a>
+                <a href="committee.html">Committee</a>
+            </div>
+
+            <div class="nav-actions">
+                <a href="index.html#committee-login" class="nav-login" title="Committee login">
+                    <i data-lucide="lock"></i>
+                    <span>Admin</span>
+                </a>
+                <button id="mobileMenuBtn" class="icon-btn menu-btn" aria-label="Open menu">
+                    <i data-lucide="menu"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobileMenu" class="mobile-menu hidden">
+            <a href="index.html" class="mobile-link">Home</a>
+            <a href="intra.html" class="mobile-link">Intra · VCET</a>
+            <a href="inter.html" class="mobile-link">Inter · Other colleges</a>
+            <a href="winners.html" class="mobile-link">Winners</a>
+            <a href="committee.html" class="mobile-link">Committee</a>
+            <div class="mobile-actions">
+                <a href="index.html#committee-login" class="btn btn-secondary">Committee login</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sports and registration -->
+    <section id="registrations" class="section section-blue">
+        <div class="wrap">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow"><i data-lucide="clipboard-list"></i>Inter-college</p>
+                    <h2 role="heading" aria-level="1">Away <span class="hl">team</span></h2>
+                    <p class="section-sub">Pick your sport below. For squads visiting VCET from any other college. One form per squad, filled in by the captain.</p>
+                </div>
+                <div class="head-actions">
+                    <a href="intra.html" class="btn btn-secondary">From a VCET department?<i data-lucide="arrow-right"></i></a>
+                </div>
+            </div>
+            <p id="regModeNote" class="reg-mode-note"></p>
+            <div id="tournamentsGrid" class="tourn-grid"></div>
+        </div>
+    </section>
+
+    <!-- After registering: payment scanner and WhatsApp group (both set in the admin area) -->
+    <section id="after" class="section">
+        <div class="wrap">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow"><i data-lucide="check-check"></i>After you register</p>
+                    <h2>Pay and <span class="hl">join</span></h2>
+                </div>
+            </div>
+            <div id="afterCards" class="after-cards"></div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="wrap">
+            <div class="brand">
+                <img src="assets/vcet_logo_white.png" alt="VCET crest">
+                <div>
+                    <span class="brand-name">AVAHAN 2027</span>
+                    <span class="brand-sub">Vidyavardhini's College of Engineering and Technology</span>
+                </div>
+            </div>
+            <div class="footer-links">
+                <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" data-wa-community target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a>
+                <a href="https://www.instagram.com/avahan_vcet" target="_blank" rel="noopener"><i data-lucide="instagram"></i>@avahan_vcet</a>
+                <a href="index.html#contact"><i data-lucide="mail"></i>Contact</a>
+                <a href="assets/AVAHAN_2027_Rulebook.pdf" download><i data-lucide="file-text"></i>Rulebook</a>
+                <a href="index.html#committee-login"><i data-lucide="lock"></i>Committee login</a>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- Registration: the committee's Google Form, shown inside the site -->
+    <div id="gformModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gformTitle">
+        <div class="modal-panel lg gform-panel">
+            <button onclick="closeRegistrationModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
+            <span id="gformTag" class="kicker">Squad registration</span>
+            <h3 id="gformTitle" class="title">Register your squad</h3>
+            <p class="lede">Fill in the form below, one form per squad. Every player needs a valid college ID on match day.</p>
+            <div class="gform-frame">
+                <div class="gform-loading"><span class="spinner"></span>Loading the form…</div>
+                <iframe id="gformFrame" title="Registration form" loading="lazy"></iframe>
+            </div>
+            <div class="modal-actions">
+                <a id="gformOpen" href="#" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="external-link"></i>Open in a new tab</a>
+                <a id="gformWa" href="#" target="_blank" rel="noopener" class="btn btn-secondary grow hidden"><i data-lucide="message-circle"></i>Join the WhatsApp group</a>
+                <button onclick="closeRegistrationModal()" class="btn btn-primary grow">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event details: rules, prizes and info for one sport -->
+    <div id="eventModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+        <div class="modal-panel lg event-panel">
+            <button onclick="closeEventModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
+            <div id="eventModalBody"></div>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+
+    <script src="js/sport-art.js"></script>
+    <script src="js/cloud.js"></script>
+    <script src="js/forms.js"></script>
+    <script src="js/rules.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/fx.js"></script>
+    <script src="js/scrollfx.js"></script>
+    <script src="js/intro.js"></script>
+    <script src="js/bricks.js"></script>
+</body>
+</html>

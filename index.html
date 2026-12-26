@@ -60,7 +60,7 @@
 
 
 
-    <!-- Navigation -->
+    <!-- Navigation: only the pages of the site -->
     <nav class="nav">
         <div class="wrap">
             <a href="#home" class="brand" aria-label="AVAHAN 2027 home">
@@ -72,14 +72,10 @@
             </a>
 
             <div class="nav-links">
-                <a href="#standings">Standings</a>
-                <a href="#departments">Departments</a>
-                <a href="#winners">Winners</a>
-                <a href="#news">Bulletins</a>
-                <a href="#registrations">Sports</a>
-                <a href="assets/AVAHAN_2027_Rulebook.pdf" target="_blank" rel="noopener">Rulebook</a>
-                <a href="#trivia">Trivia</a>
-                <a href="#glimpses">Past editions</a>
+                <a href="#home" class="current" aria-current="page">Home</a>
+                <a href="intra.html">Intra · VCET</a>
+                <a href="inter.html">Inter · Other colleges</a>
+                <a href="winners.html">Winners</a>
                 <a href="committee.html">Committee</a>
             </div>
 
@@ -88,7 +84,6 @@
                     <i data-lucide="lock"></i>
                     <span>Admin</span>
                 </button>
-                <a href="#registrations" class="btn btn-primary btn-sm">Register a squad</a>
                 <button id="mobileMenuBtn" class="icon-btn menu-btn" aria-label="Open menu">
                     <i data-lucide="menu"></i>
                 </button>
@@ -96,17 +91,12 @@
         </div>
 
         <div id="mobileMenu" class="mobile-menu hidden">
-            <a href="#standings" class="mobile-link">Standings</a>
-            <a href="#departments" class="mobile-link">Departments</a>
-            <a href="#winners" class="mobile-link">VCET winners</a>
-            <a href="#news" class="mobile-link">Bulletins</a>
-            <a href="#registrations" class="mobile-link">Sports and registration</a>
-            <a href="assets/AVAHAN_2027_Rulebook.pdf" target="_blank" rel="noopener" class="mobile-link">Rulebook</a>
-            <a href="#trivia" class="mobile-link">Trivia</a>
-            <a href="#glimpses" class="mobile-link">Past editions</a>
+            <a href="#home" class="mobile-link">Home</a>
+            <a href="intra.html" class="mobile-link">Intra · VCET</a>
+            <a href="inter.html" class="mobile-link">Inter · Other colleges</a>
+            <a href="winners.html" class="mobile-link">Winners</a>
             <a href="committee.html" class="mobile-link">Committee</a>
             <div class="mobile-actions">
-                <a href="#registrations" class="btn btn-primary mobile-link-btn">Register a squad</a>
                 <button id="openAdminMobileBtn" class="btn btn-secondary">Committee login</button>
             </div>
         </div>
@@ -129,8 +119,8 @@
                 </picture>
                 <video class="st-vid crowd" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
                 <video class="st-vid cheer" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-                <button type="button" class="st-goal st-goal-l" data-side="L" data-mode="intra" aria-label="I'm from VCET: see the sports for VCET departments"><picture><source media="(max-width: 700px)" srcset="assets/hero/m-goal-L.webp"><img src="assets/hero/d-goal-L.webp" alt=""></picture></button>
-                <button type="button" class="st-goal st-goal-r" data-side="R" data-mode="inter" aria-label="I'm from another college: see the sports open to other colleges"><picture><source media="(max-width: 700px)" srcset="assets/hero/m-goal-R.webp"><img src="assets/hero/d-goal-R.webp" alt=""></picture></button>
+                <button type="button" class="st-goal st-goal-l" data-side="L" data-mode="intra" aria-label="Home team, VCET: see the sports for VCET departments"><picture><source media="(max-width: 700px)" srcset="assets/hero/m-goal-L.webp"><img src="assets/hero/d-goal-L.webp" alt=""></picture></button>
+                <button type="button" class="st-goal st-goal-r" data-side="R" data-mode="inter" aria-label="Away team: see the sports open to other colleges"><picture><source media="(max-width: 700px)" srcset="assets/hero/m-goal-R.webp"><img src="assets/hero/d-goal-R.webp" alt=""></picture></button>
                 <div class="st-boy" aria-hidden="true"><img src="assets/hero/boy-still.webp" alt="" width="320" height="320"><i></i></div>
                 <img class="st-ball" src="assets/bricks/football.webp" alt="">
                 <div class="goal-word six-tag" aria-hidden="true">GOAL</div>
@@ -153,8 +143,40 @@
         <div id="sportsTape" class="tape-track"></div>
     </div>
 
+    <!-- About -->
+    <section id="about" class="section">
+        <div class="wrap">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow"><i data-lucide="flag"></i>About</p>
+                    <h2>The fest <span class="hl">and its home</span></h2>
+                </div>
+            </div>
+            <div class="about-grid">
+                <article class="about-card">
+                    <div class="about-pic"><img src="assets/sports/stadium.webp" alt="A brick stadium with a trophy and cheering players" loading="lazy"></div>
+                    <div class="about-body">
+                        <h3>AVAHAN</h3>
+                        <p>Avahan means “the call”. From 14 to 17 January 2027, the campus answers it: nine VCET departments play for one title, and squads from other colleges come to take it.</p>
+                        <p>There are 17 sports, from chess and carrom to kabaddi, Hyrox and deadlift, planned and run by the student Sports Committee.</p>
+                        <ul class="about-facts"><li><b>17</b>sports</li><li><b>4</b>days</li><li><b>9</b>departments</li></ul>
+                    </div>
+                </article>
+                <article class="about-card">
+                    <div class="about-pic crest"><img src="assets/vcet_logo_white.png" alt="VCET crest" loading="lazy"></div>
+                    <div class="about-body">
+                        <h3>VCET</h3>
+                        <p>Vidyavardhini’s College of Engineering and Technology opened in 1994. It is an autonomous institute affiliated to the University of Mumbai, and accredited by NAAC and NBA.</p>
+                        <p>The campus is in Vasai West, a short walk from Vasai Road station, so visiting squads can come by train.</p>
+                        <ul class="about-facts"><li><b>1994</b>founded</li><li><b>12.27</b>acre campus</li><li><b>2 min</b>from the station</li></ul>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
     <!-- Standings / leaderboard -->
-    <section id="standings" class="section">
+    <section id="standings" class="section section-paper2">
         <div class="wrap">
             <div class="section-head">
                 <div>
@@ -173,7 +195,7 @@
     </section>
 
     <!-- Departments -->
-    <section id="departments" class="section section-paper2">
+    <section id="departments" class="section">
         <div class="wrap">
             <div class="section-head">
                 <div>
@@ -182,7 +204,7 @@
                     <p class="section-sub">Nine departments play for the AVAHAN 2027 title. Find yours, then register your squad.</p>
                 </div>
                 <div class="head-actions">
-                    <a href="#registrations" class="btn btn-primary btn-lg" onclick="setRegMode('intra')">Register your department<i data-lucide="arrow-right"></i></a>
+                    <a href="intra.html" class="btn btn-primary btn-lg">Register your department<i data-lucide="arrow-right"></i></a>
                 </div>
             </div>
             <div class="rivalry"><div id="deptJerseys" class="jerseys"></div></div>
@@ -190,7 +212,7 @@
     </section>
 
     <!-- Bulletins -->
-    <section id="news" class="section">
+    <section id="news" class="section section-paper2">
         <div class="wrap">
             <div class="section-head">
                 <div>
@@ -221,50 +243,6 @@
             </div>
 
             <div id="newsGrid" class="news-grid"></div>
-        </div>
-    </section>
-
-    <!-- Sports & registration -->
-    <section id="registrations" class="section section-blue">
-        <div class="wrap">
-            <div class="section-head">
-                <div>
-                    <p class="eyebrow"><i data-lucide="clipboard-list"></i>Registration</p>
-                    <h2>Pick a sport. <span class="hl">Bring your squad.</span></h2>
-                    <p class="section-sub">Pick <b>VCET departments</b> if your squad is from EXTC, VLSI, Civil, Mechanical, IT, AIDS, CSE-DS, Comps or ASH, or <b>Other colleges</b> if you're visiting. One form per squad, filled in by the captain.</p>
-                </div>
-            </div>
-
-            <div class="reg-switch" role="tablist" aria-label="Who is registering">
-                <span class="reg-knob" aria-hidden="true"></span>
-                <button role="tab" id="regTabIntra" class="active" onclick="setRegMode('intra')"><i data-lucide="building-2"></i>VCET departments <small>Intra-college</small></button>
-                <button role="tab" id="regTabInter" onclick="setRegMode('inter')"><i data-lucide="globe-2"></i>Other colleges <small>Inter-college</small></button>
-            </div>
-            <p id="regModeNote" class="reg-mode-note"></p>
-
-            <div id="tournamentsGrid" class="tourn-grid"></div>
-        </div>
-    </section>
-
-    <!-- Winners: VCET's wall of champions -->
-    <section id="winners" class="section">
-        <div class="wrap">
-            <div class="section-head">
-                <div>
-                    <p class="eyebrow"><i data-lucide="medal"></i>VCET winners</p>
-                    <h2>Wall of <span class="hl">champions.</span></h2>
-                    <p class="section-sub">Students and teams who brought home medals and trophies for VCET, from inter-college meets to national championships.</p>
-                </div>
-                <div class="head-actions">
-                    <a href="assets/AVAHAN_2027_Rulebook.pdf" download="AVAHAN_2027_Rulebook.pdf" class="btn btn-secondary"><i data-lucide="file-down"></i>Rulebook PDF</a>
-                </div>
-            </div>
-            <div class="win-stats win-stats-row" id="winStats"></div>
-            <div id="winToolbar" class="toolbar">
-                <div class="segmented" id="winLevelFilters"></div>
-                <div class="segmented" id="winYearFilters"></div>
-            </div>
-            <div id="winnersGrid" class="win-grid"></div>
         </div>
     </section>
 
@@ -319,22 +297,13 @@
                 <div>
                     <p class="eyebrow"><i data-lucide="film"></i>Past editions</p>
                     <h2>AVAHAN <span class="hl">through the years</span></h2>
-                    <p class="section-sub">Aftermovies and match moments from earlier editions.</p>
+                    <p class="section-sub">Aftermovies from earlier editions. Tap one to watch.</p>
                 </div>
                 <div class="head-actions">
                     <button onclick="openGalleryAdminModal()" class="btn btn-ghost btn-sm admin-only">
-                        <i data-lucide="image-plus"></i>
-                        Add media
+                        <i data-lucide="video"></i>
+                        Add a video
                     </button>
-                </div>
-            </div>
-
-            <div class="toolbar">
-                <div class="segmented" id="galleryYearFilters"></div>
-                <div class="segmented" id="galleryTypeFilters">
-                    <button class="type-pill active" data-type="ALL">All</button>
-                    <button class="type-pill" data-type="video">Videos</button>
-                    <button class="type-pill" data-type="image">Photos</button>
                 </div>
             </div>
 
@@ -362,7 +331,7 @@
                         <i data-lucide="message-circle" class="ic"></i>
                         <div>
                             <b>WhatsApp community</b>
-                            <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" target="_blank" rel="noopener">Join for fixture alerts and slot updates</a>
+                            <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" data-wa-community target="_blank" rel="noopener">Join for fixture alerts and slot updates</a>
                         </div>
                     </li>
                     <li>
@@ -376,7 +345,7 @@
                         <i data-lucide="map-pin" class="ic"></i>
                         <div>
                             <b>VCET campus</b>
-                            <span class="dim">K.T. Marg, Vasai (W) 401201</span>
+                            <span class="dim">K.T. Marg, Vasai (W) 401202</span>
                         </div>
                     </li>
                 </ul>
@@ -441,10 +410,8 @@
                 </div>
             </div>
             <div class="footer-links">
-                <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a>
+                <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" data-wa-community target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a>
                 <a href="https://www.instagram.com/avahan_vcet" target="_blank" rel="noopener"><i data-lucide="instagram"></i>@avahan_vcet</a>
-                <a href="#winners"><i data-lucide="trophy"></i>VCET winners</a>
-                <a href="committee.html"><i data-lucide="users"></i>Committee</a>
                 <a href="#contact"><i data-lucide="mail"></i>Contact</a>
                 <a href="assets/AVAHAN_2027_Rulebook.pdf" download><i data-lucide="file-text"></i>Rulebook</a>
                 <button onclick="openAdminModal()"><i data-lucide="lock"></i>Committee login</button>
@@ -453,32 +420,6 @@
     </footer>
 
     <!-- ============================== MODALS ============================== -->
-
-    <!-- Registration: the committee's Google Form, shown inside the site -->
-    <div id="gformModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gformTitle">
-        <div class="modal-panel lg gform-panel">
-            <button onclick="closeRegistrationModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
-            <span id="gformTag" class="kicker">Squad registration</span>
-            <h3 id="gformTitle" class="title">Register your squad</h3>
-            <p class="lede">Fill in the form below, one form per squad. VCET department teams and teams from other colleges both register here. Every player needs a valid college ID on match day.</p>
-            <div class="gform-frame">
-                <div class="gform-loading"><span class="spinner"></span>Loading the form…</div>
-                <iframe id="gformFrame" title="Registration form" loading="lazy"></iframe>
-            </div>
-            <div class="modal-actions">
-                <a id="gformOpen" href="#" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="external-link"></i>Open in a new tab</a>
-                <button onclick="closeRegistrationModal()" class="btn btn-primary grow">Done</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Event details: rules, prizes and info for one sport -->
-    <div id="eventModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
-        <div class="modal-panel lg event-panel">
-            <button onclick="closeEventModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
-            <div id="eventModalBody"></div>
-        </div>
-    </div>
 
     <!-- Article -->
     <div id="articleModal" class="modal hidden">
@@ -549,7 +490,9 @@
                     <button onclick="switchAdminTab('standings')" class="admin-tab" data-tab="standings">Standings</button>
                     <button onclick="switchAdminTab('winners')" class="admin-tab" data-tab="winners">Winners</button>
                     <button onclick="switchAdminTab('tournaments')" class="admin-tab" data-tab="tournaments">Sports &amp; squads <span class="count" id="adminTournCount">0</span></button>
-                    <button onclick="switchAdminTab('gallery')" class="admin-tab" data-tab="gallery">Media <span class="count" id="adminGalCount">0</span></button>
+                    <button onclick="switchAdminTab('committee')" class="admin-tab" data-tab="committee">Committee <span class="count" id="adminPeopleCount">0</span></button>
+                    <button onclick="switchAdminTab('links')" class="admin-tab" data-tab="links">Payment &amp; links</button>
+                    <button onclick="switchAdminTab('gallery')" class="admin-tab" data-tab="gallery">Videos <span class="count" id="adminGalCount">0</span></button>
                     <button onclick="switchAdminTab('trivia')" class="admin-tab" data-tab="trivia">Trivia <span class="count" id="adminTrivCount">0</span></button>
                     <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export">Access &amp; backup</button>
                 </div>
@@ -786,59 +729,54 @@
                     </details>
                 </div>
 
-                <!-- Media -->
-                <div id="adminTab-gallery" class="admin-tab-content hidden stack">
+                <!-- Committee -->
+                <div id="adminTab-committee" class="admin-tab-content hidden stack">
+                    <div class="panel" id="adminGroupPhoto"></div>
                     <div class="panel">
-                        <h4><i data-lucide="image-plus"></i>Add a photo or YouTube video</h4>
-                        <form id="adminGalleryForm" class="form">
-                            <div class="form-row-3">
-                                <div class="field">
-                                    <label>Title</label>
-                                    <input type="text" id="admGalTitle" required placeholder="Kabaddi final 2025" class="input">
-                                </div>
-                                <div class="field">
-                                    <label>Edition</label>
-                                    <select id="admGalYear" class="input">
-                                        <option>2027</option>
-                                        <option selected>2026</option>
-                                        <option>2025</option>
-                                        <option>2024</option>
-                                        <option>2023</option>
-                                        <option>2022</option>
-                                    </select>
-                                </div>
-                                <div class="field">
-                                    <label>Sport or tag</label>
-                                    <input type="text" id="admGalSport" placeholder="Aftermovie" class="input">
-                                </div>
+                        <h4><i data-lucide="user-plus"></i>Add a member</h4>
+                        <form id="adminPersonForm" class="form">
+                            <div class="form-row">
+                                <div class="field"><label for="admPerName">Full name</label><input type="text" id="admPerName" required maxlength="60" placeholder="Milind Sonkar" class="input"></div>
+                                <div class="field"><label for="admPerPost">Post</label><input type="text" id="admPerPost" maxlength="60" placeholder="Technical Head" class="input"></div>
                             </div>
-                            <div class="form-row-3">
-                                <div class="field">
-                                    <label>Type</label>
-                                    <select id="admGalType" class="input">
-                                        <option value="video">YouTube video</option>
-                                        <option value="image">Photo</option>
-                                    </select>
-                                </div>
-                                <div class="field span-2">
-                                    <label>Link or photo</label>
-                                    <div class="with-upload">
-                                        <input type="text" id="admGalUrl" placeholder="https://youtu.be/" class="input">
-                                        <label class="upload-btn" title="Upload photo">
-                                            <i data-lucide="upload"></i>
-                                            <input type="file" id="admGalFileInput" accept="image/*" class="hidden">
-                                        </label>
-                                    </div>
-                                </div>
+                            <div class="form-row">
+                                <div class="field"><label for="admPerPhone">Phone (optional, shown to everyone)</label><input type="tel" id="admPerPhone" maxlength="20" placeholder="+91 99230 16679" class="input"></div>
+                                <div class="field"><label for="admPerLevel">Section</label>
+                                    <select id="admPerLevel" class="input"><option value="Head">Student heads</option><option value="Deputy Head">Deputy heads</option><option value="Faculty Coordinator">Faculty coordinator</option></select></div>
                             </div>
-                            <div class="field">
-                                <label>Caption</label>
-                                <input type="text" id="admGalCaption" placeholder="One line about the moment" class="input">
-                            </div>
-                            <div><button type="submit" class="btn btn-primary">Add to past editions</button></div>
+                            <div><button type="submit" class="btn btn-primary">Add member</button></div>
                         </form>
                     </div>
-                    <div id="adminGalleryList" class="rows"></div>
+                    <div>
+                        <p class="list-title">Members. Tap the camera to add a photo</p>
+                        <div id="adminPeopleList" class="rows tall"></div>
+                    </div>
+                </div>
+
+                <!-- Payment scanners and WhatsApp links -->
+                <div id="adminTab-links" class="admin-tab-content hidden stack">
+                    <div class="backup-grid" id="adminScanners"></div>
+                    <div class="panel" id="adminWaLinks"></div>
+                </div>
+
+                <!-- Past-edition videos -->
+                <div id="adminTab-gallery" class="admin-tab-content hidden stack">
+                    <div>
+                        <p class="list-title">Videos on the website. Paste a YouTube link into an empty one</p>
+                        <div id="adminGalleryList" class="rows tall"></div>
+                    </div>
+                    <div class="panel">
+                        <h4><i data-lucide="video"></i>Add another video</h4>
+                        <form id="adminGalleryForm" class="form">
+                            <div class="form-row">
+                                <div class="field"><label for="admGalTitle">Title</label><input type="text" id="admGalTitle" required placeholder="VCET AVAHAN 2026 Aftermovie" class="input"></div>
+                                <div class="field"><label for="admGalYear">Edition</label><input type="text" id="admGalYear" required inputmode="numeric" pattern="(19|20)[0-9][0-9]" title="A year, like 2026" maxlength="4" placeholder="2026" class="input"></div>
+                            </div>
+                            <div class="field"><label for="admGalUrl">YouTube link (leave empty to show “Coming soon”)</label><input type="text" id="admGalUrl" placeholder="https://youtu.be/" class="input"></div>
+                            <div class="field"><label for="admGalCaption">Caption (optional)</label><input type="text" id="admGalCaption" placeholder="One line about the video" class="input"></div>
+                            <div><button type="submit" class="btn btn-primary">Add video</button></div>
+                        </form>
+                    </div>
                 </div>
 
                 <!-- Trivia -->
@@ -895,7 +833,7 @@
                     <div class="backup-grid">
                         <div class="panel">
                             <h4><i data-lucide="download"></i>Download backup</h4>
-                            <p>All bulletins, standings, winners, sport forms and media as one file. Good to keep a copy before the fest.</p>
+                            <p>All bulletins, standings, winners, sport forms, links and videos as one file. Committee photos and payment scanners are not inside it.</p>
                             <button onclick="exportDataJSON()" class="btn btn-secondary">Download avahan_data.json</button>
                         </div>
                         <div class="panel">
@@ -909,7 +847,9 @@
         </div>
     </div>
 
+    <script>(function () { var to = { '#registrations': 'intra.html', '#winners': 'winners.html' }[location.hash]; if (to) location.replace(to); })();</script>
     <script src="js/data.js"></script>
+    <script src="js/committee.js"></script>
 
     <script src="js/sport-art.js"></script>
     <script src="js/cloud.js"></script>
@@ -922,9 +862,9 @@
     <script src="js/scrollfx.js"></script>
     <script src="js/intro.js"></script>
     <script src="js/bricks.js"></script>
-    <script src="js/winners-page.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/admin-winners.js"></script>
     <script src="js/admin-forms.js"></script>
+    <script src="js/admin-site.js"></script>
 </body>
 </html>

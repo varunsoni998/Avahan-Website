@@ -1,34 +1,14 @@
 /**
  * AVAHAN 2027 · Sports Committee
  *
- * The page shows three levels, in this order:
- *     Faculty Coordinator  →  Heads  →  Deputy Heads
- *
- * HOW TO ADD OR EDIT MEMBERS
- * Add one line per person to COMMITTEE below. Keep the quotes and commas.
- *   name    Full name
- *   level   "Faculty Coordinator", "Head" or "Deputy Head"
- *   post    Optional, their specific post, e.g. "Sports Secretary", "Treasurer".
- *           Shown on their card. Leave "" if they have none.
- *   phone   Optional, shown on the card and tappable to call ("" to hide)
- *   photo   Optional, only if the photo file name is different (see below)
- *
- * People appear in the order you list them. A level with nobody in it is hidden.
- *
- * HOW TO ADD PHOTOS (no code needed)
- * Put each photo in  assets/committee/  named after the person in lowercase
- * with dashes, as a .jpg:   Milind Sonkar  →  assets/committee/milind-sonkar.jpg
- * Until a photo is there, the card shows the person's initials.
- *
- * Example lines (copy, remove the //, fill in):
- *   // { name: "Full Name", level: "Faculty Coordinator", post: "", phone: "" },
- *   // { name: "Full Name", level: "Deputy Head", post: "Deputy Sports Secretary", phone: "" },
+ * To change people or photos, use Admin > Committee on the website.
+ * The list below is only the starting list, used until the first change is saved there.
  */
 
 const COMMITTEE_LEVELS = [
-    { level: "Faculty Coordinator", title: "Faculty Coordinator", plural: "Faculty Coordinators", color: "#2346c8" },
-    { level: "Head",                title: "Head",                plural: "Heads",                color: "#d7263d" },
-    { level: "Deputy Head",         title: "Deputy Head",         plural: "Deputy Heads",         color: "#1f9e5a" }
+    { level: "Faculty Coordinator", title: "Faculty coordinator", plural: "Faculty coordinators", color: "#2346c8" },
+    { level: "Head",                title: "Student head",        plural: "Student heads",        color: "#d7263d" },
+    { level: "Deputy Head",         title: "Deputy head",         plural: "Deputy heads",         color: "#1f9e5a" }
 ];
 
 const COMMITTEE = [

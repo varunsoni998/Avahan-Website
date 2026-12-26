@@ -291,6 +291,46 @@ async function cloudSaveAdmins(change) {
     return clean;
 }
 
+/* ---------- Photos ----------
+   Committee photos, the group photo and the payment scanners each get a small record of their own
+   ("cloud:p-…"), so there is room for everyone and the pages stay quick. */
+const CLOUD_PHOTO_URL = id => `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/site/${encodeURIComponent(id)}`;
+const cloudPhotos = {};
+
+function cloudPhoto(ref) {
+    ref = String(ref || '');
+    if (!ref.startsWith('cloud:')) return Promise.resolve(ref);
+    const id = ref.slice(6);
+    if (!cloudPhotos[id]) cloudPhotos[id] = (async () => {
+        const url = CLOUD_PHOTO_URL(id);
+        let box = null, res = null;
+        try { box = await caches.open('avahan-photos'); res = await box.match(url); } catch (e) {}   // a photo never changes, so it is only fetched once
+        if (!res) {
+            res = await fetch(url);
+            if (!res.ok) throw new Error('photo ' + res.status);
+            try { if (box) await box.put(url, res.clone()); } catch (e) {}
+        }
+        const img = (await res.json()).fields.img.stringValue;
+        return /^data:image\//.test(img) ? img : '';
+    })().catch(() => { delete cloudPhotos[id]; return ''; });
+    return cloudPhotos[id];
+}
+
+async function cloudSavePhoto(dataUrl) {
+    if (!Cloud.isAdmin || !Cloud._fs) throw new Error('not signed in');
+    const { setDoc, doc, serverTimestamp } = Cloud._fs;
+    const id = 'p-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await setDoc(doc(Cloud._db, 'site', id), { img: dataUrl, addedAt: serverTimestamp(), addedBy: (Cloud.user && Cloud.user.email) || '' });
+    cloudPhotos[id] = Promise.resolve(dataUrl);
+    return 'cloud:' + id;
+}
+
+function cloudDropPhoto(ref) {
+    if (!String(ref || '').startsWith('cloud:') || !Cloud._fs) return;
+    const { deleteDoc, doc } = Cloud._fs;
+    deleteDoc(doc(Cloud._db, 'site', ref.slice(6))).catch(e => console.warn(e));
+}
+
 /* ---------- Saving ---------- */
 function cloudQueuePush() {
     if (!Cloud.isAdmin || !Cloud._fs) return;

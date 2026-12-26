@@ -4,8 +4,6 @@
 
 let currentNewsCategory = 'ALL';
 let currentNewsSearch = '';
-let currentGalleryYear = 'ALL';
-let currentGalleryType = 'ALL';
 
 // Trivia State
 let currentTriviaIndex = 0;
@@ -17,13 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeStore();
     renderTicker();
     renderJerseys();
-    renderSportWall();
     renderSportsTape();
     renderLeaderboard();
     renderNews();
     renderTournaments();
     renderTriviaQuestion();
     renderGallery();
+    renderSiteLinks();
     setupEventListeners();
     lucide.createIcons();
 });
@@ -33,11 +31,11 @@ window.addEventListener('avahan:data', () => {
     try {
         renderTicker();
         renderSportsTape();
-        renderSportWall();
         renderLeaderboard();
         renderNews();
         renderTournaments();
         renderGallery();
+        renderSiteLinks();
         if (typeof refreshIcons === 'function') refreshIcons(); else lucide.createIcons();
     } catch (e) { console.warn(e); }
 });
@@ -127,30 +125,12 @@ function renderJerseys() {
     const el = document.getElementById('deptJerseys');
     if (!el) return;
     el.innerHTML = AVAHAN_DEPARTMENTS.map(code => `
-        <a class="jersey" href="#registrations" title="${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : code)}">
+        <a class="jersey" href="intra.html" title="${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : code)}">
             ${jerseyArt(code)}
             <b>${escapeHtml(DEPT_SHORT[code] || code)}</b>
             <span>${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : '')}</span>
         </a>
     `).join('');
-}
-
-function renderSportWall() {
-    const el = document.getElementById('sportWall');
-    if (!el) return;
-    const store = getStore();
-    const list = (store.tournaments || []).slice(0, 14);
-    el.innerHTML = list.map((t, i) => {
-        const open = t.status === 'OPEN';
-        return `
-        <button class="wall-tile ${i === 0 ? 'featured' : ''}" data-sport="${escapeHtml(t.sport)}" style="--i:${i}"
-                onclick="${open ? `openSportFromWall('${t.id}')` : `openEventModal('${t.id}')`}" title="${open ? 'Register for' : 'See'} ${escapeHtml(t.name)}">
-            <img src="${resolveArt(t.banner, t.sport)}" alt="" loading="${i < 6 ? 'eager' : 'lazy'}">
-            <span class="wall-name">${escapeHtml(t.sport)}</span>
-            ${i === 0 ? `<span class="wall-cta">Register squad <i data-lucide="arrow-right"></i></span>` : ''}
-            ${open ? '' : '<span class="wall-closed">Closed</span>'}
-        </button>`;
-    }).join('');
 }
 
 function renderSportsTape() {
@@ -243,7 +223,7 @@ function renderLeaderboard() {
                     <p>${currentBoardYear === current
                         ? 'Matches start on 14 January. Every win earns your department points, and this table updates live as results come in.'
                         : 'The committee has not entered the ' + currentBoardYear + ' results yet. Check back soon.'}</p>
-                    <a href="#registrations" class="btn btn-yellow">Register your squad</a>
+                    <a href="intra.html" class="btn btn-yellow">Register your squad</a>
                 </div>`;
         } else {
             const lead = rows[0];
@@ -427,37 +407,8 @@ function shareArticle(title) {
 // 3. REGISTRATIONS & TOURNAMENTS
 // =========================================================================
 // Registration is split into VCET departments (intra) and other colleges (inter)
-let regMode = 'intra';
+let regMode = document.body.dataset.regMode === 'inter' ? 'inter' : 'intra';   // intra.html or inter.html
 function sportOpenFor(t, mode) { return mode === 'inter' ? t.inter !== false : t.intra !== false; }
-
-function setRegMode(mode) {
-    regMode = mode === 'inter' ? 'inter' : 'intra';
-    renderTournaments();
-    moveRegKnob(true);
-}
-
-/* The dark pill slides under the chosen option: it stretches across, then settles */
-function moveRegKnob(animate) {
-    const sw = document.querySelector('.reg-switch');
-    const knob = sw && sw.querySelector('.reg-knob');
-    const on = sw && sw.querySelector('button.active');
-    if (!knob || !on) return;
-    const to = { l: on.offsetLeft, w: on.offsetWidth };
-    const from = knob._pos;
-    knob._pos = to;
-    clearTimeout(knob._t);
-    const place = p => { knob.style.transform = `translateX(${p.l}px)`; knob.style.width = p.w + 'px'; };
-    if (!animate || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        knob.classList.add('no-anim'); place(to); void knob.offsetWidth; knob.classList.remove('no-anim'); return;
-    }
-    if (from.l === to.l) { place(to); return; }
-    const l = Math.min(from.l, to.l), r = Math.max(from.l + from.w, to.l + to.w);
-    knob.classList.add('stretch');
-    place({ l, w: r - l });                       // 1) stretch over both options
-    knob._t = setTimeout(() => { knob.classList.remove('stretch'); place(to); }, 170);   // 2) settle on the new one
-}
-window.addEventListener('resize', () => moveRegKnob(false));
-document.addEventListener('DOMContentLoaded', () => { moveRegKnob(false); if (document.fonts) document.fonts.ready.then(() => moveRegKnob(false)); });
 
 function renderTournaments() {
     const store = getStore();
@@ -466,13 +417,10 @@ function renderTournaments() {
 
     const all = store.tournaments || [];
     const tournaments = all.filter(t => sportOpenFor(t, regMode));
-    const ti = document.getElementById('regTabIntra'), te = document.getElementById('regTabInter');
-    if (ti) { ti.classList.toggle('active', regMode === 'intra'); ti.setAttribute('aria-selected', regMode === 'intra'); }
-    if (te) { te.classList.toggle('active', regMode === 'inter'); te.setAttribute('aria-selected', regMode === 'inter'); }
     const note = document.getElementById('regModeNote');
     if (note) note.innerHTML = regMode === 'intra'
         ? `<i data-lucide="info"></i><span>Each department can enter up to <b>${DEPT_TEAM_LIMIT.default} teams</b> per sport (<b>ASH ${DEPT_TEAM_LIMIT.ASH}</b>). When a department is full, it disappears from that sport's form.</span>`
-        : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. Entry fees are in the rulebook below.</span>`;
+        : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. The payment scanner and the WhatsApp group are below the sports.</span>`;
 
     if (!tournaments.length) {
         grid.innerHTML = `<p class="reg-empty">No sports are open to ${regMode === 'inter' ? 'other colleges' : 'VCET departments'} yet.</p>`;
@@ -540,13 +488,6 @@ function buildFormUrls(link, tourn) {
     return { open, embed };
 }
 
-/* A sport tile: use the group chosen above, or the only group this sport is open to */
-function openSportFromWall(id) {
-    const t = (getStore().tournaments || []).find(x => x.id === id);
-    if (!t) return;
-    openRegistrationModal(id, sportOpenFor(t, regMode) ? regMode : sportOpenFor(t, 'intra') ? 'intra' : 'inter');
-}
-
 function openRegistrationModal(tournamentId, mode) {
     mode = mode || regMode;
     const store = getStore();
@@ -565,6 +506,8 @@ function openRegistrationModal(tournamentId, mode) {
     document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · ${mode === 'inter' ? 'other colleges' : 'VCET departments'}` : 'Squad registration';
     document.getElementById('gformTitle').textContent = tourn ? tourn.name : 'Register your squad';
     document.getElementById('gformOpen').href = urls.open;
+    const wa = document.getElementById('gformWa'), group = groupLinkFor(tourn, mode);
+    if (wa) { wa.classList.toggle('hidden', !group); if (group) wa.href = group; }
     modal.classList.remove('loaded');
     frame.onload = () => modal.classList.add('loaded');
     if (frame.getAttribute('src') !== urls.embed) {
@@ -625,8 +568,8 @@ function openEventModal(tournamentId) {
             ${fact('users', 'Team', tourn.teamSize || 'Open squad')}
             ${fact('map-pin', 'Venue', tourn.venue || 'VCET ground')}
             ${fact('calendar', 'Event days', '14–17 January 2027')}
-            ${fact('ticket', 'VCET entry', tourn.fee || 'Free for VCET students')}
-            ${tourn.inter !== false ? fact('indian-rupee', 'Other colleges', interFee || 'See rulebook') : ''}
+            ${mode === 'intra' ? fact('ticket', 'VCET entry', tourn.fee || 'Free for VCET students') : ''}
+            ${mode === 'inter' ? fact('indian-rupee', 'Other colleges', interFee || 'See rulebook') : ''}
         </div>
 
         <h4 class="ev-h">Rules for this event</h4>
@@ -651,6 +594,7 @@ function openEventModal(tournamentId) {
 
         <div class="modal-actions" style="margin-top:24px">
             <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-secondary grow"><i data-lucide="download"></i>Full rulebook</a>
+            ${groupLinkFor(tourn, mode) ? `<a href="${escapeHtml(groupLinkFor(tourn, mode))}" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="message-circle"></i>WhatsApp group</a>` : ''}
             <button class="btn btn-primary grow" ${open && hasForm ? '' : 'disabled'}
                 onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? 'Register squad' : 'Form opens soon'}</button>
         </div>`;
@@ -798,58 +742,103 @@ if (triviaResetBtn) {
 // 5. GLIMPSES OF PAST YEARS (GALLERY)
 // =========================================================================
 function renderGallery() {
-    const store = getStore();
     const grid = document.getElementById('galleryGrid');
     if (!grid) return;
-
-    let items = store.gallery || [];
-    // One button for each year that has something in it
-    const yearBar = document.getElementById('galleryYearFilters');
-    if (yearBar) {
-        const years = [...new Set(items.map(g => String(g.year || '')).filter(Boolean))].sort((a, b) => b.localeCompare(a));
-        if (currentGalleryYear !== 'ALL' && !years.includes(currentGalleryYear)) currentGalleryYear = 'ALL';
-        yearBar.innerHTML = ['ALL', ...years].map(y => `<button class="gallery-pill ${y === currentGalleryYear ? 'active' : ''}" data-year="${escapeHtml(y)}">${y === 'ALL' ? 'All years' : escapeHtml(y)}</button>`).join('');
-    }
-
-    // Filter by year
-    if (currentGalleryYear !== 'ALL') {
-        items = items.filter(g => String(g.year) === currentGalleryYear);
-    }
-
-    // Filter by type
-    if (currentGalleryType !== 'ALL') {
-        items = items.filter(g => g.type === currentGalleryType);
-    }
-
-    if (items.length === 0) {
-        grid.innerHTML = `
-            <div class="empty">
-                <i data-lucide="image"></i>
-                <p>Nothing from this edition yet</p>
-            </div>
-        `;
-        refreshIcons();
-        return;
-    }
+    const list = (getStore().gallery || []).filter(g => g.type === 'video').sort((a, b) => String(b.year).localeCompare(String(a.year)));
+    // The newest video that can be played gets the big tile
+    const lead = list.find(hasVideo);
+    const items = lead ? [lead, ...list.filter(g => g !== lead)] : list;
+    grid.closest('section').classList.toggle('hidden', items.length === 0);
 
     // On the 4-column desktop grid, stretch the last tile so the final row has no hole
     const smalls = items.length - 1;
     const rem = smalls > 4 ? (smalls - 4) % 4 : 0;
     const lastFill = rem ? `fill-${5 - rem}` : '';
 
-    grid.innerHTML = items.map((item, i) => `
-        <button onclick="openMediaModal('${item.id}')" class="tile ${i === 0 ? 'feature' : ''} ${i === items.length - 1 ? lastFill : ''}">
-            <img src="${resolveArt(item.thumb || item.url, item.sport)}" alt="" loading="lazy"
-                 onerror="this.onerror=null; this.src=artForSport('${escapeHtml(item.sport || '').replace(/'/g, '')}')">
-            ${item.type === 'video' ? `<span class="play"><i data-lucide="play"></i></span>` : ''}
-            <div class="tile-info">
-                <div class="meta-line"><span class="num">${escapeHtml(item.year)}</span><span class="sep"></span><span>${escapeHtml(item.sport || 'Fest')}</span></div>
+    grid.innerHTML = items.map((item, i) => {
+        const cls = `tile ${i === 0 ? 'feature' : ''} ${i && i === items.length - 1 ? lastFill : ''}`;
+        const info = `<div class="tile-info">
+                <div class="meta-line"><span class="num">${escapeHtml(item.year)}</span></div>
                 <h4>${escapeHtml(item.title)}</h4>
                 <p>${escapeHtml(item.caption || '')}</p>
-            </div>
-        </button>
-    `).join('');
+            </div>`;
+        return hasVideo(item)
+            ? `<button onclick="openMediaModal('${item.id}')" class="${cls}" aria-label="Watch ${escapeHtml(item.title)}">
+                <img src="${escapeHtml(item.thumb || 'assets/sports/stadium.webp')}" alt="" loading="lazy" onerror="this.onerror=null; this.src='assets/sports/stadium.webp'">
+                <span class="play"><i data-lucide="play"></i></span>${info}
+            </button>`
+            : `<div class="${cls} soon"><img src="assets/sports/stadium.webp" alt="" loading="lazy"><span class="soon-tag">Video coming soon</span>${info}</div>`;
+    }).join('');
+    refreshIcons();
+}
 
+function hasVideo(g) { return !!youTubeId(g.videoDirectUrl || g.videoEmbedUrl); }
+
+// =========================================================================
+// 5b. PAYMENT SCANNER, WHATSAPP GROUPS AND PHOTOS (Admin > Payment & links)
+// =========================================================================
+function safeLink(url) { return /^https:\/\/[^\s"'<>]+$/i.test(String(url || '').trim()) ? String(url).trim() : ''; }
+
+/* A sport's own group if it has one, otherwise the group for that side */
+function groupLinkFor(tourn, mode) {
+    const site = getStore().site || {};
+    return safeLink(tourn && tourn.wa) || safeLink(mode === 'inter' ? site.waInter : site.waIntra);
+}
+
+/* Pictures saved as "cloud:…" are filled in a moment after the page is drawn */
+function photoTag(ref, alt, cls) {
+    if (!ref) return '';
+    return `<img ${String(ref).startsWith('cloud:') ? `data-photo="${escapeHtml(ref)}" hidden` : `src="${escapeHtml(ref)}" onerror="this.remove()"`} alt="${escapeHtml(alt || '')}" class="${cls || ''}">`;
+}
+function fillPhotos(root) {
+    (root || document).querySelectorAll('img[data-photo]').forEach(img => {
+        const ref = img.dataset.photo; img.removeAttribute('data-photo');
+        cloudPhoto(ref).then(src => { if (src) { img.src = src; img.hidden = false; } else img.remove(); });
+    });
+}
+
+function renderSiteLinks() {
+    const store = getStore(), site = store.site || {};
+    const community = safeLink(site.waCommunity);
+    document.querySelectorAll('[data-wa-community]').forEach(a => {
+        (a.closest('.contact-list li') || a).classList.toggle('hidden', !community);
+        if (community) a.href = community;
+    });
+
+    const box = document.getElementById('afterCards');
+    if (!box) return;
+    const inter = regMode === 'inter';
+    const group = safeLink(inter ? site.waInter : site.waIntra), qr = inter ? site.qrInter : site.qrIntra, note = inter ? site.payInter : site.payIntra;
+    const own = (store.tournaments || []).filter(t => sportOpenFor(t, regMode) && safeLink(t.wa));
+    const key = JSON.stringify([group, qr, note, own.map(t => [t.sport, t.wa])]);
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    const fees = inter && typeof RULEBOOK !== 'undefined' ? RULEBOOK.fees : [];
+    const pay = inter || qr ? `
+        <article class="after-card">
+            <h3>Pay the entry fee</h3>
+            <div class="qr-frame ${qr ? '' : 'empty'}">${qr ? photoTag(qr, 'Payment scanner') : '<i data-lucide="qr-code"></i><b>Payment scanner</b><span>Coming soon</span>'}</div>
+            <p>${note ? escapeHtml(note) : qr ? 'Scan with any UPI app. Keep a screenshot of the payment.' : 'The committee will add the scanner here before entries are confirmed.'}</p>
+        </article>` : `
+        <article class="after-card">
+            <h3>Entry fee</h3>
+            <div class="qr-frame free"><b>Free</b><span>for VCET students</span></div>
+            <p>VCET department squads do not pay to enter. Bring your college ID card on match day.</p>
+        </article>`;
+    box.innerHTML = pay + (fees.length ? `
+        <article class="after-card">
+            <h3>Fees and prizes</h3>
+            <table class="fee-table"><thead><tr><th>Event</th><th>Entry</th><th>Prize pool</th></tr></thead><tbody>${fees.map(f => `<tr><td>${escapeHtml(f.event)}</td><td>${escapeHtml(f.fee)}</td><td>${escapeHtml(f.prize)}</td></tr>`).join('')}</tbody></table>
+            <p>Not listed? Ask the event head on the sport’s card above.</p>
+        </article>` : '') + `
+        <article class="after-card">
+            <h3>WhatsApp group</h3>
+            <div class="qr-frame wa ${group ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>${inter ? 'Visiting squads' : 'VCET squads'}</b><span>${group ? 'Fixtures, timings and changes' : 'Group link coming soon'}</span></div>
+            ${group ? `<a href="${escapeHtml(group)}" target="_blank" rel="noopener" class="btn btn-primary btn-block">Join the group</a>` : community ? `<a href="${escapeHtml(community)}" target="_blank" rel="noopener" class="btn btn-secondary btn-block">Join the community for now</a>` : ''}
+            ${own.length ? `<div class="sport-groups">${own.map(t => `<a href="${escapeHtml(safeLink(t.wa))}" target="_blank" rel="noopener">${escapeHtml(t.sport)}</a>`).join('')}</div>` : ''}
+        </article>`;
+    box.classList.toggle('three', fees.length > 0);
+    fillPhotos(box);
     refreshIcons();
 }
 
@@ -952,23 +941,6 @@ function setupEventListeners() {
             renderNews();
         });
     }
-
-    // Gallery year filters
-    const yearBar = document.getElementById('galleryYearFilters');
-    if (yearBar) yearBar.addEventListener('click', e => {
-        const b = e.target.closest('.gallery-pill');
-        if (b) { currentGalleryYear = b.dataset.year; renderGallery(); }
-    });
-
-    // Gallery type filters
-    document.querySelectorAll('#galleryTypeFilters .type-pill').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            document.querySelectorAll('#galleryTypeFilters .type-pill').forEach(b => b.classList.remove('active'));
-            e.currentTarget.classList.add('active');
-            currentGalleryType = e.currentTarget.dataset.type;
-            renderGallery();
-        });
-    });
 
     // Contact form submit
     const contactForm = document.getElementById('contactForm');

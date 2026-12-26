@@ -145,7 +145,7 @@ const AVAHAN_DEFAULT_DATA = {
         festName: "AVAHAN 2027",
         slogan: "#MORE THAN A GAME",
         university: "Vidyavardhini's College of Engineering and Technology",
-        address: "K.T. Marg, Vasai (W) - 401201",
+        address: "K.T. Marg, Vasai (W) - 401202",
         dates: "14th Jan to 17th Jan 2027",
         email: "sports.avahan@vcet.edu.in",
         instagram: "https://www.instagram.com/avahan_vcet?exln=Ync0bjRrNHZ3Mm41",
@@ -621,59 +621,32 @@ const AVAHAN_DEFAULT_DATA = {
             videoEmbedUrl: "https://www.youtube-nocookie.com/embed/v5vAzR6UEYE",
             videoDirectUrl: "https://youtu.be/v5vAzR6UEYE?si=_GjVsFX7p0s7DoMV",
             thumb: "https://img.youtube.com/vi/v5vAzR6UEYE/hqdefault.jpg"
-        },
-        {
-            id: "gal-cricket-2025",
-            year: "2025",
-            sport: "Box Cricket",
-            type: "image",
-            title: "Final Over Super Thriller - Avahan 2025",
-            caption: "Nail-biting box cricket finale under the floodlights at VCET Box Arena.",
-            url: SPORTS_ART.cricket,
-            thumb: SPORTS_ART.cricket
-        },
-        {
-            id: "gal-kabaddi-2025",
-            year: "2025",
-            sport: "Kabaddi",
-            type: "image",
-            title: "Super Tackle on Mat - Avahan 2025",
-            caption: "High impact defense during the final moments of the Inter-Department Kabaddi title clash.",
-            url: SPORTS_ART.kabaddi,
-            thumb: SPORTS_ART.kabaddi
-        },
-        {
-            id: "gal-football-2024",
-            year: "2024",
-            sport: "Rink Football",
-            type: "image",
-            title: "Sudden Death Penalty Decider - Avahan 2024",
-            caption: "Tense moments as the winning penalty kick sealed the Rink Football championship trophy.",
-            url: SPORTS_ART.football,
-            thumb: SPORTS_ART.football
-        },
-        {
-            id: "gal-tugofwar-2024",
-            year: "2024",
-            sport: "Tug of War",
-            type: "image",
-            title: "The Battle of Grit & Power - Avahan 2024",
-            caption: "Roar of the VCET crowd during the 540kg heavyweight Tug of War final pull.",
-            url: SPORTS_ART.tugofwar,
-            thumb: SPORTS_ART.tugofwar
-        },
-        {
-            id: "gal-badminton-2023",
-            year: "2023",
-            sport: "Badminton",
-            type: "image",
-            title: "Badminton Smash Finale - Avahan 2023",
-            caption: "Incredible rallies at the VCET Indoor Wooden Court with Mavis 350 shuttles.",
-            url: SPORTS_ART.badminton,
-            thumb: SPORTS_ART.badminton
         }
     ]
 };
+
+/* Links and scanners the committee fills in from Admin > Payment & links. Empty ones show a placeholder. */
+const SITE_LINKS = {
+    waCommunity: 'https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB',
+    waIntra: '', waInter: '',          // squad groups
+    qrIntra: '', qrInter: '',          // payment scanner pictures
+    payIntra: '', payInter: '',        // UPI ID or a note under the scanner
+    groupPhoto: ''
+};
+
+/* Brings older saved data up to date: past editions are videos only, with a place for 2026 and 2024 */
+function upgradeStore(d) {
+    if ((d.v || 0) < 2) {
+        d.gallery = (d.gallery || []).filter(g => g.type === 'video');
+        ['2026', '2024'].forEach(y => {
+            if (!d.gallery.some(g => String(g.year) === y)) d.gallery.push({ id: `gal-${y}-aftermovie`, year: y, sport: 'Fest Aftermovie', type: 'video', title: `VCET AVAHAN ${y} Aftermovie`, caption: '', videoEmbedUrl: '', videoDirectUrl: '', thumb: '' });
+        });
+        d.v = 2;
+    }
+    d.site = Object.assign({}, SITE_LINKS, d.site || {});
+    if (!Array.isArray(d.people) && typeof COMMITTEE !== 'undefined') d.people = COMMITTEE.map((m, i) => ({ id: 'm' + (i + 1), name: m.name, post: m.post || '', level: m.level, phone: m.phone || '', photo: m.photo || '' }));
+    return d;
+}
 
 // Initialize localStorage with VCET AVAHAN data
 function initializeStore() {
@@ -689,7 +662,7 @@ function getStore() {
         const data = JSON.parse(localStorage.getItem('avahan_data_2027')) || AVAHAN_DEFAULT_DATA;
         // Older saved data has no standings yet
         if (!data.leaderboard) data.leaderboard = makeEmptyLeaderboard(['2027', '2026', '2025', '2024', '2023', '2022']);
-        return data;
+        return upgradeStore(data);
     } catch (e) {
         console.error("Error reading store", e);
         return AVAHAN_DEFAULT_DATA;

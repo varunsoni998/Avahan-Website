@@ -88,14 +88,14 @@ if (adminWinnerForm) {
             store.winners[at] = entry;
             saveStore(store);
             endEdit('adminWinnerForm');
-            renderAdminWinners(); renderWinners();
+            renderAdminWinners();
             adminToast('Winner updated');
             return;
         }
         store.winners.push(entry);
         saveStore(store);
         adminWinnerForm.reset();
-        renderAdminWinners(); renderWinners();
+        renderAdminWinners();
         adminToast('Winner added. It is live on the wall of champions.');
     });
 }
@@ -109,6 +109,6 @@ async function deleteWinnerDraft(i) {
     const at = (store.winners || []).findIndex(x => winnerKey(x) === k);
     if (at >= 0) store.winners.splice(at, 1);
     saveStore(store);
-    renderAdminWinners(); renderWinners();
+    renderAdminWinners();
     adminToast('Winner removed');
 }

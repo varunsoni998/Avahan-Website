@@ -1,6 +1,6 @@
 /**
  * Opening section: the brick stadium.
- * Pick a goal, the AVAHAN boy kicks the ball in, and the page moves to the right sports list.
+ * Pick a goal, the AVAHAN boy kicks the ball in, and the page for that side opens.
  *
  * Kept light on purpose:
  *  - the stadium is one still picture; only the strip with the crowd moves, as a small silent
@@ -41,6 +41,7 @@
     // the kick and the cheering are only fetched when someone is about to use them
     const loadExtras = () => {
         if (extras) return; extras = true;
+        ['intra', 'inter'].forEach(p => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = p + '.html'; document.head.appendChild(l); });
         ['L', 'R'].forEach(s => { const i = new Image(); i.src = `${A}kick-${s}.webp`; if (i.decode) i.decode().catch(() => {}); });
         if (!lite) { cheer.preload = 'auto'; cheer.src = `${A}${P}-cheer.mp4`; }
     };
@@ -64,11 +65,7 @@
     async function shoot(btn) {
         if (busy) return;
         const mode = btn.dataset.mode, side = btn.dataset.side, goal = btn;
-        const go = () => {
-            if (window.setRegMode) setRegMode(mode);
-            const reg = document.getElementById('registrations');
-            if (reg) reg.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-        };
+        const go = () => { location.href = mode + '.html'; };   // intra.html or inter.html
         if (reduce) { go(); return; }
         busy = true; st.classList.add('busy'); loadExtras();
         if (phone) { boy.scrollIntoView({ behavior: 'smooth', block: 'center' }); await wait(550); }   // bring the kick into view
@@ -91,7 +88,7 @@
         if (!lite && cheer.readyState >= 3) { cheer.currentTime = 0; cheer.play().catch(() => {}); st.classList.add('cheering'); }
         st.classList.add('scored'); goal.classList.add('hit');
         if (window.confetti && !lite) confetti({ particleCount: phone ? 40 : 80, spread: 75, startVelocity: 32, origin: { x: (g.left + g.width / 2) / innerWidth, y: Math.max(0, g.top + g.height * 0.4) / innerHeight }, disableForReducedMotion: true });
-        await wait(1500);
+        await wait(1100);
         go();
         await wait(1400);
         st.classList.remove('scored', 'cheering', 'busy'); goal.classList.remove('hit'); boy.classList.remove('kicking');

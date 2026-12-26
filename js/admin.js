@@ -63,7 +63,7 @@ function stopEditing(formId, id) {
 /* Old facts still saved in the live data, corrected once when a committee member signs in */
 function tidyLiveData() {
     const store = getStore();
-    const before = JSON.stringify(store);
+    const before = localStorage.getItem('avahan_data_2027');
     (store.tournaments || []).forEach(t => { delete t.deadline; });
     (store.news || []).forEach(n => {
         if (n.id !== 'news-1') return;
@@ -177,6 +177,7 @@ function renderAllAdmin() {
     renderAdminTrivia();
     renderAdminStandings();
     renderAdminAccess();
+    renderAdminCommittee(); renderAdminLinks();
     if (typeof renderAdminWinners === 'function') renderAdminWinners();
     refreshIcons();
 }
@@ -190,6 +191,7 @@ window.addEventListener('avahan:data', () => {
     updateAdminCounters();
     renderAdminNews(); renderAdminTournaments(); renderAdminGallery(); renderAdminTrivia();
     if (!typingInBoard) renderAdminStandings();
+    renderAdminCommittee(); renderAdminLinks();
     if (typeof renderAdminWinners === 'function') renderAdminWinners();
 });
 
@@ -262,6 +264,7 @@ function updateAdminCounters() {
     document.getElementById('adminNewsCount').textContent = (store.news || []).length;
     document.getElementById('adminTournCount').textContent = (store.tournaments || []).length;
     document.getElementById('adminGalCount').textContent = (store.gallery || []).length;
+    document.getElementById('adminPeopleCount').textContent = (store.people || []).length;
     document.getElementById('adminTrivCount').textContent = (store.trivia || []).length;
 }
 
@@ -500,7 +503,7 @@ if (adminTournForm) {
             Object.assign(t, { name, sport, venue, teamSize, minPlayers, heads, intra, inter, interFee, prize }, banner ? { banner } : {});
             saveStore(store);
             endEdit('adminTournForm');
-            renderAdminTournaments(); renderTournaments(); renderSportWall(); renderSportsTape();
+            renderAdminTournaments(); renderTournaments(); renderSportsTape();
             gfAfterSportChange(editId);
             adminToast(name + ' updated');
             return;
@@ -534,7 +537,7 @@ if (adminTournForm) {
         updateAdminCounters();
         renderTournaments();
 
-        renderSportWall(); renderSportsTape();
+        renderSportsTape();
         gfAfterSportChange();
         adminToast(`${name} added and open for registration`);
     });
@@ -547,7 +550,7 @@ function toggleTournamentStatus(id) {
     tourn.status = (tourn.status === 'OPEN' ? 'CLOSED' : 'OPEN');
     saveStore(store);
     renderAdminTournaments();
-    renderTournaments(); renderSportWall();
+    renderTournaments();
     gfAfterSportChange(id);
     adminToast(tourn.status === 'OPEN' ? tourn.sport + ' is open again' : tourn.sport + ' entries closed');
 }
@@ -564,7 +567,7 @@ async function deleteTournament(id) {
     saveStore(store);
     renderAdminTournaments();
     updateAdminCounters();
-    renderTournaments(); renderSportWall(); renderSportsTape();
+    renderTournaments(); renderSportsTape();
     gfAfterSportChange();
     adminToast(t.sport + ' deleted');
 }
@@ -573,107 +576,85 @@ async function deleteTournament(id) {
 // 4. ADMIN GALLERY MANAGER
 // =========================================================================
 function renderAdminGallery() {
-    const store = getStore();
     const list = document.getElementById('adminGalleryList');
     if (!list) return;
-
-    list.innerHTML = (store.gallery || []).map(item => `
-        <div class="row">
+    if (list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // someone is pasting a link
+    const items = (getStore().gallery || []).slice().sort((a, b) => String(b.year).localeCompare(String(a.year)));
+    list.innerHTML = items.map(item => `
+        <div class="row link-row">
             <div class="main">
-                <img src="${resolveArt(item.thumb || item.url, item.sport)}" class="thumb" alt="">
+                <img src="${escapeHtml(hasVideo(item) && item.thumb ? item.thumb : 'assets/sports/stadium.webp')}" class="thumb" alt="">
                 <div style="min-width:0">
                     <b>${escapeHtml(item.title)}</b>
-                    <span><span class="num">${escapeHtml(item.year)}</span> · ${escapeHtml(item.sport || '')} · ${item.type === 'video' ? 'Video' : 'Photo'}</span>
+                    <span><span class="num">${escapeHtml(item.year)}</span> · ${hasVideo(item) ? 'On the website' : 'Placeholder, needs a YouTube link'}</span>
                 </div>
             </div>
+            <input type="text" class="input" value="${escapeHtml(item.videoDirectUrl || '')}" placeholder="Paste the YouTube link here" aria-label="YouTube link for ${escapeHtml(item.title)}"
+                onchange="setVideoLink('${item.id}', this)" onkeydown="if(event.key==='Enter')this.blur()">
             <div class="tools">
-                ${EDIT_BTN(`editGalleryItem('${item.id}')`, 'item')}
+                ${EDIT_BTN(`editGalleryItem('${item.id}')`, 'video')}
                 <button onclick="deleteGalleryItem('${item.id}')" class="icon-btn danger" title="Delete" aria-label="Delete">
                     <i data-lucide="trash-2"></i>
                 </button>
             </div>
         </div>
     `).join('');
-
     refreshIcons();
+}
+
+function videoFields(link) {
+    const id = youTubeId(link);
+    return { videoDirectUrl: id ? link : '', videoEmbedUrl: id ? `https://www.youtube-nocookie.com/embed/${id}` : '', thumb: id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : '' };
+}
+
+/* Pasting a link straight into a row */
+function setVideoLink(id, input) {
+    const link = input.value.trim(), store = getStore();
+    const item = (store.gallery || []).find(g => g.id === id);
+    if (!item) return;
+    if (link && !youTubeId(link)) { adminToast('That is not a YouTube link. Copy it from the Share button on YouTube.', 'err'); return; }
+    Object.assign(item, videoFields(link));
+    saveStore(store);
+    input.blur();
+    renderAdminGallery(); renderGallery();
+    adminToast(link ? 'Video added. It is live now.' : 'Link removed. The website shows “Video coming soon”.');
 }
 
 const adminGalleryForm = document.getElementById('adminGalleryForm');
 if (adminGalleryForm) {
     adminGalleryForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        const val = id => document.getElementById(id).value.trim();
+        const link = val('admGalUrl');
+        if (link && !youTubeId(link)) { adminToast('That is not a YouTube link. Copy it from the Share button on YouTube.', 'err'); document.getElementById('admGalUrl').focus(); return; }
         const store = getStore();
-
-        const title = document.getElementById('admGalTitle').value.trim();
-        const year = document.getElementById('admGalYear').value;
-        const sport = document.getElementById('admGalSport').value.trim() || 'General';
-        const type = document.getElementById('admGalType').value;
-        const mediaUrl = document.getElementById('admGalUrl').value.trim();
-        const caption = document.getElementById('admGalCaption').value.trim();
-
-        let videoEmbedUrl = '';
-        let thumb = '';
-
-        if (!mediaUrl) { adminToast(type === 'video' ? 'Paste the YouTube link first.' : 'Upload a photo or paste its link first.', 'err'); document.getElementById('admGalUrl').focus(); return; }
-        if (type === 'video' && !youTubeId(mediaUrl)) { adminToast('That is not a YouTube link. For a photo, change Type to Photo.', 'err'); document.getElementById('admGalUrl').focus(); return; }
-
-        if (type === 'video') {
-            const videoId = youTubeId(mediaUrl);
-            if (videoId) {
-                videoEmbedUrl = `https://www.youtube-nocookie.com/embed/${videoId}`;
-                thumb = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
-            }
-        } else {
-            thumb = mediaUrl || '';
-        }
-
-        const editId = adminGalleryForm.dataset.editId;
-        const newId = editId || `gal-${Date.now()}`;
-        const newItem = {
-            id: newId,
-            title,
-            year,
-            sport,
-            type,
-            caption,
-            url: type === 'image' ? mediaUrl : '',
-            videoEmbedUrl,
-            videoDirectUrl: type === 'video' ? mediaUrl : '',
-            thumb
-        };
-
         store.gallery = store.gallery || [];
+        const editId = adminGalleryForm.dataset.editId;
+        const fields = Object.assign({ title: val('admGalTitle'), year: val('admGalYear'), caption: val('admGalCaption'), type: 'video' }, videoFields(link));
         if (editId) {
-            const i = store.gallery.findIndex(g => g.id === editId);
-            if (i < 0) { endEdit('adminGalleryForm'); adminToast('This item was deleted by someone else.', 'err'); return; }
-            store.gallery[i] = newItem;
+            const item = store.gallery.find(g => g.id === editId);
+            if (!item) { endEdit('adminGalleryForm'); adminToast('This video was deleted by someone else.', 'err'); return; }
+            Object.assign(item, fields);
             saveStore(store);
             endEdit('adminGalleryForm');
-            renderAdminGallery(); renderGallery();
-            adminToast('Media updated');
-            return;
+        } else {
+            store.gallery.unshift(Object.assign({ id: `gal-${Date.now()}`, sport: 'Fest Aftermovie' }, fields));
+            saveStore(store);
+            adminGalleryForm.reset();
         }
-        store.gallery.unshift(newItem);
-        saveStore(store);
-
-        adminGalleryForm.reset();
-        renderAdminGallery();
-        updateAdminCounters();
-        renderGallery();
-
-        adminToast('Added to past editions');
+        renderAdminGallery(); renderGallery(); updateAdminCounters();
+        adminToast(editId ? 'Video updated' : 'Added to past editions');
     });
 }
 
 function editGalleryItem(id) {
     const g = (getStore().gallery || []).find(x => x.id === id);
     if (!g) return;
-    const media = g.type === 'video' ? (g.videoDirectUrl || g.videoEmbedUrl) : (String(g.url || '').startsWith('data:image/svg') ? '' : g.url);
-    beginEdit('adminGalleryForm', { admGalTitle: g.title, admGalYear: g.year, admGalSport: g.sport, admGalType: g.type, admGalUrl: media, admGalCaption: g.caption }, id, g.title);
+    beginEdit('adminGalleryForm', { admGalTitle: g.title, admGalYear: g.year, admGalUrl: g.videoDirectUrl || g.videoEmbedUrl, admGalCaption: g.caption }, id, g.title);
 }
 
 async function deleteGalleryItem(id) {
-    if (!await adminAsk('Delete this photo or video?', 'It disappears from Past editions for everyone.', { yes: 'Delete' })) return;
+    if (!await adminAsk('Delete this video?', 'It disappears from Past editions for everyone.', { yes: 'Delete' })) return;
     stopEditing('adminGalleryForm', id);
     const store = getStore();
     store.gallery = (store.gallery || []).filter(g => g.id !== id);
@@ -928,13 +909,14 @@ function importDataJSON(event) {
     reader.readAsText(file);
 }
 
-// Photos from a phone can be several MB. Resize to at most 1000px wide as a JPEG.
-function shrinkImage(file) {
+// Photos from a phone can be several MB. Resize them and save as a JPEG.
+function shrinkImage(file, side, limit) {
+    side = side || 900; limit = limit || 90000;
     return new Promise((resolve) => {
         const img = new Image();
         const url = URL.createObjectURL(file);
         img.onload = () => {
-            const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+            const scale = Math.min(1, side / Math.max(img.width, img.height));
             const c = document.createElement('canvas');
             c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
             const x = c.getContext('2d');
@@ -942,7 +924,7 @@ function shrinkImage(file) {
             x.drawImage(img, 0, 0, c.width, c.height);
             URL.revokeObjectURL(url);
             let q = 0.72, out = c.toDataURL('image/jpeg', q);
-            while (out.length > 90000 && q > 0.35) { q -= 0.08; out = c.toDataURL('image/jpeg', q); }   // about 65 KB each
+            while (out.length > limit && q > 0.35) { q -= 0.08; out = c.toDataURL('image/jpeg', q); }   // about 65 KB each
             resolve(out);
         };
         img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
@@ -976,17 +958,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const file = e.target.files[0];
             if (file) {
                 attachPhoto(file, 'admNewsImage', e.target);
-            }
-        });
-    }
-
-    const galFileInput = document.getElementById('admGalFileInput');
-    if (galFileInput) {
-        galFileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                document.getElementById('admGalType').value = 'image';
-                attachPhoto(file, 'admGalUrl', e.target);
             }
         });
     }

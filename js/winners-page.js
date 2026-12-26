@@ -41,6 +41,8 @@ function renderWinnerStats(list) {
     if (!el) return;
     const count = (pos) => list.filter(w => POSITION_CLASS[w.position] === pos).length;
     const top = list.filter(w => ['National', 'International', 'State'].includes(w.level)).length;
+    el.classList.toggle('waiting', !list.length);
+    if (!list.length) { el.innerHTML = '<img src="assets/bricks/trophy.webp" alt="" width="534" height="602">'; return; }
     el.innerHTML = `
         <div><b class="num">${list.length}</b><span>Podium finishes</span></div>
         <div><b class="num">${count('gold')}</b><span>Gold or winner</span></div>
@@ -73,20 +75,17 @@ function renderWinners() {
     items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (POSITION_ORDER[a.position] ?? 9) - (POSITION_ORDER[b.position] ?? 9));
 
     if (list.length === 0) {
-        grid.innerHTML = `
-            <div class="wall-empty">
-                <div class="trophy-art" aria-hidden="true">
-                    <img src="assets/bricks/trophy.webp" alt="" width="534" height="602">
-                </div>
-                <div>
-                <h3>The wall is ready for its first champions</h3>
-                <p>Every student and team who brings home a medal or a trophy for VCET goes up here. Won something at an inter-college, university, state or national event? Tell the committee and we'll add you.</p>
-                <div class="actions">
-                    <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" target="_blank" rel="noopener" class="btn btn-primary"><i data-lucide="message-circle"></i>Send us your result</a>
-                    <a href="index.html#contact" class="btn btn-secondary">Contact the committee</a>
-                </div>
-                </div>
-            </div>`;
+        // Placeholders until the committee adds the first winner in Admin > Winners
+        grid.innerHTML = ['#2346c8', '#d7263d', '#1f9e5a', '#6a3fb5'].map((c, i) => `
+        <article class="win-card soon">
+            <div class="win-top" style="--dept:${c};--dept-text:#fff"><span class="ph-photo"><i data-lucide="camera"></i>Winner’s photo</span></div>
+            <div class="win-body">
+                <span class="win-level">Coming soon</span>
+                <h3>Champion ${i + 1}</h3>
+                <p class="win-dept"><span class="dept-chip" style="background:${c};color:#fff">Department</span></p>
+                <p class="win-event"><b>Sport</b> at competition</p>
+            </div>
+        </article>`).join('');
         refreshIcons();
         return;
     }
