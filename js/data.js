@@ -219,7 +219,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Carrom",
             tag: "Doubles Showdown",
             eventDates: "Jan 14 - Jan 17, 2027",
-            venue: "VCET Common Room",
+            venue: "VCET Gymkhana",
             teamSize: "Team of 2",
             minPlayers: 2,
             maxPlayers: 2,
@@ -237,7 +237,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Chess",
             tag: "Brain Duel",
             eventDates: "Jan 14 - Jan 17, 2027",
-            venue: "VCET Auditorium",
+            venue: "VCET Gymkhana",
             teamSize: "Singles (1) / Dept Team (3)",
             minPlayers: 1,
             maxPlayers: 3,
@@ -255,7 +255,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Table Tennis",
             tag: "Singles & Doubles",
             eventDates: "Jan 14 - Jan 17, 2027",
-            venue: "Indoor TT Hall",
+            venue: "VCET Gymkhana",
             teamSize: "1 to 2 Players",
             minPlayers: 1,
             maxPlayers: 2,
@@ -273,7 +273,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Badminton",
             tag: "Singles & Doubles",
             eventDates: "Jan 14 - Jan 17, 2027",
-            venue: "VCET Indoor Wooden Courts",
+            venue: "VCET Indoor Badminton Court",
             teamSize: "1 to 2 Players",
             minPlayers: 1,
             maxPlayers: 2,
@@ -309,7 +309,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Box Cricket (Girls)",
             tag: "Empower & Strike",
             eventDates: "Jan 14 - Jan 17, 2027",
-            venue: "VCET Semicircular Ground",
+            venue: "VCET Box Arena",
             teamSize: "6 Playing + 3 Subs",
             minPlayers: 6,
             maxPlayers: 9,
@@ -327,7 +327,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Overarm Cricket",
             tag: "Main Oval",
             eventDates: "Jan 14 - Jan 17, 2027",
-            venue: "VCET Main Sports Ground",
+            venue: "VCET Ground",
             teamSize: "11 Playing + 3 Subs",
             minPlayers: 11,
             maxPlayers: 14,
@@ -399,7 +399,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Footvolley",
             tag: "New this year",
             eventDates: "Jan 14 - Jan 17, 2027",
-            venue: "VCET Ground",
+            venue: "VCET Volleyball Court",
             teamSize: "Team of 2",
             minPlayers: 2,
             maxPlayers: 2,
@@ -417,7 +417,7 @@ const AVAHAN_DEFAULT_DATA = {
             sport: "Throwball",
             tag: "Fast Action",
             eventDates: "Jan 14 - Jan 17, 2027",
-            venue: "VCET Throwball Court",
+            venue: "VCET Volleyball Court",
             teamSize: "7 Active + 2 Subs",
             minPlayers: 7,
             maxPlayers: 9,
@@ -653,6 +653,19 @@ const HYROX_FORM = {
     edit: 'https://docs.google.com/forms/d/1RBOIUOihL4QKdtZTcozPjIv_5dmmOvbRbCHgrReJlNU/edit'
 };
 
+// Venues from the committee, 30 December 2026
+const VENUES = {
+    'tourn-carrom': 'VCET Gymkhana',
+    'tourn-chess': 'VCET Gymkhana',
+    'tourn-table-tennis': 'VCET Gymkhana',
+    'tourn-badminton': 'VCET Indoor Badminton Court',
+    'tourn-box-cricket': 'VCET Box Arena',
+    'tourn-girls-cricket': 'VCET Box Arena',
+    'tourn-overarm-cricket': 'VCET Ground',
+    'tourn-footvolley': 'VCET Volleyball Court',
+    'tourn-throwball': 'VCET Volleyball Court'
+};
+
 const FACULTY_SPORTS = ['tourn-chess', 'tourn-carrom', 'tourn-table-tennis', 'tourn-box-cricket', 'tourn-girls-cricket'];
 
 /* Brings older saved data up to date: past editions are videos only, with a place for 2026 and 2024 */
@@ -691,6 +704,10 @@ function upgradeStore(d) {
             }
         });
         d.v = 5;
+    }
+    if (d.v < 6) {   // venues
+        (d.tournaments || []).forEach(t => { if (VENUES[t.id]) t.venue = VENUES[t.id]; });
+        d.v = 6;
     }
     d.site = Object.assign({}, SITE_LINKS, d.site || {});
     if (!Array.isArray(d.people) && typeof COMMITTEE !== 'undefined') d.people = COMMITTEE.map((m, i) => ({ id: 'm' + (i + 1), name: m.name, post: m.post || '', level: m.level, phone: m.phone || '', photo: m.photo || '' }));
