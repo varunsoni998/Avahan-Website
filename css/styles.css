@@ -2233,7 +2233,7 @@ details.add-sport[open] > summary { margin-bottom: 16px; }
 @media (max-width: 760px) { .win-stats.waiting { justify-content: flex-start; } .win-stats.waiting img { width: 130px; } .win-grid:has(.soon) { grid-template-columns: 1fr 1fr; column-gap: 14px; } .win-card.soon .win-body { padding: 12px; } .win-card.soon h3 { font-size: 22px; } }
 
 /* Faculty: strip under the stadium, page and admin tab */
-.faculty-strip { background: var(--yellow); color: var(--ink); border-bottom: var(--border); position: relative; z-index: 2; }
+.faculty-strip { background: var(--yellow); color: var(--ink); border-block: var(--border); margin-top: -2px; position: sticky; bottom: 0; z-index: 5; }   /* always in view on the first screen */
 .faculty-strip .wrap { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 18px; padding-bottom: 18px; }
 .faculty-strip b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; text-transform: uppercase; }
 .faculty-strip span { display: block; margin-top: 6px; font-size: 17px; font-weight: 600; }
@@ -2251,3 +2251,6 @@ details.add-sport[open] > summary { margin-bottom: 16px; }
 .fee-list { list-style: none; padding: 0; margin: 0 0 32px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 32px; }
 .fee-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1.5px solid var(--line); font-size: 16px; }
 .fee-list b { font-size: 18px; } .fee-note { margin: -16px 0 32px; font-size: 15px; color: var(--ink-2); }
+
+/* Menu in the exact middle, logo left, admin right */
+@media (min-width: 1024px) { .nav .wrap { display: grid; grid-template-columns: 1fr auto 1fr; } .nav-actions { justify-self: end; } }

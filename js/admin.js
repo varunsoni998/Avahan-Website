@@ -427,7 +427,7 @@ function renderAdminTournaments() {
     document.getElementById('admModeInter')?.classList.toggle('active', mode === 'inter');
 
     const formBtns = (t) => {
-        const f = t.forms && t.forms[mode];
+        const f = sportForm(t, mode);
         const n = typeof gfCountFor === 'function' ? gfCountFor(t.id, mode) : null;
         const busy = GF.creating === t.id + '|' + mode;
         const viewing = typeof REGV !== 'undefined' && REGV.sport === t.id;

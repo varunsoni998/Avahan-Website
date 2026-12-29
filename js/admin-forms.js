@@ -19,6 +19,7 @@ const GF = { connected: false, counts: {}, cache: {}, busy: false, error: '', cr
 const DEPARTMENT_OPTIONS = (typeof AVAHAN_DEPARTMENTS !== 'undefined') ? AVAHAN_DEPARTMENTS.slice() : ['EXTC', 'VLSI', 'CIVIL', 'MECHANICAL', 'IT', 'AIDS', 'CSE-DS', 'COMPS', 'ASH'];
 const GF_MODES = ['intra', 'inter', 'faculty'];
 const GF_MODE_LABEL = { intra: 'VCET department', inter: 'Other college', faculty: 'Faculty' };
+const GF_FORMS = [...GF_MODES, 'shared'];   // every kind of form a sport can have
 const GF_MODE_TITLE = { intra: 'VCET departments', inter: 'Other colleges', faculty: 'Faculty' };
 const gfModeOpen = (t, mode) => sportOpenFor(t, mode);
 
@@ -77,7 +78,8 @@ function gfAnswer(resp, qid) {
 /* The form a sport uses: its own, or the shared one filtered by its Sport answer */
 function gfSourceFor(t, mode) {
     mode = mode || 'intra';
-    if (t && t.forms && t.forms[mode] && t.forms[mode].id) return { id: t.forms[mode].id, own: true };
+    const f = sportForm(t, mode);
+    if (f && f.id) return { id: f.id, own: true };
     if (mode === 'intra' && t && t.form && t.form.id) return { id: t.form.id, own: true };
     if (mode !== 'intra') return null;
     return { id: GFORM_ID, own: false, sport: t ? t.sport : '' };
@@ -165,6 +167,8 @@ async function gfDownload(tournId, onlyMode) {
             if (onlyMode && mode !== onlyMode) continue;
             const src = gfSourceFor(t, mode);
             if (!src || !gfModeOpen(t, mode)) continue;
+            const both = !!(t.forms && t.forms.shared && t.forms.shared.id === src.id);
+            if (both && rows.some(x => x.t === t)) continue;   // one form for both groups: list its squads once
             if (!fresh.has(src.id)) { delete GF.cache[src.id]; fresh.add(src.id); }   // always the newest entries
             const data = await gfLoadSource(src, false);
             const qs = gfQuestionsOf(data.form);
@@ -173,7 +177,7 @@ async function gfDownload(tournId, onlyMode) {
             mine.forEach(r => {
                 const byTitle = {};
                 qs.forEach(q => { byTitle[q.title] = gfAnswer(r, q.id); });
-                rows.push({ t, mode, r, byTitle });
+                rows.push({ t, mode, r, byTitle, both });
             });
             GF.counts[t.id + '|' + mode] = mine.length;
         }
@@ -182,7 +186,7 @@ async function gfDownload(tournId, onlyMode) {
         const cols = titles.filter(x => !/^sport$/i.test(x));
         rows.sort((a, b) => String(a.r.createTime).localeCompare(String(b.r.createTime)));
         const head = ['Sport', 'Entry', 'Submitted', 'Email', ...cols];
-        const body = rows.map(x => [x.t.sport, GF_MODE_LABEL[x.mode], new Date(x.r.lastSubmittedTime || x.r.createTime).toLocaleString('en-IN'), x.r.respondentEmail || '', ...cols.map(c => x.byTitle[c] || '')]);
+        const body = rows.map(x => [x.t.sport, x.both ? 'VCET and other colleges' : GF_MODE_LABEL[x.mode], new Date(x.r.lastSubmittedTime || x.r.createTime).toLocaleString('en-IN'), x.r.respondentEmail || '', ...cols.map(c => x.byTitle[c] || '')]);
         const name = (tournId ? list[0].sport : 'All sports') + (onlyMode ? ' (' + GF_MODE_LABEL[onlyMode] + ')' : '') + ' - AVAHAN 2027 squads.csv';
         gfSaveCsv(name, head, body);
         adminToast(rows.length + (rows.length === 1 ? ' squad' : ' squads') + ' downloaded. Opens in Excel or Google Sheets.');
@@ -193,6 +197,7 @@ async function gfDownload(tournId, onlyMode) {
 
 /* The text at the top of a sport's form */
 function gfDescription(t, mode) {
+    if (mode === 'shared') return `VCET Sports Committee · AVAHAN 2027 · ${t.sport} · for VCET departments and other colleges. ${t.teamSize ? t.teamSize.replace(/^Team of/, 'Teams of') + '. ' : ''}${feeText(t, 'intra') ? `Entry fee: ${feeText(t, 'intra')}. ` : ''}One form per team. Every player needs a valid college ID on match day.`;
     if (mode === 'faculty') return `VCET Sports Committee · AVAHAN 2027 · ${t.sport} · for VCET faculty. One form per entry. For a team, one person fills in the form for everyone.`;
     const lim = (typeof DEPT_TEAM_LIMIT !== 'undefined') ? DEPT_TEAM_LIMIT : { default: 3, ASH: 4 };
     return [
@@ -203,7 +208,7 @@ function gfDescription(t, mode) {
         'One form per squad, filled in by the captain. Every player needs a valid college ID on match day.'
     ].filter(Boolean).join(' ');
 }
-const gfFormTitle = (t, mode) => `${mode === 'faculty' ? t.sport : t.name} · ${GF_MODE_TITLE[mode]} · AVAHAN 2027`;
+const gfFormTitle = (t, mode) => mode === 'shared' ? `${t.sport.toUpperCase()} · AVAHAN 2027` : `${mode === 'faculty' ? t.sport : t.name} · ${GF_MODE_TITLE[mode]} · AVAHAN 2027`;
 
 /* Forms keep the text they were made with. This brings the name, squad size and fee on every
    form in line with what the website says now. Questions, answers and text the committee wrote
@@ -212,7 +217,7 @@ async function gfRefreshText(interactive, onlyId) {
     if (GF.fixing) return 0;
     GF.fixing = true;
     const jobs = [];
-    (getStore().tournaments || []).filter(t => !onlyId || t.id === onlyId).forEach(t => GF_MODES.forEach(m => { if (t.forms && t.forms[m] && t.forms[m].id) jobs.push([t, m]); }));
+    (getStore().tournaments || []).filter(t => !onlyId || t.id === onlyId).forEach(t => GF_FORMS.forEach(m => { if (t.forms && t.forms[m] && t.forms[m].id) jobs.push([t, m]); }));
     let changed = 0, failed = 0;
     try {
         if (interactive) await cloudGoogleToken(true);
@@ -243,7 +248,7 @@ async function gfRefreshText(interactive, onlyId) {
 
 /* A deleted sport's forms stop taking entries */
 function gfCloseForms(t) {
-    GF_MODES.map(m => t.forms && t.forms[m] && t.forms[m].id).filter(Boolean)
+    GF_FORMS.map(m => t.forms && t.forms[m] && t.forms[m].id).filter(Boolean)
         .forEach(id => gfSetAccepting(id, false, false).catch(() => adminToast('Also turn off "Accepting responses" in ' + t.sport + "'s Google Forms.", 'err')));
 }
 
@@ -294,6 +299,7 @@ async function gfCreateFormFor(tournId, mode, quiet) {
             gfText('Players: full name and roll number, one player per line', true, true, t.teamSize ? 'Squad size: ' + t.teamSize : ''),
             gfChoice('Confirmation', 'CHECKBOX', ['I confirm every player is a current student of our college with a valid college ID and has read the AVAHAN rulebook'], true)
         );
+        if (mode !== 'faculty' && /arm wrestling/i.test(t.sport)) items.splice(mode === 'intra' ? 1 : 2, 0, gfChoice('Weight category', 'RADIO', ['Under 65 kg', 'Under 75 kg', 'Under 85 kg', 'Open'], true));
         await gfBatch(id, [
             { updateFormInfo: { info: { description }, updateMask: 'description' } },
             ...items.map((item, i) => ({ createItem: { item, location: { index: i } } }))
@@ -323,7 +329,7 @@ async function gfCreateFormFor(tournId, mode, quiet) {
 
 async function gfCreateAllMissing() {
     const jobs = [];
-    (getStore().tournaments || []).forEach(t => GF_MODES.forEach(m => { if (gfModeOpen(t, m) && !(t.forms && t.forms[m] && t.forms[m].id)) jobs.push([t, m]); }));
+    (getStore().tournaments || []).forEach(t => GF_MODES.forEach(m => { if (gfModeOpen(t, m) && !sportForm(t, m)) jobs.push([t, m]); }));
     if (!jobs.length) { adminToast('Every sport already has its forms'); return; }
     if (!await adminAsk(`Make ${jobs.length} Google Form${jobs.length === 1 ? '' : 's'}?`, "They are saved in the signed-in Google account's Drive.", { yes: 'Make them' })) return;
     try { await cloudGoogleToken(true); } catch (e) { return; }
@@ -364,8 +370,8 @@ async function gfSyncSports(interactive) {
 /* Called after a sport is added, edited, closed, reopened or deleted */
 function gfAfterSportChange(tournId) {
     const t = tournId ? (getStore().tournaments || []).find(x => x.id === tournId) : null;
-    const own = t ? GF_MODES.filter(m => t.forms && t.forms[m] && t.forms[m].id) : [];
-    own.forEach(m => gfSetAccepting(t.forms[m].id, t.status === 'OPEN' && gfModeOpen(t, m), false).catch(() => {
+    const own = t ? GF_FORMS.filter(m => t.forms && t.forms[m] && t.forms[m].id) : [];
+    own.forEach(m => gfSetAccepting(t.forms[m].id, t.status === 'OPEN' && (m === 'shared' || gfModeOpen(t, m)), false).catch(() => {
         adminToast('Also switch "Accepting responses" in that sport\'s Google Forms (press Show squad counts first to do this automatically).', 'err');
     }));
     gfSyncSports(false).catch(() => {});
@@ -377,7 +383,7 @@ function renderGformPanel() {
     if (!el) return;
     const mode = REGV.mode || 'intra';
     const list = (getStore().tournaments || []).filter(t => gfModeOpen(t, mode));
-    const own = list.filter(t => t.forms && t.forms[mode] && t.forms[mode].id).length;
+    const own = list.filter(t => sportForm(t, mode)).length;
     let total = 0, known = false;
     list.forEach(t => { const n = gfCountFor(t.id, mode); if (n !== null) { known = true; total += n; } });
     const who = REG_GROUPS[mode].name;

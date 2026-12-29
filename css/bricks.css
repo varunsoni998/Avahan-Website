@@ -450,3 +450,21 @@ html.modal-open body { overflow: hidden; }
     .nav .nav-actions { gap: 4px; }
     .nav .nav-links a { padding-inline: 3px; font-size: 12.5px; }
 }
+
+/* First screen on laptops: title, goals, ball and the faculty strip all fit, whatever the screen height */
+@media (min-width: 701px) {
+    .faculty-strip .wrap { padding-block: 11px; } .faculty-strip b { font-size: 27px; } .faculty-strip span { font-size: 15px; margin-top: 4px; } .faculty-strip a { min-height: 44px; }
+    .arena { --tw: clamp(640px, (100svh - 250px - 25.9vw) * 7.6, min(94vw, 1050px)); }
+    .arena { background: linear-gradient(#bfe6fb, #dcedf0 78px); } .arena-top { padding-top: 10px; }
+    .home-title { width: var(--tw); min-height: calc(var(--tw) / 7.6); margin-top: 4px; }
+    .arena-lede { margin-top: 4px; font-size: 19px; line-height: 25px; } .arena-when { line-height: 21px; }
+    .st-field { margin-top: -4.1vw; }
+    .st-stage { margin-bottom: 0; }
+    .st-field { height: clamp(29.9vw, 100svh - 74px - 79px - 86px - var(--tw) / 7.6 + 4.1vw, 37.5vw); overflow: hidden; overflow: clip; }
+}
+@media (min-width: 701px) and (max-height: 700px) { .arena .hero-kicker { display: none; } .arena-top { padding-top: 6px; } }
+@media (max-width: 700px) {
+    .arena .hero-kicker { display: none; } .arena-top { padding-top: 8px; } .home-title { margin-top: 0; } .arena-lede { margin-top: 4px; }
+    .st-stage { margin-top: -38px; margin-bottom: -11%; }
+    .faculty-strip .wrap { padding-block: 9px; } .faculty-strip b { font-size: 22px; } .faculty-strip span { font-size: 12.5px; line-height: 16px; margin-top: 3px; } .faculty-strip a { min-height: 44px; }
+}

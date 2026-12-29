@@ -643,8 +643,14 @@ const RULEBOOK_HEADS = {
     'tourn-tugofwar': 'Milind (+91 99230 16679) | Vansh (+91 87999 45880)',
     'tourn-volleyball': 'Hassan (+91 99304 45544) | Ninad (+91 73979 93444)',
     'tourn-armwrestling': 'Varun (+91 84249 41255) | Sanskar (+91 89994 03757)',
-    'tourn-hyrox': 'Hari (+91 84249 41255) | Tanay (+91 83694 29193)',
+    'tourn-hyrox': 'Hari (+91 78753 09962) | Tanay (+91 83694 29193)',
     'tourn-deadlift': 'Dhruv (+91 92842 19008) | Mayank (+91 83810 44535)'
+};
+
+const HYROX_FORM = {
+    id: '1RBOIUOihL4QKdtZTcozPjIv_5dmmOvbRbCHgrReJlNU',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSfU4cwMiDBYQbke2RFROIS-T2aCF3-pDjzJlKD2hLGXYM0KBw/viewform',
+    edit: 'https://docs.google.com/forms/d/1RBOIUOihL4QKdtZTcozPjIv_5dmmOvbRbCHgrReJlNU/edit'
 };
 
 const FACULTY_SPORTS = ['tourn-chess', 'tourn-carrom', 'tourn-table-tennis', 'tourn-box-cricket', 'tourn-girls-cricket'];
@@ -672,6 +678,19 @@ function upgradeStore(d) {
             if (t.id === 'tourn-volleyball') t.inter = true;   // now in the inter fee list and the rulebook
         });
         d.v = 4;
+    }
+    if (d.v < 5) {   // changes of 30 December 2026
+        (d.tournaments || []).forEach(t => {
+            if (t.id === 'tourn-kabaddi') t.inter = false;   // VCET departments only
+            if (t.id === 'tourn-armwrestling') t.teamSize = 'Individual, 4 weight categories';
+            if (t.id === 'tourn-hyrox') {                    // one form for VCET and other colleges
+                t.heads = RULEBOOK_HEADS[t.id];
+                t.teamSize = 'Team of 2: boys, girls or mixed';
+                t.minPlayers = t.maxPlayers = 2;
+                t.forms = { shared: HYROX_FORM };
+            }
+        });
+        d.v = 5;
     }
     d.site = Object.assign({}, SITE_LINKS, d.site || {});
     if (!Array.isArray(d.people) && typeof COMMITTEE !== 'undefined') d.people = COMMITTEE.map((m, i) => ({ id: 'm' + (i + 1), name: m.name, post: m.post || '', level: m.level, phone: m.phone || '', photo: m.photo || '' }));

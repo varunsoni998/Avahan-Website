@@ -457,7 +457,7 @@ function renderTournaments() {
                     <li><i data-lucide="indian-rupee"></i><span>${escapeHtml(cap(feeText(tourn, regMode)) || 'Entry fee to be announced')}</span></li>
                 </ul>
                 ${heads.length ? `<div class="heads"><b>Event heads</b>${heads.map(escapeHtml).join('<br>')}</div>` : ''}
-                <span class="tourn-more"><i data-lucide="book-open"></i>Rules, prizes &amp; details</span>
+                <span class="tourn-more"><i data-lucide="book-open"></i>${regMode === 'inter' ? 'Rules, prizes' : 'Rules'} &amp; details</span>
                 <button onclick="event.stopPropagation(); openRegistrationModal('${tourn.id}', '${regMode}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
                     ${!open ? 'Registration closed' : hasForm ? (regMode === 'faculty' ? 'Register' : 'Register squad') : 'Form opens soon'}
                 </button>
@@ -468,11 +468,15 @@ function renderTournaments() {
     refreshIcons();
 }
 
+/* A sport's own form for a group. HYROX has one form for VCET and other colleges together. */
+function sportForm(t, mode) { return (t && t.forms && (t.forms[mode] || (mode !== 'faculty' && t.forms.shared))) || null; }
+
 // Registrations go through the committee's Google Form (links live in js/forms.js)
 function formLinkFor(tourn, mode) {
     mode = REG_GROUPS[mode] ? mode : 'intra';
     // Each sport has its own form for each group
-    if (tourn && tourn.forms && tourn.forms[mode] && tourn.forms[mode].url) return { url: tourn.forms[mode].url, shared: false };
+    const form = sportForm(tourn, mode);
+    if (form && form.url) return { url: form.url, shared: false };
     if (mode === 'faculty') return null;   // never send faculty to a student form
     // Older single form per sport
     if (tourn && tourn.form && tourn.form.url) return { url: tourn.form.url, shared: false };
@@ -511,7 +515,7 @@ function openRegistrationModal(tournamentId, mode) {
     let frame = document.getElementById('gformFrame');
     if (!modal || !frame) { window.open(urls.open, '_blank', 'noopener'); return; }
 
-    document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · ${REG_GROUPS[mode].name}` : 'Squad registration';
+    document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · ${tourn.forms && tourn.forms.shared && mode !== 'faculty' ? 'VCET and other colleges' : REG_GROUPS[mode].name}` : 'Squad registration';
     document.getElementById('gformTitle').textContent = tourn ? tourn.name : 'Register your squad';
     document.getElementById('gformOpen').href = urls.open;
     const wa = document.getElementById('gformWa'), group = groupLinkFor(tourn, mode);
@@ -563,7 +567,7 @@ function openEventModal(tournamentId) {
     const fees = eventFeesFor(tourn, 'inter').filter(f => f.prize);
     const sportRules = eventRulesFor(tourn);
     const heads = (tourn.heads || '').split('|').map(h => h.trim()).filter(Boolean);
-    const prize = tourn.prize || (fees.length ? [...new Set(fees.map(f => f.prize))].length === 1 ? fees[0].prize + (fees.length > 1 ? ' each' : '') : fees.map(f => `${f.event}: ${f.prize}`).join(' · ') : '');
+    const prize = tourn.prize || (fees.length ? [...new Set(fees.map(f => f.prize))].length === 1 ? fees[0].prize + (fees.length > 1 ? ' in each category' : '') : fees.map(f => `${f.event}: ${f.prize}`).join(' · ') : '');
     const fact = (icon, label, value) => value ? `<div class="ev-fact"><i data-lucide="${icon}"></i><div><span>${label}</span><b>${escapeHtml(value)}</b></div></div>` : '';
     const telOf = h => { const m = h.match(/\+?[\d\s]{10,}/); return m ? m[0].replace(/\s/g, '') : ''; };
 
@@ -577,8 +581,8 @@ function openEventModal(tournamentId) {
         ${sportRules[0] ? `<p class="lede">${escapeHtml(sportRules[0].tagline)}</p>` : ''}
 
         <div class="ev-prize">
-            <i data-lucide="${mode === 'faculty' ? 'medal' : 'trophy'}"></i>
-            <div><span>${mode === 'faculty' ? 'Prize' : 'Prize pool'}</span><b>${escapeHtml(mode === 'faculty' ? 'Medals' : prize || 'To be announced soon')}</b></div>
+            <i data-lucide="${mode === 'inter' ? 'trophy' : 'medal'}"></i>
+            <div><span>${mode === 'inter' ? 'Prize pool' : 'Prize'}</span><b>${escapeHtml(mode === 'inter' ? prize || 'To be announced soon' : 'Medals')}</b></div>
         </div>
 
         <div class="ev-facts">
@@ -593,7 +597,7 @@ function openEventModal(tournamentId) {
             <div class="ev-rules">
                 ${sportRules.length > 1 ? `<b class="ev-sub">${escapeHtml(r.sport)}</b>` : ''}
                 <div class="rb-tags">${r.tags.map(t => `<span>${escapeHtml(t)}</span>`).join('')}</div>
-                <ol class="rb-list">${r.rules.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>
+                <ol class="rb-list">${[...(mode === 'inter' && r.interRules || []), ...r.rules].map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>
             </div>`).join('') : ''}
         ${tourn.rules ? `<p class="ev-note"><i data-lucide="info"></i><span>${escapeHtml(tourn.rules)}</span></p>` : ''}
         ${!sportRules.length && !tourn.rules ? `<p class="ev-note"><i data-lucide="info"></i><span>Detailed rules for this event are in the full rulebook PDF.</span></p>` : ''}

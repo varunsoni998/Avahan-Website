@@ -13,23 +13,21 @@ const RULEBOOK = {
         'Only the team leader contacts the event coordinator during matches.',
         'Verbal or physical abuse of referees, event heads, coordinators, the audience or other teams can disqualify every team and player involved.'
     ],
-    // Other colleges: fees from the committee's updated inter list (30 Dec 2026), prizes from the rulebook.
-    // HYROX is not in that list, so its fee is the rulebook's.
+    // Other colleges: fees and prize pools as in the rulebook. Only inter-college events have a prize pool; VCET and faculty events have medals.
     fees: [
         { sport: 'carrom', event: 'Carrom singles', team: '1', fee: '₹150', prize: '₹1,000' },
-        { sport: 'carrom', event: 'Carrom mixed doubles', team: '2', fee: '₹300', prize: '₹2,000' },
+        { sport: 'carrom', event: 'Carrom doubles', team: '2', fee: '₹300', prize: '₹2,000' },
         { sport: 'chess', event: 'Chess', team: '1', fee: '₹150', prize: '₹1,500' },
-        { sport: 'table tennis', event: 'Table tennis', team: '2', fee: '₹300', prize: '₹1,000' },
-        { sport: 'badminton', event: 'Badminton singles', team: '1', fee: '₹200', prize: '₹1,500' },
-        { sport: 'badminton', event: 'Badminton doubles', team: '2', fee: '₹350', prize: '₹2,500' },
+        { sport: 'table tennis', event: 'Table tennis', team: '2', fee: '₹150', prize: '₹1,000' },
+        { sport: 'badminton', event: 'Badminton singles', team: '1', fee: '₹250', prize: '₹1,500' },
+        { sport: 'badminton', event: 'Badminton doubles', team: '2', fee: '₹400', prize: '₹2,500' },
         { sport: 'rink football', event: 'Rink football', team: '6+3', fee: '₹1,000', prize: '₹6,000' },
-        { sport: 'kabaddi', event: 'Kabaddi', team: '7+5', fee: '₹1,100', prize: '' },
         { sport: 'tug of war', event: 'Tug of war', team: '6+3', fee: '₹800', prize: '₹4,000' },
-        { sport: 'volleyball', event: 'Volleyball', team: '6+3', fee: '₹800', prize: '₹6,000' },
-        { sport: 'arm wrestling', event: 'Arm wrestling', team: '1', fee: '₹150', prize: '₹2,000' },
-        { sport: 'hyrox', event: 'HYROX mixed doubles', team: '2', fee: '₹500', prize: '₹4,000' },
-        { sport: 'hyrox', event: 'HYROX boys doubles', team: '2', fee: '₹500', prize: '₹4,000' },
-        { sport: 'hyrox', event: 'HYROX girls doubles', team: '2', fee: '₹500', prize: '₹4,000' },
+        { sport: 'volleyball', event: 'Volleyball', team: '6+3', fee: '₹700', prize: '₹6,000' },
+        { sport: 'arm wrestling', event: 'Arm wrestling', team: '1', fee: '₹300', prize: '₹6,000' },
+        { sport: 'hyrox', event: 'HYROX mixed', team: '2', fee: '₹500', prize: '₹4,000' },
+        { sport: 'hyrox', event: 'HYROX boys', team: '2', fee: '₹500', prize: '₹4,000' },
+        { sport: 'hyrox', event: 'HYROX girls', team: '2', fee: '₹500', prize: '₹4,000' },
         { sport: 'deadlift', event: 'Deadlift', team: '1', fee: '₹300', prize: '₹4,000' }
     ],
     // VCET departments and faculty: the committee's updated intra list (30 Dec 2026)
@@ -53,7 +51,7 @@ const RULEBOOK = {
         { sport: 'footvolley', event: 'Footvolley', fee: '₹600' },
         { sport: 'throwball', event: 'Throwball', fee: '₹600' },
         { sport: 'tug of war', event: 'Tug of war', fee: '₹600' },
-        { sport: 'arm wrestling', event: 'Arm wrestling', fee: '₹120' },
+        { sport: 'arm wrestling', event: 'Arm wrestling', fee: '₹150' },
         { sport: 'pickleball', event: 'Pickleball singles', fee: '₹100' },
         { sport: 'pickleball', event: 'Pickleball doubles', fee: '₹200' },
         { sport: 'hyrox', event: 'HYROX', fee: '₹500' },
@@ -185,8 +183,14 @@ const RULEBOOK = {
             ]
         },
         {
-            sport: "Arm Wrestling", match: "arm wrestling", tagline: "Same spirit. Brighter tomorrow.", tags: ["Individual"],
+            sport: "Arm Wrestling", match: "arm wrestling", tagline: "Same spirit. Brighter tomorrow.", tags: ["Individual", "4 weight categories"],
+            interRules: [
+                "Prize in each category with 10 or more players: ₹1,000 for 1st and ₹500 for 2nd.",
+                "Prize in a category with 5 to 9 players: ₹500 for 1st and ₹300 for 2nd."
+            ],
             rules: [
+                "Four weight categories: under 65 kg, under 75 kg, under 85 kg and open.",
+                "A category with fewer than 5 players is merged with another category.",
                 "Both players keep their shoulders square before the match starts.",
                 "Start with at least one foot on the ground. After the \"go\", both feet may leave the ground.",
                 "To win, press your opponent's palm to the touchpad.",
@@ -198,8 +202,10 @@ const RULEBOOK = {
             ]
         },
         {
-            sport: "HYROX", match: "hyrox", tagline: "Same spirit. Brighter tomorrow.", tags: ["Teams of 2", "Mixed, boys or girls"],
+            sport: "HYROX", match: "hyrox", tagline: "Same spirit. Brighter tomorrow.", tags: ["Teams of 2", "3 categories"],
             rules: [
+                "Three categories: boys (2 boys), girls (2 girls) and mixed (1 boy and 1 girl).",
+                "VCET and other college teams use the same form.",
                 "Warm up first. Then run 200 m before every station below, and 200 m again to finish.",
                 "Station 1: car deadlift, 30 reps.",
                 "Station 2: sled pull and sled push.",
