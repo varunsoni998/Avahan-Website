@@ -188,44 +188,23 @@
         </div>
     </section>
 
-    <!-- Standings / leaderboard -->
+    <!-- Branches and their medals -->
     <section id="standings" class="section section-paper2">
         <div class="wrap">
             <div class="section-head">
                 <div>
-                    <p class="eyebrow"><i data-lucide="trophy"></i>Department standings</p>
+                    <p class="eyebrow"><i data-lucide="trophy"></i>The nine branches</p>
                     <h2>Who rules <span class="hl">VCET</span></h2>
-                    <p class="section-sub">Points each department has earned this year and last year. Updated live by the committee as results come in.</p>
+                    <p class="section-sub">Nine branches, one title. Every medal goes on the branch's jersey, and the wall changes order as results come in.</p>
                 </div>
                 <div class="segmented" id="boardYearFilters"></div>
             </div>
-
-            <div class="board-wrap">
-                <div id="leaderboard" class="board"></div>
-                <aside id="boardSide" class="board-side"></aside>
-            </div>
+            <div id="departments"><div class="rivalry"><div id="deptJerseys" class="jerseys"></div></div></div>
         </div>
     </section>
 
-    <!-- Departments -->
-    <section id="departments" class="section">
-        <div class="wrap">
-            <div class="section-head">
-                <div>
-                    <p class="eyebrow"><i data-lucide="shirt"></i>For VCET students</p>
-                    <h2>Pick <span class="hl">your side</span></h2>
-                    <p class="section-sub">Nine departments play for the AVAHAN 2027 title. Find yours, then register your squad.</p>
-                </div>
-                <div class="head-actions">
-                    <a href="intra.html" class="btn btn-primary btn-lg">Register your department<i data-lucide="arrow-right"></i></a>
-                </div>
-            </div>
-            <div class="rivalry"><div id="deptJerseys" class="jerseys"></div></div>
-        </div>
-    </section>
-
-    <!-- Bulletins -->
-    <section id="news" class="section section-paper2">
+    <!-- News -->
+    <section id="news" class="section">
         <div class="wrap">
             <div class="section-head">
                 <div>
@@ -504,7 +483,7 @@
                     <button onclick="switchAdminTab('winners')" class="admin-tab" data-tab="winners">Winners</button>
                     <button onclick="switchAdminTab('tournaments')" class="admin-tab" data-tab="tournaments">Sports &amp; squads <span class="count" id="adminTournCount">0</span></button>
                     <button onclick="switchAdminTab('committee')" class="admin-tab" data-tab="committee">Committee <span class="count" id="adminPeopleCount">0</span></button>
-                    <button onclick="switchAdminTab('links')" class="admin-tab" data-tab="links">Payment &amp; links</button>
+                    <button onclick="switchAdminTab('links')" class="admin-tab" data-tab="links">Contact &amp; groups</button>
                     <button onclick="switchAdminTab('gallery')" class="admin-tab" data-tab="gallery">Videos <span class="count" id="adminGalCount">0</span></button>
                     <button onclick="switchAdminTab('trivia')" class="admin-tab" data-tab="trivia">Trivia <span class="count" id="adminTrivCount">0</span></button>
                     <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export">Access &amp; backup</button>
@@ -570,7 +549,7 @@
                 <!-- Standings -->
                 <div id="adminTab-standings" class="admin-tab-content hidden stack">
                     <div class="panel">
-                        <h4><i data-lucide="trophy"></i>Department points</h4>
+                        <h4><i data-lucide="trophy"></i>Department medals</h4>
                         <div class="bar">
                             <label class="filter">
                                 Edition
@@ -581,7 +560,7 @@
                         <div class="table-wrap">
                             <table class="data board-edit">
                                 <thead>
-                                    <tr><th>Department</th><th>Points</th><th>Gold</th><th>Silver</th><th>Bronze</th></tr>
+                                    <tr><th>Department</th><th>Gold</th><th>Silver</th><th>Bronze</th></tr>
                                 </thead>
                                 <tbody id="admBoardBody"></tbody>
                             </table>
@@ -768,9 +747,9 @@
                     </div>
                 </div>
 
-                <!-- Payment scanners and WhatsApp links -->
+                <!-- Payment contact and WhatsApp groups -->
                 <div id="adminTab-links" class="admin-tab-content hidden stack">
-                    <div class="backup-grid" id="adminScanners"></div>
+                    <div class="panel" id="adminPayContact"></div>
                     <div class="panel" id="adminWaLinks"></div>
                 </div>
 
@@ -848,7 +827,7 @@
                     <div class="backup-grid">
                         <div class="panel">
                             <h4><i data-lucide="download"></i>Download backup</h4>
-                            <p>All bulletins, standings, winners, sport forms, links and videos as one file. Committee photos and payment scanners are not inside it.</p>
+                            <p>All bulletins, standings, winners, sport forms, links and videos as one file. Committee photos are not inside it.</p>
                             <button onclick="exportDataJSON()" class="btn btn-secondary">Download avahan_data.json</button>
                         </div>
                         <div class="panel">

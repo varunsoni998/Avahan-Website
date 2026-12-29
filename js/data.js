@@ -129,7 +129,7 @@ const SPORTS_ART = {
 };
 
 /* Department standings. Every edition starts at 0 for every department.
-   The committee enters real points and medals from the admin screen. */
+   The committee enters the medals from the admin screen. Branches are ranked by gold, then silver, then bronze; points are not used. */
 function makeEmptyLeaderboard(editions) {
     const board = { editions: editions.slice(), points: {} };
     editions.forEach(y => {
@@ -625,12 +625,11 @@ const AVAHAN_DEFAULT_DATA = {
     ]
 };
 
-/* Links and scanners the committee fills in from Admin > Payment & links. Empty ones show a placeholder. */
+/* Links and the payment contact, changed in Admin > Contact & groups. Each sport also has its own waIntra and waInter link. */
 const SITE_LINKS = {
     waCommunity: 'https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB',
     waIntra: '', waInter: '', waFaculty: '',      // squad groups
-    qrIntra: '', qrInter: '', qrFaculty: '',      // payment scanner pictures
-    payIntra: '', payInter: '', payFaculty: '',        // UPI ID or a note under the scanner
+    payName: 'Pranav Balgude', payRole: 'Treasurer', payPhone: '+91 92211 01444',   // who to call about a payment
     groupPhoto: ''
 };
 

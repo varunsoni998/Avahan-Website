@@ -14,7 +14,6 @@ let triviaAnswered = false;
 document.addEventListener('DOMContentLoaded', () => {
     initializeStore();
     renderTicker();
-    renderJerseys();
     renderSportsTape();
     renderLeaderboard();
     renderNews();
@@ -121,18 +120,6 @@ function jerseySVG(code, size) {
     </svg>`;
 }
 
-function renderJerseys() {
-    const el = document.getElementById('deptJerseys');
-    if (!el) return;
-    el.innerHTML = AVAHAN_DEPARTMENTS.map(code => `
-        <a class="jersey" href="intra.html" title="${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : code)}">
-            ${jerseyArt(code)}
-            <b>${escapeHtml(DEPT_SHORT[code] || code)}</b>
-            <span>${escapeHtml(DEPT_INFO[code] ? DEPT_INFO[code].name : '')}</span>
-        </a>
-    `).join('');
-}
-
 function renderSportsTape() {
     const el = document.getElementById('sportsTape');
     if (!el) return;
@@ -144,100 +131,51 @@ function renderSportsTape() {
 
 let currentBoardYear = null;   // set to the current edition on first render
 
-function boardEditionsWithData(board) {
-    return (board.editions || []).filter(y => {
-        const rows = board.points[y] || {};
-        return Object.values(rows).some(r => (r.points || 0) + (r.gold || 0) + (r.silver || 0) + (r.bronze || 0) > 0);
-    });
-}
+const MEDALS = [['gold', 'g', 'Gold'], ['silver', 's', 'Silver'], ['bronze', 'b', 'Bronze']];
 
-function boardTotals(board, year) {
-    const years = year === 'ALL' ? boardEditionsWithData(board) : [year];
-    return AVAHAN_DEPARTMENTS.map(code => {
-        const t = { code, points: 0, gold: 0, silver: 0, bronze: 0 };
-        years.forEach(y => {
-            const r = (board.points[y] || {})[code];
-            if (!r) return;
-            t.points += +r.points || 0; t.gold += +r.gold || 0; t.silver += +r.silver || 0; t.bronze += +r.bronze || 0;
-        });
-        return t;
-    }).sort((a, b) => b.points - a.points || b.gold - a.gold || b.silver - a.silver || a.code.localeCompare(b.code));
+/* Ranked by gold, then silver, then bronze. There are no points. */
+function medalTable(board, year) {
+    const by = (a, b) => b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze;
+    const rows = AVAHAN_DEPARTMENTS.map(code => {
+        const r = (board.points[year] || {})[code] || {};
+        return { code, gold: +r.gold || 0, silver: +r.silver || 0, bronze: +r.bronze || 0 };
+    }).sort(by);   // equal branches stay in the usual order
+    rows.forEach((r, i) => { r.rank = i && by(rows[i - 1], r) === 0 ? rows[i - 1].rank : i + 1; });
+    return rows;
 }
 
 function renderLeaderboard() {
-    const listEl = document.getElementById('leaderboard');
-    const sideEl = document.getElementById('boardSide');
-    const tabsEl = document.getElementById('boardYearFilters');
-    if (!listEl) return;
-    const store = getStore();
-    const board = store.leaderboard;
-    // Two tabs: last year's edition and this year's edition (newest first in the list)
+    const wall = document.getElementById('deptJerseys'), tabsEl = document.getElementById('boardYearFilters');
+    if (!wall) return;
+    const board = getStore().leaderboard;
+    // Two tabs: last year's edition and this year's edition
     const editions = (board.editions || []).slice().sort((a, b) => b.localeCompare(a));
-    const current = editions[0] || '2027';
-    const last = editions[1] || String(+current - 1);
-    const tabs = [last, current];
+    const current = editions[0] || '2027', last = editions[1] || String(+current - 1), tabs = [last, current];
     if (!tabs.includes(currentBoardYear)) currentBoardYear = current;
+    if (tabsEl) tabsEl.innerHTML = tabs.map(y => `<button class="${y === currentBoardYear ? 'active' : ''}" onclick="currentBoardYear='${y}'; renderLeaderboard()">${y === current ? y + ' · now' : y}</button>`).join('');
 
-    if (tabsEl) {
-        tabsEl.innerHTML = tabs.map(y => `<button class="${y === currentBoardYear ? 'active' : ''}" onclick="currentBoardYear='${y}'; renderLeaderboard()">${y === current ? y + ' · now' : y}</button>`).join('');
-    }
-
-    const rows = boardTotals(board, currentBoardYear);
-    const max = Math.max(1, ...rows.map(r => r.points));
-    const empty = rows.every(r => r.points === 0 && r.gold === 0);
-    let rank = 0, prev = null;
-
-    listEl.innerHTML = `
-        <div class="board-row board-head">
-            <span>#</span><span>Department</span><span class="medals-h">Medals</span><span class="pts-h">Points</span>
-        </div>
-        ${rows.map((r, i) => {
-            if (prev === null || r.points !== prev) rank = i + 1;
-            prev = r.points;
-            const info = DEPT_INFO[r.code] || {};
-            const top = !empty && rank <= 3;
-            return `
-            <div class="board-row ${top ? 'top top-' + rank : ''}" style="--dept:${info.color}">
-                <span class="rank">${empty ? '–' : rank}</span>
-                <span class="dept">
-                    <span class="mini-jersey">${jerseyArt(r.code, true)}</span>
-                    <span><b>${escapeHtml(DEPT_SHORT[r.code] || r.code)}</b><small>${escapeHtml(info.name || '')}</small></span>
-                </span>
-                <span class="medals">
-                    <i class="medal g" title="Gold">${r.gold}</i><i class="medal s" title="Silver">${r.silver}</i><i class="medal b" title="Bronze">${r.bronze}</i>
-                </span>
-                <span class="pts">
-                    <b class="num">${r.points}</b>
-                    <span class="bar"><span style="width:${empty ? 0 : Math.round(r.points / max * 100)}%"></span></span>
-                </span>
-            </div>`;
-        }).join('')}
-    `;
-
-    if (sideEl) {
-        if (empty) {
-            sideEl.innerHTML = `
-                <div class="leader-card waiting">
-                    <span class="kick">AVAHAN ${currentBoardYear}</span>
-                    ${currentBoardYear === current ? '<img class="zero-art" src="assets/everyone-starts-on-zero.webp" alt="Everyone starts on zero" width="1000" height="724">' : '<h3>Results coming soon</h3>'}
-                    <p>${currentBoardYear === current
-                        ? 'Matches start on 14 January. Every win earns your department points, and this table updates live as results come in.'
-                        : 'The committee has not entered the ' + currentBoardYear + ' results yet. Check back soon.'}</p>
-                    <a href="intra.html" class="btn btn-yellow">Register your squad</a>
-                </div>`;
-        } else {
-            const lead = rows[0];
-            const info = DEPT_INFO[lead.code] || {};
-            sideEl.innerHTML = `
-                <div class="leader-card" style="--dept:${info.color};--dept-text:${info.text}">
-                    <span class="kick">${currentBoardYear === current ? 'Leading AVAHAN ' + currentBoardYear : 'AVAHAN ' + currentBoardYear + ' champions'}</span>
-                    <div class="leader-jersey">${jerseyArt(lead.code)}</div>
-                    <h3>${escapeHtml(info.name || lead.code)}</h3>
-                    <p><b class="num">${lead.points}</b> points · <b class="num">${lead.gold}</b> gold</p>
-                    ${rows[1] ? `<p class="gap">${lead.points - rows[1].points} points clear of ${escapeHtml(DEPT_SHORT[rows[1].code] || rows[1].code)}</p>` : ''}
-                </div>`;
-        }
-    }
+    const rows = medalTable(board, currentBoardYear), now = currentBoardYear === current;
+    const empty = rows.every(r => !(r.gold + r.silver + r.bronze));
+    const short = c => escapeHtml(DEPT_SHORT[c] || c);
+    const key = JSON.stringify([currentBoardYear, rows]);
+    if (wall.dataset.key === key) return;
+    wall.dataset.key = key;
+    const leads = rows.filter(r => r.rank === 1);
+    const tile = empty
+        ? now ? `<img src="assets/everyone-starts-on-zero.webp" alt="Everyone starts on zero" width="1000" height="724" loading="lazy"><p>First medals on 14 January.</p>`
+              : `<b>Results coming soon</b><p>The ${escapeHtml(currentBoardYear)} medals are not entered yet.</p>`
+        : `<i data-lucide="trophy"></i><b>${leads.map(r => short(r.code)).join(' and ')}</b><p>${now ? (leads.length > 1 ? 'share the lead' : 'leads AVAHAN ' + escapeHtml(currentBoardYear)) : (leads.length > 1 ? 'shared the ' + escapeHtml(currentBoardYear) + ' title' : 'won AVAHAN ' + escapeHtml(currentBoardYear))}</p>`;
+    wall.innerHTML = rows.map(r => {
+        const name = DEPT_INFO[r.code] ? DEPT_INFO[r.code].name : '';
+        return `<div class="jersey${!empty && r.rank === 1 ? ' first' : ''}">
+            ${!empty && r.rank <= 3 && r.gold + r.silver + r.bronze ? `<em class="jrank">${r.rank}</em>` : ''}
+            ${jerseyArt(r.code)}
+            <b>${short(r.code)}</b>
+            <span>${escapeHtml(name)}</span>
+            <div class="jm">${MEDALS.map(([k, c, label]) => `<i class="medal ${c}" title="${label}" aria-label="${label}: ${r[k]}">${r[k]}</i>`).join('')}</div>
+        </div>`;
+    }).join('') + `<div class="wall-tile-lead">${tile}</div>`;
+    refreshIcons();
 }
 
 // =========================================================================
@@ -427,7 +365,7 @@ function renderTournaments() {
         ? `<i data-lucide="info"></i><span>One form per entry. For doubles and box cricket, one person fills in the form for the whole team.</span>`
         : regMode === 'intra'
         ? `<i data-lucide="info"></i><span>Each department can enter up to <b>${DEPT_TEAM_LIMIT.default} teams</b> per sport (<b>ASH ${DEPT_TEAM_LIMIT.ASH}</b>). When a department is full, it disappears from that sport's form.</span>`
-        : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. The payment scanner and the WhatsApp group are below the sports.</span>`;
+        : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. The WhatsApp groups are below the sports.</span>`;
 
     if (!tournaments.length) {
         grid.innerHTML = `<p class="reg-empty">No sports are open to ${REG_GROUPS[regMode].name} yet.</p>`;
@@ -795,15 +733,14 @@ function renderGallery() {
 function hasVideo(g) { return !!youTubeId(g.videoDirectUrl || g.videoEmbedUrl); }
 
 // =========================================================================
-// 5b. PAYMENT SCANNER, WHATSAPP GROUPS AND PHOTOS (Admin > Payment & links)
+// 5b. WHATSAPP GROUPS, PAYMENT CONTACT AND PHOTOS (Admin > Contact & groups)
 // =========================================================================
 function safeLink(url) { return /^https:\/\/[^\s"'<>]+$/i.test(String(url || '').trim()) ? String(url).trim() : ''; }
 
-/* A sport's own group if it has one, otherwise the group for that side */
+/* A sport's own group for that side if it has one, otherwise the main group for the side */
 function groupLinkFor(tourn, mode) {
-    const site = getStore().site || {};
-    if (mode === 'faculty') return safeLink(site.waFaculty);   // a sport's own group is for students
-    return safeLink(tourn && tourn.wa) || safeLink(mode === 'inter' ? site.waInter : site.waIntra);
+    const site = getStore().site || {}, k = (REG_GROUPS[mode] || REG_GROUPS.intra).site;
+    return (mode !== 'faculty' && tourn && safeLink(tourn['wa' + k])) || safeLink(site['wa' + k]);
 }
 
 /* Pictures saved as "cloud:…" are filled in a moment after the page is drawn */
@@ -828,37 +765,38 @@ function renderSiteLinks() {
 
     const box = document.getElementById('afterCards');
     if (!box) return;
-    const inter = regMode === 'inter';
     const faculty = regMode === 'faculty', k = REG_GROUPS[regMode].site;
-    const group = safeLink(site['wa' + k]), qr = site['qr' + k], note = site['pay' + k];
-    const own = faculty ? [] : (store.tournaments || []).filter(t => sportOpenFor(t, regMode) && safeLink(t.wa));
-    const key = JSON.stringify([group, qr, note, community, (store.tournaments || []).map(t => sportOpenFor(t, regMode)), own.map(t => [t.sport, t.wa])]);
+    const open = (store.tournaments || []).filter(t => sportOpenFor(t, regMode));
+    const main = safeLink(site['wa' + k]), groups = open.map(t => [t.sport, safeLink(t['wa' + k])]);
+    const fees = [...new Set(open.flatMap(t => eventFeesFor(t, regMode)))];
+    const key = JSON.stringify([main, community, groups, site.payName, site.payRole, site.payPhone]);
     if (box.dataset.key === key) return;
     box.dataset.key = key;
-    const open = (store.tournaments || []).filter(t => sportOpenFor(t, regMode));
-    const fees = [...new Set(open.flatMap(t => eventFeesFor(t, regMode)))];
-    const pay = `
+    const link = (url, text, cls) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="btn ${cls} btn-block">${text}</a>`;
+    const joinBtn = main ? link(main, 'Join the group', 'btn-primary') : community ? link(community, 'Join the community for now', 'btn-secondary') : '';
+    const person = (title, name, role, phone) => `
         <article class="after-card">
-            <h3>Pay the entry fee</h3>
-            <div class="qr-frame ${qr ? '' : 'empty'}">${qr ? photoTag(qr, 'Payment scanner') : '<i data-lucide="qr-code"></i><b>Payment scanner</b><span>Coming soon</span>'}</div>
-            <p>${note ? escapeHtml(note) : qr ? 'Scan with any UPI app. Keep a screenshot of the payment.' : 'The committee will add the scanner here before entries are confirmed.'}</p>
+            <h3>${title}</h3>
+            <div class="qr-frame ask"><i data-lucide="phone"></i><b>${escapeHtml(name)}</b><span>${escapeHtml(role)}</span></div>
+            ${phone ? `<a href="tel:${escapeHtml(phone.replace(/[^+\d]/g, ''))}" class="btn btn-secondary btn-block">${escapeHtml(phone)}</a>` : ''}
         </article>`;
-    box.innerHTML = pay + `
+    box.innerHTML = faculty ? `
         <article class="after-card">
             <h3>WhatsApp group</h3>
-            <div class="qr-frame wa ${group ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>${REG_GROUPS[regMode].squads}</b><span>${group ? 'Fixtures, timings and changes' : 'Group link coming soon'}</span></div>
-            ${group ? `<a href="${escapeHtml(group)}" target="_blank" rel="noopener" class="btn btn-primary btn-block">Join the group</a>` : community ? `<a href="${escapeHtml(community)}" target="_blank" rel="noopener" class="btn btn-secondary btn-block">Join the community for now</a>` : ''}
-            ${own.length ? `<div class="sport-groups">${own.map(t => `<a href="${escapeHtml(safeLink(t.wa))}" target="_blank" rel="noopener">${escapeHtml(t.sport)}</a>`).join('')}</div>` : ''}
-        </article>` + (faculty ? `
+            <div class="qr-frame wa ${main ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>${REG_GROUPS.faculty.squads}</b><span>${main ? 'Fixtures, timings and changes' : 'Group link coming soon'}</span></div>
+            ${joinBtn}
+        </article>` + person('Questions?', 'Milind Sonkar', 'Sports Secretary', '+91 99230 16679') : `
         <article class="after-card">
-            <h3>Questions?</h3>
-            <div class="qr-frame ask"><i data-lucide="phone"></i><b>Milind Sonkar</b><span>Sports Secretary</span></div>
-            <a href="tel:+919923016679" class="btn btn-secondary btn-block">+91 99230 16679</a>
-        </article>` : '');
-    box.classList.toggle('three', faculty);
+            <h3>WhatsApp groups</h3>
+            <p>Join the group for your sport. Fixtures, timings and changes are posted there.</p>
+            <ul class="wa-list">${groups.map(([sport, url]) => `<li>${url
+                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><b>${escapeHtml(sport)}</b><span>Join<i data-lucide="arrow-up-right"></i></span></a>`
+                : `<div><b>${escapeHtml(sport)}</b><span>Link soon</span></div>`}</li>`).join('')}</ul>
+            ${joinBtn}
+        </article>` + (site.payName ? person('Payment issue?', site.payName, site.payRole || '', site.payPhone || '') : '');
+    box.classList.toggle('groups', !faculty);
     const list = document.getElementById('feeList');
     if (list) list.innerHTML = fees.map(f => `<li><span>${escapeHtml(f.event)}</span><b>${escapeHtml(f.fee)}</b></li>`).join('');
-    fillPhotos(box);
     refreshIcons();
 }
 

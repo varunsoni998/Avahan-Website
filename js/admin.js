@@ -770,7 +770,7 @@ async function deleteTrivia(idx) {
 }
 
 // =========================================================================
-// 5b. ADMIN STANDINGS (department points per edition)
+// 5b. ADMIN STANDINGS (department medals per edition)
 // =========================================================================
 function renderAdminStandings() {
     const store = getStore();
@@ -787,7 +787,7 @@ function renderAdminStandings() {
     body.innerHTML = AVAHAN_DEPARTMENTS.map(code => {
         const r = rows[code] || { points: 0, gold: 0, silver: 0, bronze: 0 };
         const info = DEPT_INFO[code] || {};
-        const LBL = { points: 'Points', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
+        const LBL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
         const cell = (k, step) => `<td data-label="${LBL[k]}"><div class="stepper">
             <button type="button" onclick="bumpStanding('${code}','${k}',-${step})" aria-label="Less">−</button>
             <input type="number" min="0" inputmode="numeric" class="board-input" data-dept="${code}" data-k="${k}" value="${+r[k] || 0}" onchange="setStanding('${code}','${k}',this.value)">
@@ -795,7 +795,7 @@ function renderAdminStandings() {
         </div></td>`;
         return `<tr>
             <td class="strong dept-cell"><span class="dept-chip" style="background:${info.color};color:${info.text}">${escapeHtml(DEPT_SHORT[code] || code)}</span></td>
-            ${cell('points', 1)}${cell('gold', 1)}${cell('silver', 1)}${cell('bronze', 1)}
+            ${cell('gold', 1)}${cell('silver', 1)}${cell('bronze', 1)}
         </tr>`;
     }).join('');
 }

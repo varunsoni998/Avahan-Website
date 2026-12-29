@@ -1,6 +1,6 @@
 /**
  * Committee admin · Committee tab (people and photos) and Payment & links tab
- * (payment scanners, WhatsApp groups). Every change saves by itself and goes live.
+ * (payment contact, WhatsApp groups). Every change saves by itself and goes live.
  */
 
 /* ---------- Photos kept in their own record ---------- */
@@ -111,53 +111,47 @@ document.getElementById('adminPersonForm')?.addEventListener('submit', e => {
     adminToast(editId ? 'Member updated' : fields.name + ' added');
 });
 
-/* ---------- Payment scanners and WhatsApp links ---------- */
-const SIDES = [
-    { k: 'Inter', name: 'Other colleges', note: 'Shown on the Inter page. Until you upload one, visitors see “Payment scanner, coming soon”.' },
-    { k: 'Intra', name: 'VCET departments', note: 'Shown on the Intra page.' },
-    { k: 'Faculty', name: 'Faculty', note: 'Shown on the Faculty page.' }
-];
-
+/* ---------- Payment contact and WhatsApp groups ---------- */
 function renderAdminLinks() {
-    const scan = document.getElementById('adminScanners'), wa = document.getElementById('adminWaLinks');
-    if (!scan || !wa) return;
+    const pay = document.getElementById('adminPayContact'), wa = document.getElementById('adminWaLinks');
+    if (!pay || !wa) return;
     const typing = document.activeElement;
-    if (typing && typing.tagName === 'INPUT' && typing.type !== 'file' && typing.closest('#adminTab-links')) return;
+    if (typing && typing.tagName === 'INPUT' && typing.closest('#adminTab-links')) return;
     const store = getStore(), site = store.site;
-    scan.innerHTML = SIDES.map(s => {
-        const qr = site['qr' + s.k];
-        return `<div class="panel">
-            <h4><i data-lucide="qr-code"></i>Payment scanner · ${s.name}</h4>
-            <div class="photo-set">
-                <div class="photo-box">${qr ? photoTag(qr, 'Payment scanner') : '<span>No scanner yet</span>'}</div>
-                <div><p class="muted">${s.note}</p>
-                <div class="btn-row">${uploadBtn(qr ? 'Change' : 'Upload scanner', `setScanner('${s.k}', this)`)}${qr ? `<button class="btn btn-ghost btn-sm" onclick="clearScanner('${s.k}')"><i data-lucide="trash-2"></i>Remove</button>` : ''}</div></div>
-            </div>
-            <div class="field"><label for="pay${s.k}">Text under the scanner, like a UPI ID (optional)</label>
-                <input id="pay${s.k}" class="input" maxlength="160" value="${escapeHtml(site['pay' + s.k])}" onchange="setSiteText('pay${s.k}', this)" onkeydown="if(event.key==='Enter')this.blur()"></div>
-        </div>`;
-    }).join('');
-    const row = (label, sub, value, call) => `<div class="row link-row"><div class="main"><div style="min-width:0"><b>${escapeHtml(label)}</b><span>${sub}</span></div></div>
-        <input class="input" type="url" value="${escapeHtml(value)}" placeholder="https://chat.whatsapp.com/" aria-label="WhatsApp link: ${escapeHtml(label)}" onchange="${call}" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
-    const st = v => v ? 'On the website' : 'Placeholder, no link yet';
-    wa.innerHTML = `<h4><i data-lucide="message-circle"></i>WhatsApp links</h4>
+    const box = (key, label, hint) => `<div class="field"><label for="${key}">${label}</label>
+        <input id="${key}" class="input" maxlength="60" value="${escapeHtml(site[key] || '')}" placeholder="${hint}" onchange="setSiteText('${key}', this)" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
+    pay.innerHTML = `<h4><i data-lucide="phone"></i>Contact for payment issues</h4>
+        <p class="muted" style="margin:0 0 14px">Shown on the Intra and Inter pages. It saves by itself. Empty the name to hide the card.</p>
+        <div class="pay-fields">${box('payName', 'Name', 'Full name')}${box('payRole', 'Post', 'Treasurer')}${box('payPhone', 'Phone', '+91 00000 00000')}</div>`;
+    const row = (label, sub, value, call, aria) => `<div class="row link-row"><div class="main"><div style="min-width:0"><b>${escapeHtml(label)}</b><span>${sub}</span></div></div>
+        <input class="input" type="url" value="${escapeHtml(value || '')}" placeholder="https://chat.whatsapp.com/" aria-label="WhatsApp link: ${escapeHtml(aria || label)}" onchange="${call}" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
+    const st = v => v ? 'On the website' : 'No link yet';
+    const sports = (mode, k) => (store.tournaments || []).filter(t => sportOpenFor(t, mode))
+        .map(t => row(t.sport, t['wa' + k] ? 'On the website' : 'Shows “Link soon”', t['wa' + k], `setSportWa('${t.id}', 'wa${k}', this)`, `${t.sport}, ${mode}`)).join('');
+    wa.innerHTML = `<h4><i data-lucide="message-circle"></i>WhatsApp groups</h4>
         <p class="muted" style="margin:0 0 14px">Paste a link and it saves by itself. Empty a box to remove the link.</p>
-        <div class="rows tall">
+        <p class="list-title">Intra: one group for each sport</p>
+        <div class="rows tall" id="waIntraRows">${sports('intra', 'Intra')}</div>
+        <p class="list-title" style="margin-top:22px">Inter: one group for each sport</p>
+        <div class="rows tall" id="waInterRows">${sports('inter', 'Inter')}</div>
+        <p class="list-title" style="margin-top:22px">Main groups</p>
+        <div class="rows tall" id="waMainRows">
             ${row('Community', 'Used in the footer and contact section', site.waCommunity, "setWaLink('waCommunity', this)")}
-            ${row('VCET squads group', st(site.waIntra), site.waIntra, "setWaLink('waIntra', this)")}
-            ${row('Visiting squads group', st(site.waInter), site.waInter, "setWaLink('waInter', this)")}
+            ${row('All VCET squads (optional)', st(site.waIntra), site.waIntra, "setWaLink('waIntra', this)")}
+            ${row('All visiting squads (optional)', st(site.waInter), site.waInter, "setWaLink('waInter', this)")}
             ${row('Faculty group', st(site.waFaculty), site.waFaculty, "setWaLink('waFaculty', this)")}
-        </div>
-        <p class="list-title" style="margin-top:22px">Separate group for a sport (optional)</p>
-        <div class="rows tall">${(store.tournaments || []).map(t => row(t.sport, t.wa ? 'Own group' : 'Uses the group above', t.wa || '', `setSportWa('${t.id}', this)`)).join('')}</div>`;
-    fillPhotos(scan);
+        </div>`;
     refreshIcons();
 }
 
-function setScanner(k, input) { uploadCloudPhoto(input, 1000, 200000, getStore().site['qr' + k], (s, ref) => { s.site['qr' + k] = ref; return true; }); }
-function clearScanner(k) { removeCloudPhoto('Remove this payment scanner?', getStore().site['qr' + k], s => { s.site['qr' + k] = ''; }); }
 function setSiteText(key, input) {
-    const store = getStore(); store.site[key] = input.value.trim(); saveStore(store); adminToast('Saved');
+    let v = input.value.trim();
+    if (key === 'payPhone' && v) {
+        const d = v.replace(/\D/g, '').replace(/^(0|91)(?=\d{10}$)/, '');
+        if (d.length !== 10) { adminToast('Type a 10-digit phone number', 'err'); return; }
+        v = input.value = `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
+    }
+    const store = getStore(); store.site[key] = v; saveStore(store); renderSiteLinks(); adminToast('Saved');
 }
 function waLinkOk(input) {
     const v = input.value.trim();
@@ -173,9 +167,9 @@ function setWaLink(key, input) {
     if (!waLinkOk(input)) return;
     const store = getStore(); store.site[key] = input.value.trim(); afterLink(store, input);
 }
-function setSportWa(id, input) {
+function setSportWa(id, key, input) {
     if (!waLinkOk(input)) return;
     const store = getStore(), t = (store.tournaments || []).find(x => x.id === id);
     if (!t) return;
-    t.wa = input.value.trim(); afterLink(store, input);
+    t[key] = input.value.trim(); afterLink(store, input);
 }
