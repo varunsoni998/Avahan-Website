@@ -131,6 +131,29 @@ function renderSportsTape() {
 
 let currentBoardYear = null;   // set to the current edition on first render
 
+/* A ribbon medal with the count on it, and the trophy for first place */
+function medalSVG(kind, n, label) {
+    const [face, rim, shine] = { g: ['#ffc82c', '#d99a06', '#ffe48a'], s: ['#dfe4ea', '#9aa5b1', '#ffffff'], b: ['#e39a5f', '#a9632c', '#f6c49a'] }[kind];
+    return `<svg class="medal-pic${n ? '' : ' none'}" viewBox="0 0 44 58" role="img" aria-label="${label}: ${n}"><title>${label}: ${n}</title>
+        <path d="M9 2h11l7 21-9 5z" fill="#d6293a" stroke="#16130e" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M35 2H24l-7 21 9 5z" fill="#2346c8" stroke="#16130e" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="22" cy="38" r="17.5" fill="${rim}" stroke="#16130e" stroke-width="2"/>
+        <circle cx="22" cy="38" r="13.2" fill="${face}"/>
+        <path d="M12.2 34a10.6 10.6 0 0 1 7.6-6.6" fill="none" stroke="${shine}" stroke-width="2.4" stroke-linecap="round"/>
+        <text x="22" y="44" text-anchor="middle" font-family="Barlow, sans-serif" font-weight="800" font-size="${n > 9 ? 15 : 18}" fill="#16130e">${n}</text>
+    </svg>`;
+}
+const TROPHY_SVG = `<svg class="trophy-pic" viewBox="0 0 64 68" role="img" aria-label="First place"><title>First place</title>
+    <g stroke="#16130e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M16 11H5c0 13 4 20 14 22M48 11h11c0 13-4 20-14 22" fill="none" stroke-width="8"/>
+        <path d="M16 11H5c0 13 4 20 14 22M48 11h11c0 13-4 20-14 22" fill="none" stroke="#f2b411" stroke-width="3.6"/>
+        <path d="M28 40h8v12h-8z" fill="#d99a06"/>
+        <path d="M14 5h36c0 22-5 37-18 37S14 27 14 5z" fill="#ffc82c"/>
+        <path d="M20 51h24v6H20z" fill="#ffc82c"/><path d="M15 57h34v8H15z" fill="#7a1021"/>
+    </g>
+    <path d="M20 10c.4 9 2 16 5 21" fill="none" stroke="#fff0b8" stroke-width="3" stroke-linecap="round"/>
+    <text x="33" y="29" text-anchor="middle" font-family="Barlow, sans-serif" font-weight="800" font-size="20" fill="#16130e">1</text>
+</svg>`;
 const MEDALS = [['gold', 'g', 'Gold'], ['silver', 's', 'Silver'], ['bronze', 'b', 'Bronze']];
 
 /* Ranked by gold, then silver, then bronze. There are no points. */
@@ -164,15 +187,15 @@ function renderLeaderboard() {
     const tile = empty
         ? now ? `<img src="assets/everyone-starts-on-zero.webp" alt="Everyone starts on zero" width="1000" height="724" loading="lazy"><p>First medals on 14 January.</p>`
               : `<b>Results coming soon</b><p>The ${escapeHtml(currentBoardYear)} medals are not entered yet.</p>`
-        : `<i data-lucide="trophy"></i><b>${leads.map(r => short(r.code)).join(' and ')}</b><p>${now ? (leads.length > 1 ? 'share the lead' : 'leads AVAHAN ' + escapeHtml(currentBoardYear)) : (leads.length > 1 ? 'shared the ' + escapeHtml(currentBoardYear) + ' title' : 'won AVAHAN ' + escapeHtml(currentBoardYear))}</p>`;
+        : `${TROPHY_SVG}<b>${leads.map(r => short(r.code)).join(' and ')}</b><p>${now ? (leads.length > 1 ? 'share the lead' : 'leads AVAHAN ' + escapeHtml(currentBoardYear)) : (leads.length > 1 ? 'shared the ' + escapeHtml(currentBoardYear) + ' title' : 'won AVAHAN ' + escapeHtml(currentBoardYear))}</p>`;
     wall.innerHTML = rows.map(r => {
         const name = DEPT_INFO[r.code] ? DEPT_INFO[r.code].name : '';
         return `<div class="jersey${!empty && r.rank === 1 ? ' first' : ''}">
-            ${!empty && r.rank <= 3 && r.gold + r.silver + r.bronze ? `<em class="jrank">${r.rank}</em>` : ''}
+            ${!empty && r.rank <= 3 && r.gold + r.silver + r.bronze ? (r.rank === 1 ? TROPHY_SVG : `<em class="jrank">${r.rank}</em>`) : ''}
             ${jerseyArt(r.code)}
             <b>${short(r.code)}</b>
             <span>${escapeHtml(name)}</span>
-            <div class="jm">${MEDALS.map(([k, c, label]) => `<i class="medal ${c}" title="${label}" aria-label="${label}: ${r[k]}">${r[k]}</i>`).join('')}</div>
+            <div class="jm">${MEDALS.map(([k, c, label]) => medalSVG(c, r[k], label)).join('')}</div>
         </div>`;
     }).join('') + `<div class="wall-tile-lead">${tile}</div>`;
     refreshIcons();

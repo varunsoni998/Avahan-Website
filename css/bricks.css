@@ -480,15 +480,16 @@ html.modal-open body { overflow: hidden; }
 /* Branch wall: jerseys with their medals */
 .jersey { position: relative; }
 .jm { display: flex; gap: 6px; margin-top: 8px; justify-content: center; }
-.jersey .jm .medal { font-style: normal; }
+.jersey .jm .medal-pic { width: 38px; max-width: none; height: 50px; animation: none; transform: none; }
+.jm .medal-pic.none { opacity: .45; }
+.jersey .trophy-pic { position: absolute; top: -6px; left: 0; z-index: 2; width: 58px; height: 62px; max-width: none; animation: none; transform: rotate(-8deg); }
 .jrank { position: absolute; top: 4px; left: 8px; z-index: 2; min-width: 34px; height: 34px; display: grid; place-items: center; font: 400 20px/1 var(--font-display); background: var(--ink); color: #fff; border-radius: 9px; }
-.jersey.first .jrank { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); }
 .wall-tile-lead { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 14px; border-radius: 16px; background: var(--blue); color: #fff; }
 .wall-tile-lead img { width: 100%; max-width: 190px; height: auto; }
 .wall-tile-lead b { font: 400 28px/1.05 var(--font-display); text-transform: uppercase; }
 .wall-tile-lead p { margin: 0; font-size: 15px; line-height: 21px; font-weight: 600; }
-.wall-tile-lead svg { width: 44px; height: 44px; color: var(--yellow); }
-@media (max-width: 700px) { .wall-tile-lead { grid-column: 1 / -1; } .jm { gap: 3px; } .jersey .jm .medal { width: 24px; height: 24px; font-size: 12px; } .jrank { left: 0; top: 0; min-width: 26px; height: 26px; font-size: 15px; } }
+.wall-tile-lead .trophy-pic { width: 76px; height: 80px; }
+@media (max-width: 700px) { .wall-tile-lead { grid-column: 1 / -1; } .jm { gap: 3px; } .jersey .jm .medal-pic { width: 29px; height: 38px; } .jersey .trophy-pic { width: 40px; height: 43px; left: -4px; } .jrank { left: 0; top: 0; min-width: 26px; height: 26px; font-size: 15px; } }
 /* After registering: WhatsApp group for each sport */
 .after-cards.groups { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); align-items: start; }
 .wa-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
