@@ -1,17 +1,27 @@
 /**
- * AVAHAN 2027 rulebook, from the committee's rulebook PDF.
- * Edit the text here to change the Rules section on the website.
+ * AVAHAN 2027 rulebook, the same rules as the rulebook PDF.
+ * Each group has a heading and its rules. Put ** around words to make them bold.
  */
 const RULEBOOK = {
     common: [
-        'Teams report half an hour before their match.',
-        'A player can only play in a single team.',
-        "The event head's decision is final.",
-        'A team is disqualified if any team member is involved in violence.',
-        "Every player's college ID card is checked at the match. Without a proper ID card, bring this year's fee receipt and a photo ID.",
-        'Undertaking letters and shoes are compulsory.',
-        'Only the team leader contacts the event coordinator during matches.',
-        'Verbal or physical abuse of referees, event heads, coordinators, the audience or other teams can disqualify every team and player involved.'
+        { head: "Match day", list: [
+            "Report **half an hour before** the match.",
+            "**Undertaking letters and shoes** are compulsory.",
+            "Only the **team leader** will contact the event coordinator during matches."
+        ] },
+        { head: "ID cards", list: [
+            "Every player needs a **college ID card** for verification at the match.",
+            "Without a proper ID card, bring the **current year's fee receipt and a photo ID proof**."
+        ] },
+        { head: "Fair play", list: [
+            "A player can only play in a **single team**.",
+            "Any **violence** by a team member will disqualify the team.",
+            "**Verbal or physical abuse** towards referees, event heads, coordinators, audience or other teams may **disqualify every team and player involved**."
+        ] },
+        { head: "Decisions", list: [
+            "The **referee, umpire and event head** have the final decision in every sport.",
+            "Any other rules will be explained at the venue."
+        ] }
     ],
     // Other colleges: fees and prize pools as in the rulebook. Only inter-college events have a prize pool; VCET and faculty events have medals.
     fees: [
@@ -61,176 +71,228 @@ const RULEBOOK = {
         {
             sport: 'Carrom Singles', match: 'carrom', tagline: 'Aim. Strike. Conquer.', tags: ['1 player', 'Elimination', 'Standard rules'],
             rules: [
-                'Standard carrom rules are followed.',
-                'Players report 30 minutes before the match.',
-                "The referee's decision is final. No arguments.",
-                'Other rules are announced on the spot.',
-                'If you are also in other sports, tell the organisers beforehand with your name and the other sports.',
-                'Only the actual players go in the group, not coordinators or representatives.',
-                'A player who does not arrive on time is disqualified from the round.',
-                'College ID and a government ID are compulsory.'
+                { head: "Match day", list: [
+                    "**Standard carrom rules** will be followed.",
+                    "**College ID and Government ID** are compulsory.",
+                    "Players who do not come on time will be **disqualified from the round**."
+                ] },
+                { head: "Playing other sports too?", list: [
+                    "Tell the organizers **beforehand** in the group, with your name and the other sports.",
+                    "Only the **actual players** should be in the group, not coordinators or representatives."
+                ] }
             ]
         },
         {
             sport: 'Carrom Doubles', match: 'carrom', tagline: 'Strike. Aim. Win.', tags: ['2 players', 'Same college', 'Elimination'],
             rules: [
-                'Standard carrom rules are followed.',
-                'Players report 30 minutes before the match.',
-                'Both players in a pair must be from the same college.',
-                'A player cannot appear in more than one pair.',
-                'If you are also in other sports, tell the organisers beforehand with your name and the other sports.',
-                'A pair that does not arrive on time is disqualified from the round.',
-                "The referee's decision is final. No arguments.",
-                'Other rules are announced on the spot.'
+                { head: "Match day", list: [
+                    "Both players must be from the **same college**.",
+                    "**Standard carrom rules** will be followed.",
+                    "Teams that do not come on time will be **disqualified from the round**."
+                ] },
+                { head: "Playing other sports too?", list: [
+                    "Tell the organizers **beforehand** in the group, with your name and the other sports."
+                ] }
             ]
         },
         {
             sport: 'Chess', match: 'chess', tagline: 'Strategy beyond limits.', tags: ['Knockout', 'FIDE rules', 'Rapid 10 min'],
             rules: [
-                'Knockout matches.',
-                'All FIDE rules apply.',
-                '10-minute rapid games, no increment. The final is 15 minutes.',
-                'Ties are decided by 5+0 tie-break games.',
-                'Players report 30 minutes before the match.',
-                "In any dispute, the event head's decision is final.",
-                'The number of rounds depends on the number of players.',
-                'College ID and a government ID are compulsory.'
+                { head: "Match format", list: [
+                    "**Knockout** matches, with all **FIDE rules**.",
+                    "**10 minute rapid** games, no increment.",
+                    "Final game: **15 minutes**.",
+                    "Ties are decided by **5+0 tie-break** games."
+                ] },
+                { head: "Match day", list: [
+                    "**College ID and Government ID** are compulsory."
+                ] }
             ]
         },
         {
             sport: 'Badminton', match: 'badminton', tagline: 'Play. Rally. Compete. Repeat.', tags: ['Singles / doubles', 'Standard rules'],
             rules: [
-                'Report to either event head before your scheduled match.',
-                'All standard badminton rules apply.',
-                "The umpire's decision is final.",
-                'Players without non-marking gym shoes play barefoot.',
-                'Shorts, track pants or skirts are fine. T-shirts must have sleeves.',
-                'Underhand, diagonal service is compulsory.',
-                'Touching the net with the racket or body is not allowed.',
-                'The shuttle must land inside the court lines. Double hits or carries are faults.',
-                'Clear any doubts before the match. Other instructions are given at the venue.'
+                { head: "Match day", list: [
+                    "Report to **either event head** before your scheduled match."
+                ] },
+                { head: "What to wear", list: [
+                    "**Gym soled shoes**. Players without them will have to play barefoot.",
+                    "Shorts, trackpants or skirts, with a **sleeved T-shirt**."
+                ] },
+                { head: "On court", list: [
+                    "**Standard badminton rules** will be followed.",
+                    "Service must be **underhand and diagonal**.",
+                    "**No touching the net** with the racket or body.",
+                    "Double hit or carry is not allowed."
+                ] }
             ]
         },
         {
             sport: "Table Tennis", match: "table tennis", tagline: "Spin. Smash. Score.", tags: ["Best of 3 sets", "11 points"],
             rules: [
-                "Every match is best of 3 sets, and every set is to 11 points.",
-                "Each player serves twice in a row, then the serve changes. The referee tosses to decide the first serve.",
-                "At 10-all, the first to win 2 points in a row takes the set. Serves alternate during this.",
-                "A serve that touches the net is played again.",
-                "Two touches in a row by the same player is a foul. Touching the ball with the body is not allowed.",
-                "On serve, the ball bounces only on the right half of the table for both server and receiver.",
-                "Doubles: both players must be from the same class. After your two serves, swap sides with your partner.",
-                "A player cannot appear in more than one team.",
-                "The referee's decision is final."
+                { head: "Match format", list: [
+                    "**Best of 3 sets**, each set of **11 points**.",
+                    "At **10-all**, the player who scores **2 consecutive points** wins. Service alternates during this."
+                ] },
+                { head: "Service", list: [
+                    "The **toss** decides the 1st service. After that, service changes **every 2 serves**.",
+                    "Net touch on service is a **re-serve**."
+                ] },
+                { head: "Doubles", list: [
+                    "Both players must be from the **same class**.",
+                    "On service, the ball must bounce on the **right half** of the table on both sides.",
+                    "After your two serves, **swap sides** with your partner."
+                ] },
+                { head: "Fouls", list: [
+                    "**2 touches in a row** by the same player.",
+                    "Body touch."
+                ] }
             ]
         },
         {
             sport: 'Kabaddi', match: 'kabaddi', tagline: 'Kabaddi is a state of mind.', tags: ['7 + 5 squad', 'Pro Kabaddi rules', '2 × 10 min'],
             rules: [
-                'Squad of 7 players plus 5 substitutes.',
-                'All team members must be from the same department.',
-                'Played on the mat. Shoes are compulsory.',
-                'Only 5 substitutions are allowed in a match.',
-                'Pro Kabaddi rules apply.',
-                'Two halves of 10 minutes with a 3-minute break.',
-                '2 timeouts in each half.',
-                'A tie is decided by 5 raids each.',
-                "The referee's decision is final in matches. The event head decides on any other issue."
+                { head: "Match format", list: [
+                    "**Pro Kabaddi rules**, played on the **mat**.",
+                    "Two halves of **10 min**, with a **3 min break**.",
+                    "A tie is decided by **5 raids each**."
+                ] },
+                { head: "Teams", list: [
+                    "All players must be from the **same department**.",
+                    "Only **5 substitutions** in a match and **2 timeouts** in each half."
+                ] }
             ]
         },
         {
             sport: 'Rink Football', match: 'rink football', tagline: 'Small court, bigger passion.', tags: ['6 + 3 squad', 'On turf', '2 × 10 min'],
             rules: [
-                'Squad of 6 players plus 3 substitutes.',
-                'A player cannot play for 2 or more teams.',
-                'A tie goes to 3 penalties each, then sudden death.',
-                'Two halves of 10 minutes with a 5-minute break.',
-                'Teams report 30 minutes before their match or are disqualified.',
-                'No decision is changed because of video from spectators or players.',
-                "The event head's decision is final.",
-                'Matches are played on turf. Other rules are explained on the spot.'
+                { head: "Match format", list: [
+                    "Two halves of **10 min**, with a **5 min break**.",
+                    "Matches will be played on **turf**.",
+                    "If it is a tie, each side gets **3 penalties**.",
+                    "If it is still a tie, **sudden death** will be declared."
+                ] },
+                { head: "Remember", list: [
+                    "Teams that do not report **30 mins before** their match will be **disqualified**.",
+                    "No decision will be changed because of **video footage** from spectators or players."
+                ] }
             ]
         },
         {
             sport: 'Tug of War', match: 'tug', tagline: 'Same spirit. Brighter tomorrow.', tags: ['6 + 3 squad', 'Best of 3 rounds', '540 kg / 480 kg'],
             rules: [
-                'Team of 6 plus 3 substitutes.',
-                '3 rounds. The team that wins 2 rounds wins.',
-                'Maximum team weight: 540 kg for boys, 480 kg for girls.',
-                'Lifting backward and dropping to the ground earns a caution.',
-                'Both hands stay on the rope at all times. Resting a hand on the ground or pushing along it earns a caution.',
-                'Teams may not suddenly let go of the rope to make the other team fall.',
-                'Only the anchor may wrap the rope around their body.',
-                'Two warnings in one pull can be given before disqualification.',
-                'Shoes are compulsory. The team leader signs the undertaking form before the match.',
-                "The referee's decision is final."
+                { head: "Match format", list: [
+                    "**Best of 3 rounds**.",
+                    "Maximum team weight: **540kg for boys**, **480kg for girls**."
+                ] },
+                { head: "On the rope", list: [
+                    "**Both hands** shall be on the rope at all times.",
+                    "Only the **anchor** may wrap the rope around the body.",
+                    "Do not suddenly **let go of the rope** to make the other team fall."
+                ] },
+                { head: "Cautions", list: [
+                    "Lifting backward and **dropping to the ground**.",
+                    "Resting a hand on the ground, or **pushing along the ground** while pulling.",
+                    "After **two warnings** in any one pull, a team can be disqualified."
+                ] }
             ]
         },
         {
             sport: 'Volleyball', match: 'volley', tagline: 'Rise. Spike. Win.', tags: ['6 + 3 squad', 'Best of 3 sets', '15 / 21 points'],
             rules: [
-                'Matches are best of three sets.',
-                'Squad of 6 players plus 3 substitutes.',
-                'If the match goes to a third set, a toss decides the serve.',
-                'Only 2 time-outs per set.',
-                'No rotation rules.',
-                'A full leg crossing the centre line is a foul.',
-                'The ball must cross the net within 3 touches. Two touches in a row by one player is a foul.',
-                'Sets are to 15 or 21 points. At 14-all or 20-all, a set needs a 2-point lead.',
-                '3 players on the team serve.',
-                "The referee's decision is final. Other rules are explained on the spot."
+                { head: "Match format", list: [
+                    "**Best of three sets**, played to **15/21 points**.",
+                    "At **14-all or 20-all**, a set needs a **2-point lead**.",
+                    "If the match goes to a third set, the **toss** decides the service.",
+                    "Only **2 time-outs** in each set."
+                ] },
+                { head: "Play", list: [
+                    "**No rotation** rules.",
+                    "**3 players** on the team shall serve.",
+                    "The ball should go to the opponent's court in **max 3 touches**."
+                ] },
+                { head: "Fouls", list: [
+                    "**Full-leg crossing** of the center line.",
+                    "**2 touches in a row** by the same player."
+                ] }
             ]
         },
         {
             sport: "Arm Wrestling", match: "arm wrestling", tagline: "Same spirit. Brighter tomorrow.", tags: ["Individual", "4 weight categories"],
             interRules: [
-                "Prize in each category with 10 or more players: ₹1,000 for 1st and ₹500 for 2nd.",
-                "Prize in a category with 5 to 9 players: ₹500 for 1st and ₹300 for 2nd."
+                { head: "Prizes in each category", list: [
+                    "**10 or more players**: ₹1,000 for 1st and ₹500 for 2nd.",
+                    "**5 to 9 players**: ₹500 for 1st and ₹300 for 2nd."
+                ] }
             ],
             rules: [
-                "Four weight categories: under 65 kg, under 75 kg, under 85 kg and open.",
-                "A category with fewer than 5 players is merged with another category.",
-                "Both players keep their shoulders square before the match starts.",
-                "Start with at least one foot on the ground. After the \"go\", both feet may leave the ground.",
-                "To win, press your opponent's palm to the touchpad.",
-                "Bending the wrist, moving the fingers or re-gripping after the referee sets the grip is a foul.",
-                "A false start or an intentional slip-out is a foul. A second foul loses the match.",
-                "The thumb knuckles of both players stay visible to the referee. No twisting the wrist before the start.",
-                "Your body may not touch your hand at any time.",
-                "The referee's decision is final."
+                { head: "Weight categories", list: [
+                    "**Under 65 kg**, **under 75 kg**, **under 85 kg** and **open**.",
+                    "A category with **less than 5 players** is merged with another category."
+                ] },
+                { head: "The match", list: [
+                    "Shoulders must be in a **square position** before the match starts.",
+                    "Thumb knuckles must be visible, with **no twisting of the wrist** before the start.",
+                    "Touch the **opponent's palm to the touchpad** to win."
+                ] },
+                { head: "Fouls", list: [
+                    "Bending the wrist, moving the fingers or **re-gripping** after the referee sets the grip.",
+                    "A **false start**, or an intentional **slip-out**.",
+                    "Touching your body to your hand.",
+                    "A **second foul** forfeits the match."
+                ] }
             ]
         },
         {
             sport: "HYROX", match: "hyrox", tagline: "Same spirit. Brighter tomorrow.", tags: ["Teams of 2", "3 categories"],
             rules: [
-                "Three categories: boys (2 boys), girls (2 girls) and mixed (1 boy and 1 girl).",
-                "VCET and other college teams use the same form.",
-                "Warm up first. Then run 200 m before every station below, and 200 m again to finish.",
-                "Station 1: car deadlift, 30 reps.",
-                "Station 2: sled pull and sled push.",
-                "Station 3: yoke carry, 50 m.",
-                "Station 4: round-round farmer's carry, 10 rounds.",
-                "Station 5: sand ball throw.",
-                "All other rules are explained at the venue."
+                { head: "Categories", list: [
+                    "**Boys**: 2 boys.",
+                    "**Girls**: 2 girls.",
+                    "**Mixed**: 1 boy and 1 girl."
+                ] },
+                { head: "The race", list: [
+                    "Start with a **warmup**, then **run 200M before each station**.",
+                    "**Car Deadlift**: 30 reps.",
+                    "**Sled pull and Sled push**.",
+                    "**Yoke carry**: 50M.",
+                    "**Round round farmers carry**: 10 rounds.",
+                    "**Sand ball throw**.",
+                    "**Final run**: 200M."
+                ] }
             ]
         },
         {
             sport: "Deadlift", match: "deadlift", tagline: "Same spirit. Brighter tomorrow.", tags: ["Individual", "3 attempts", "GL points"],
             rules: [
-                "Weight categories: below 65 kg, 65–75 kg, 75–85 kg and above 85 kg.",
-                "Each lifter gets 3 attempts.",
-                "Give your next attempt to the score table within 1 minute. If you are late, 2.5 kg is added after a good lift, or the same weight is repeated after a failed one.",
-                "Face the front of the platform, with the bar flat in front of your feet.",
-                "Finish standing straight, knees locked and shoulders back.",
-                "Do not lower the bar until the referee lowers an arm and says \"DOWN\".",
-                "The winner is decided by the GL Point System.",
-                "Every lifter signs an undertaking in front of the event head, and a photo is taken while signing. The College Sports Committee is not responsible for injuries."
+                { head: "Weight categories", list: [
+                    "**Below 65 kg**, **65–75 kg**, **75–85 kg** and **above 85 kg**.",
+                    "The winner is decided by the **GL Point System**."
+                ] },
+                { head: "Attempts", list: [
+                    "Each lifter gets **3 attempts**.",
+                    "Submit your next attempt **within 1 minute**. If late, **2.5 kg is added** after a successful lift, or the same weight is repeated after a failed one."
+                ] },
+                { head: "The lift", list: [
+                    "Face the front of the platform, with the bar flat in front of your feet.",
+                    "Finish standing erect, **knees locked** and **shoulders back**.",
+                    "Do not lower the bar before the referee's **“DOWN”** signal."
+                ] },
+                { head: "Safety", list: [
+                    "Lifters must **sign an undertaking** in front of the Event Head. A photograph will be taken.",
+                    "The College Sports Committee will not be responsible for injuries."
+                ] }
             ]
         }
     ],
     contact: { name: 'Pranav Balgude', phone: '+91 92211 01444' }
 };
+
+// Rules grouped under their headings, with **key words** in bold
+function rulesHtml(groups) {
+    const line = x => escapeHtml(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    return groups.map(g => `<div class="rg"><h5>${escapeHtml(g.head)}</h5><ul>${g.list.map(x => `<li>${line(x)}</li>`).join('')}</ul></div>`).join('');
+}
 
 let ruleSport = 0;
 
@@ -240,8 +302,8 @@ function renderRulebook() {
     const body = document.getElementById('rbSportRules');
     const fees = document.getElementById('rbFees');
     const modal = document.getElementById('rbModalRules');
-    if (modal) modal.innerHTML = RULEBOOK.common.map((r, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div><p>${escapeHtml(r)}</p></div></li>`).join('');
-    if (common) common.innerHTML = RULEBOOK.common.map((r, i) => `<li><span class="n">${i + 1}</span><span>${escapeHtml(r)}</span></li>`).join('');
+    if (modal) modal.innerHTML = rulesHtml(RULEBOOK.common);
+    if (common) common.innerHTML = rulesHtml(RULEBOOK.common);
     if (chips) chips.innerHTML = RULEBOOK.sports.map((s, i) => `<button class="${i === ruleSport ? 'active' : ''}" onclick="ruleSport=${i}; renderRulebook()">${escapeHtml(s.sport)}</button>`).join('');
     const s = RULEBOOK.sports[ruleSport];
     if (body && s) body.innerHTML = `
@@ -250,7 +312,7 @@ function renderRulebook() {
             <p>${escapeHtml(s.tagline)}</p>
             <div class="rb-tags">${s.tags.map(t => `<span>${escapeHtml(t)}</span>`).join('')}</div>
         </div>
-        <ol class="rb-list">${s.rules.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ol>`;
+        <div class="rules-g">${rulesHtml(s.rules)}</div>`;
     if (fees) fees.innerHTML = `
         <thead><tr><th>Event</th><th>Team</th><th>Entry fee</th><th>Prize pool</th></tr></thead>
         <tbody>${RULEBOOK.fees.map(f => `<tr><td class="strong">${escapeHtml(f.event)}</td><td class="num">${escapeHtml(f.team)}</td><td class="num">${escapeHtml(f.fee)}</td><td class="num">${escapeHtml(f.prize)}</td></tr>`).join('')}</tbody>`;

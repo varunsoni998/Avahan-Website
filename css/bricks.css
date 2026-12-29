@@ -468,3 +468,11 @@ html.modal-open body { overflow: hidden; }
     .st-stage { margin-top: -38px; margin-bottom: -11%; }
     .faculty-strip .wrap { padding-block: 9px; } .faculty-strip b { font-size: 22px; } .faculty-strip span { font-size: 12.5px; line-height: 16px; margin-top: 3px; } .faculty-strip a { min-height: 44px; }
 }
+
+/* Rules, grouped under headings like the rulebook */
+.rules-g { display: grid; gap: 16px; margin-top: 12px; }
+.rules-g h5 { margin: 0 0 6px; font: 400 18px/1.2 var(--font-display, Anton), Impact, sans-serif; letter-spacing: .3px; color: #7a1021; }
+.rules-g ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.rules-g li { position: relative; padding-left: 20px; font-size: 16px; line-height: 1.45; }
+.rules-g li::before { content: ""; position: absolute; left: 0; top: .5em; width: 9px; height: 9px; border-radius: 2px; background: #b3202c; }
+.rules-g li b { font-weight: 700; }

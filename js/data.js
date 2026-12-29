@@ -458,7 +458,7 @@ const AVAHAN_DEFAULT_DATA = {
             minPlayers: 1,
             maxPlayers: 1,
             fee: "Free for VCET Students",
-            rules: "Shoulders square before start. At least one foot on ground. Touchpad pin required to win.",
+            rules: "",
             heads: "Dhruv Gharat (+91 72761 28403) | Dhruv Kotian (+91 92842 19008)",
             intra: true,
             inter: true,

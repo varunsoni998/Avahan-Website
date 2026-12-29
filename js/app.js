@@ -597,15 +597,15 @@ function openEventModal(tournamentId) {
             <div class="ev-rules">
                 ${sportRules.length > 1 ? `<b class="ev-sub">${escapeHtml(r.sport)}</b>` : ''}
                 <div class="rb-tags">${r.tags.map(t => `<span>${escapeHtml(t)}</span>`).join('')}</div>
-                <ol class="rb-list">${[...(mode === 'inter' && r.interRules || []), ...r.rules].map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>
+                <div class="rules-g">${rulesHtml(mode === 'inter' && r.interRules ? [r.rules[0], ...r.interRules, ...r.rules.slice(1)] : r.rules)}</div>
             </div>`).join('') : ''}
         ${tourn.rules ? `<p class="ev-note"><i data-lucide="info"></i><span>${escapeHtml(tourn.rules)}</span></p>` : ''}
         ${!sportRules.length && !tourn.rules ? `<p class="ev-note"><i data-lucide="info"></i><span>Detailed rules for this event are in the full rulebook PDF.</span></p>` : ''}
 
-        <details class="ev-common">
-            <summary>Common rules for every sport (${(typeof RULEBOOK !== 'undefined' ? RULEBOOK.common.length : 0)})</summary>
-            <ol class="rb-list">${(typeof RULEBOOK !== 'undefined' ? RULEBOOK.common : []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>
-        </details>
+        ${typeof RULEBOOK !== 'undefined' ? `<details class="ev-common">
+            <summary>Common rules for every sport</summary>
+            <div class="rules-g">${rulesHtml(RULEBOOK.common)}</div>
+        </details>` : ''}
 
         ${heads.length ? `<h4 class="ev-h">Event heads</h4>
         <div class="ev-heads">${heads.map(h => { const tel = telOf(h); const name = h.replace(/\(.*?\)/, '').trim();
