@@ -629,6 +629,8 @@ const AVAHAN_DEFAULT_DATA = {
 const SITE_LINKS = {
     waCommunity: 'https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB',
     waIntra: '', waInter: '', waFaculty: '',      // squad groups
+    qrIntra: '', qrInter: '', qrFaculty: '',      // payment scanners, shown inside the Google Forms
+    payIntra: '', payInter: '', payFaculty: '',        // UPI ID or a note under the scanner
     payName: 'Pranav Balgude', payRole: 'Treasurer', payPhone: '+91 92211 01444',   // who to call about a payment
     groupPhoto: ''
 };

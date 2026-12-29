@@ -112,16 +112,30 @@ document.getElementById('adminPersonForm')?.addEventListener('submit', e => {
 });
 
 /* ---------- Payment contact and WhatsApp groups ---------- */
+/* The scanners and group links also go into the Google Forms: a script in the owner's Google account
+   (Apps Script, extras_) reads them from here every 5 minutes. Keep the names qr…, pay… and wa… in step with it. */
+const PAY_SIDES = [['Intra', 'Intra', 'VCET departments'], ['Inter', 'Inter', 'Other colleges, and the shared HYROX form'], ['Faculty', 'Faculty', 'Faculty forms']];
+function setScanner(k, input) { uploadCloudPhoto(input, 1000, 200000, getStore().site['qr' + k], (s, ref) => { s.site['qr' + k] = ref; return true; }); }
+function clearScanner(k) { removeCloudPhoto('Remove this payment scanner?', getStore().site['qr' + k], s => { s.site['qr' + k] = ''; }); }
+
 function renderAdminLinks() {
-    const pay = document.getElementById('adminPayContact'), wa = document.getElementById('adminWaLinks');
-    if (!pay || !wa) return;
+    const scan = document.getElementById('adminScanners'), pay = document.getElementById('adminPayContact'), wa = document.getElementById('adminWaLinks');
+    if (!scan || !pay || !wa) return;
     const typing = document.activeElement;
-    if (typing && typing.tagName === 'INPUT' && typing.closest('#adminTab-links')) return;
+    if (typing && typing.tagName === 'INPUT' && typing.type !== 'file' && typing.closest('#adminTab-links')) return;
     const store = getStore(), site = store.site;
     const box = (key, label, hint) => `<div class="field"><label for="${key}">${label}</label>
         <input id="${key}" class="input" maxlength="60" value="${escapeHtml(site[key] || '')}" placeholder="${hint}" onchange="setSiteText('${key}', this)" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
+    scan.innerHTML = `<h4><i data-lucide="qr-code"></i>Payment scanners</h4>
+        <p class="muted" style="margin:0 0 14px">Shown inside the Google Forms, not on the website. A new scanner reaches every form in about 5 minutes. Until then the forms say “Coming soon”.</p>
+        <div class="scan-grid">${PAY_SIDES.map(([k, name, note]) => { const qr = site['qr' + k]; return `<div>
+            <b>${name}</b><span class="muted">${note}</span>
+            <div class="photo-box">${qr ? photoTag(qr, name + ' payment scanner') : '<span>No scanner yet</span>'}</div>
+            <div class="btn-row">${uploadBtn(qr ? 'Change' : 'Upload', `setScanner('${k}', this)`)}${qr ? `<button class="btn btn-ghost btn-sm" onclick="clearScanner('${k}')"><i data-lucide="trash-2"></i>Remove</button>` : ''}</div>
+            ${box('pay' + k, 'UPI ID (optional)', 'name@bank')}
+        </div>`; }).join('')}</div>`;
     pay.innerHTML = `<h4><i data-lucide="phone"></i>Contact for payment issues</h4>
-        <p class="muted" style="margin:0 0 14px">Shown on the Intra and Inter pages. It saves by itself. Empty the name to hide the card.</p>
+        <p class="muted" style="margin:0 0 14px">Shown on the Intra and Inter pages and in the forms. It saves by itself. Empty the name to hide the card.</p>
         <div class="pay-fields">${box('payName', 'Name', 'Full name')}${box('payRole', 'Post', 'Treasurer')}${box('payPhone', 'Phone', '+91 00000 00000')}</div>`;
     const row = (label, sub, value, call, aria) => `<div class="row link-row"><div class="main"><div style="min-width:0"><b>${escapeHtml(label)}</b><span>${sub}</span></div></div>
         <input class="input" type="url" value="${escapeHtml(value || '')}" placeholder="https://chat.whatsapp.com/" aria-label="WhatsApp link: ${escapeHtml(aria || label)}" onchange="${call}" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
@@ -129,7 +143,7 @@ function renderAdminLinks() {
     const sports = (mode, k) => (store.tournaments || []).filter(t => sportOpenFor(t, mode))
         .map(t => row(t.sport, t['wa' + k] ? 'On the website' : 'Shows “Link soon”', t['wa' + k], `setSportWa('${t.id}', 'wa${k}', this)`, `${t.sport}, ${mode}`)).join('');
     wa.innerHTML = `<h4><i data-lucide="message-circle"></i>WhatsApp groups</h4>
-        <p class="muted" style="margin:0 0 14px">Paste a link and it saves by itself. Empty a box to remove the link.</p>
+        <p class="muted" style="margin:0 0 14px">Paste a link and it saves by itself. It shows on the website at once and in that sport’s form in about 5 minutes. Empty a box to remove it.</p>
         <p class="list-title">Intra: one group for each sport</p>
         <div class="rows tall" id="waIntraRows">${sports('intra', 'Intra')}</div>
         <p class="list-title" style="margin-top:22px">Inter: one group for each sport</p>
@@ -141,6 +155,7 @@ function renderAdminLinks() {
             ${row('All visiting squads (optional)', st(site.waInter), site.waInter, "setWaLink('waInter', this)")}
             ${row('Faculty group', st(site.waFaculty), site.waFaculty, "setWaLink('waFaculty', this)")}
         </div>`;
+    fillPhotos(scan);
     refreshIcons();
 }
 
