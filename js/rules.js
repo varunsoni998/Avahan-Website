@@ -69,29 +69,17 @@ const RULEBOOK = {
     ],
     sports: [
         {
-            sport: 'Carrom Singles', match: 'carrom', tagline: 'Aim. Strike. Conquer.', tags: ['1 player', 'Elimination', 'Standard rules'],
+            sport: 'Carrom', match: 'carrom', tagline: 'Aim. Strike. Conquer.', tags: ['Singles or doubles', 'Elimination', 'Standard rules'],
             rules: [
                 { head: "Match day", list: [
                     "**Standard carrom rules** will be followed.",
                     "**College ID and Government ID** are compulsory.",
+                    "In doubles, both players must be from the **same college**.",
                     "Players who do not come on time will be **disqualified from the round**."
                 ] },
                 { head: "Playing other sports too?", list: [
                     "Tell the organizers **beforehand** in the group, with your name and the other sports.",
                     "Only the **actual players** should be in the group, not coordinators or representatives."
-                ] }
-            ]
-        },
-        {
-            sport: 'Carrom Doubles', match: 'carrom', tagline: 'Strike. Aim. Win.', tags: ['2 players', 'Same college', 'Elimination'],
-            rules: [
-                { head: "Match day", list: [
-                    "Both players must be from the **same college**.",
-                    "**Standard carrom rules** will be followed.",
-                    "Teams that do not come on time will be **disqualified from the round**."
-                ] },
-                { head: "Playing other sports too?", list: [
-                    "Tell the organizers **beforehand** in the group, with your name and the other sports."
                 ] }
             ]
         },
