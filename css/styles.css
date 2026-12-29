@@ -2231,3 +2231,23 @@ details.add-sport[open] > summary { margin-bottom: 16px; }
 @media (min-width: 1024px) { .section-head > div:first-child { flex: 1 1 auto; } }
 @media (max-width: 1023px) { .section-head > div:first-child { width: 100%; } }
 @media (max-width: 760px) { .win-stats.waiting { justify-content: flex-start; } .win-stats.waiting img { width: 130px; } .win-grid:has(.soon) { grid-template-columns: 1fr 1fr; column-gap: 14px; } .win-card.soon .win-body { padding: 12px; } .win-card.soon h3 { font-size: 22px; } }
+
+/* Faculty: strip under the stadium, page and admin tab */
+.faculty-strip { background: var(--yellow); color: var(--ink); border-bottom: var(--border); position: relative; z-index: 2; }
+.faculty-strip .wrap { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 18px; padding-bottom: 18px; }
+.faculty-strip b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; text-transform: uppercase; }
+.faculty-strip span { display: block; margin-top: 6px; font-size: 17px; font-weight: 600; }
+.faculty-strip a { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 48px; padding: 0 22px; background: var(--ink); color: #fff; border-radius: 10px; font-weight: 700; transition: transform var(--fast) var(--ease); }
+.faculty-strip a:hover { transform: translateY(-2px); } .faculty-strip a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.faculty-strip a svg { width: 18px; height: 18px; }
+@media (max-width: 700px) { .faculty-strip b { font-size: 26px; } .faculty-strip span { font-size: 14px; line-height: 19px; } .faculty-strip a { padding: 0 16px; } }
+.qr-frame.ask { background: var(--blue); color: #fff; } .qr-frame.ask span { color: #fff; }
+.adm-mode { grid-template-columns: repeat(3, 1fr); } .adm-mode button#admModeFaculty.active { background: var(--yellow); color: var(--ink); }
+@media (max-width: 640px) { .adm-mode button { flex-wrap: wrap; font-size: 13px; padding: 8px 6px; gap: 4px; } .adm-mode button svg { display: none; } }
+.check-line { display: flex !important; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; cursor: pointer; } .check-line input { width: 20px; height: 20px; accent-color: var(--red); }
+
+/* Entry fees on the sports pages */
+.fee-title { font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1; text-transform: uppercase; margin-bottom: 14px; }
+.fee-list { list-style: none; padding: 0; margin: 0 0 32px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 32px; }
+.fee-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1.5px solid var(--line); font-size: 16px; }
+.fee-list b { font-size: 18px; } .fee-note { margin: -16px 0 32px; font-size: 15px; color: var(--ink-2); }

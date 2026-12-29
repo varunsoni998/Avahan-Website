@@ -13,12 +13,51 @@ const RULEBOOK = {
         'Only the team leader contacts the event coordinator during matches.',
         'Verbal or physical abuse of referees, event heads, coordinators, the audience or other teams can disqualify every team and player involved.'
     ],
+    // Other colleges: fees from the committee's updated inter list (30 Dec 2026), prizes from the rulebook.
+    // HYROX is not in that list, so its fee is the rulebook's.
     fees: [
-        { event: 'Carrom Singles', team: '1', fee: '₹150', prize: '₹2,500' },
-        { event: 'Carrom Doubles', team: '2', fee: '₹300', prize: '₹3,500' },
-        { event: 'Chess', team: '1', fee: '₹150', prize: '₹2,500' },
-        { event: 'Badminton', team: '1 / 2', fee: '₹200–350', prize: '₹3,000–3,500' },
-        { event: 'Table Tennis', team: '1', fee: '₹150', prize: '₹2,500' }
+        { sport: 'carrom', event: 'Carrom singles', team: '1', fee: '₹150', prize: '₹1,000' },
+        { sport: 'carrom', event: 'Carrom mixed doubles', team: '2', fee: '₹300', prize: '₹2,000' },
+        { sport: 'chess', event: 'Chess', team: '1', fee: '₹150', prize: '₹1,500' },
+        { sport: 'table tennis', event: 'Table tennis', team: '2', fee: '₹300', prize: '₹1,000' },
+        { sport: 'badminton', event: 'Badminton singles', team: '1', fee: '₹200', prize: '₹1,500' },
+        { sport: 'badminton', event: 'Badminton doubles', team: '2', fee: '₹350', prize: '₹2,500' },
+        { sport: 'rink football', event: 'Rink football', team: '6+3', fee: '₹1,000', prize: '₹6,000' },
+        { sport: 'kabaddi', event: 'Kabaddi', team: '7+5', fee: '₹1,100', prize: '' },
+        { sport: 'tug of war', event: 'Tug of war', team: '6+3', fee: '₹800', prize: '₹4,000' },
+        { sport: 'volleyball', event: 'Volleyball', team: '6+3', fee: '₹800', prize: '₹6,000' },
+        { sport: 'arm wrestling', event: 'Arm wrestling', team: '1', fee: '₹150', prize: '₹2,000' },
+        { sport: 'hyrox', event: 'HYROX mixed doubles', team: '2', fee: '₹500', prize: '₹4,000' },
+        { sport: 'hyrox', event: 'HYROX boys doubles', team: '2', fee: '₹500', prize: '₹4,000' },
+        { sport: 'hyrox', event: 'HYROX girls doubles', team: '2', fee: '₹500', prize: '₹4,000' },
+        { sport: 'deadlift', event: 'Deadlift', team: '1', fee: '₹300', prize: '₹4,000' }
+    ],
+    // VCET departments and faculty: the committee's updated intra list (30 Dec 2026)
+    intraFees: [
+        { sport: 'carrom', event: 'Carrom singles', fee: '₹100' },
+        { sport: 'carrom', event: 'Carrom mixed doubles', fee: '₹200' },
+        { sport: 'carrom', event: 'Carrom departmental', fee: '₹300' },
+        { sport: 'chess', event: 'Chess', fee: '₹100' },
+        { sport: 'chess', event: 'Chess team of 3', fee: '₹180' },
+        { sport: 'table tennis', event: 'Table tennis singles', fee: '₹100' },
+        { sport: 'table tennis', event: 'Table tennis doubles', fee: '₹180' },
+        { sport: 'table tennis', event: 'Table tennis departmental', fee: '₹300' },
+        { sport: 'badminton', event: 'Badminton singles', fee: '₹150' },
+        { sport: 'badminton', event: 'Badminton doubles', fee: '₹250' },
+        { sport: 'badminton', event: 'Badminton mixed doubles', fee: '₹250' },
+        { sport: 'box cricket', event: 'Box cricket', fee: '₹600' },
+        { sport: 'overarm', event: 'Overarm cricket', fee: '₹800' },
+        { sport: 'kabaddi', event: 'Kabaddi', fee: '₹600' },
+        { sport: 'rink football', event: 'Rink football', fee: '₹600' },
+        { sport: 'volleyball', event: 'Volleyball', fee: '₹600' },
+        { sport: 'footvolley', event: 'Footvolley', fee: '₹600' },
+        { sport: 'throwball', event: 'Throwball', fee: '₹600' },
+        { sport: 'tug of war', event: 'Tug of war', fee: '₹600' },
+        { sport: 'arm wrestling', event: 'Arm wrestling', fee: '₹120' },
+        { sport: 'pickleball', event: 'Pickleball singles', fee: '₹100' },
+        { sport: 'pickleball', event: 'Pickleball doubles', fee: '₹200' },
+        { sport: 'hyrox', event: 'HYROX', fee: '₹500' },
+        { sport: 'deadlift', event: 'Deadlift', fee: '₹200' }
     ],
     sports: [
         {
@@ -75,11 +114,16 @@ const RULEBOOK = {
             ]
         },
         {
-            sport: 'Table Tennis', match: 'table tennis', tagline: 'Spin. Smash. Score.', tags: ['Singles', 'Best of 3', 'ITTF rules'],
+            sport: "Table Tennis", match: "table tennis", tagline: "Spin. Smash. Score.", tags: ["Best of 3 sets", "11 points"],
             rules: [
-                'Singles matches, best of 3 games.',
-                'ITTF rules apply.',
-                'Players report 30 minutes before the match.',
+                "Every match is best of 3 sets, and every set is to 11 points.",
+                "Each player serves twice in a row, then the serve changes. The referee tosses to decide the first serve.",
+                "At 10-all, the first to win 2 points in a row takes the set. Serves alternate during this.",
+                "A serve that touches the net is played again.",
+                "Two touches in a row by the same player is a foul. Touching the ball with the body is not allowed.",
+                "On serve, the ball bounces only on the right half of the table for both server and receiver.",
+                "Doubles: both players must be from the same class. After your two serves, swap sides with your partner.",
+                "A player cannot appear in more than one team.",
                 "The referee's decision is final."
             ]
         },
@@ -98,7 +142,7 @@ const RULEBOOK = {
             ]
         },
         {
-            sport: 'Rink Football', match: 'football', tagline: 'Small court, bigger passion.', tags: ['6 + 3 squad', 'On turf', '2 × 10 min'],
+            sport: 'Rink Football', match: 'rink football', tagline: 'Small court, bigger passion.', tags: ['6 + 3 squad', 'On turf', '2 × 10 min'],
             rules: [
                 'Squad of 6 players plus 3 substitutes.',
                 'A player cannot play for 2 or more teams.',
@@ -141,10 +185,41 @@ const RULEBOOK = {
             ]
         },
         {
-            sport: 'Arm Wrestling', match: 'arm wrestling', tagline: 'Pure strength.', tags: ['Individual'],
+            sport: "Arm Wrestling", match: "arm wrestling", tagline: "Same spirit. Brighter tomorrow.", tags: ["Individual"],
             rules: [
-                'Rules and weight categories are announced by the event heads on the spot.',
+                "Both players keep their shoulders square before the match starts.",
+                "Start with at least one foot on the ground. After the \"go\", both feet may leave the ground.",
+                "To win, press your opponent's palm to the touchpad.",
+                "Bending the wrist, moving the fingers or re-gripping after the referee sets the grip is a foul.",
+                "A false start or an intentional slip-out is a foul. A second foul loses the match.",
+                "The thumb knuckles of both players stay visible to the referee. No twisting the wrist before the start.",
+                "Your body may not touch your hand at any time.",
                 "The referee's decision is final."
+            ]
+        },
+        {
+            sport: "HYROX", match: "hyrox", tagline: "Same spirit. Brighter tomorrow.", tags: ["Teams of 2", "Mixed, boys or girls"],
+            rules: [
+                "Warm up first. Then run 200 m before every station below, and 200 m again to finish.",
+                "Station 1: car deadlift, 30 reps.",
+                "Station 2: sled pull and sled push.",
+                "Station 3: yoke carry, 50 m.",
+                "Station 4: round-round farmer's carry, 10 rounds.",
+                "Station 5: sand ball throw.",
+                "All other rules are explained at the venue."
+            ]
+        },
+        {
+            sport: "Deadlift", match: "deadlift", tagline: "Same spirit. Brighter tomorrow.", tags: ["Individual", "3 attempts", "GL points"],
+            rules: [
+                "Weight categories: below 65 kg, 65–75 kg, 75–85 kg and above 85 kg.",
+                "Each lifter gets 3 attempts.",
+                "Give your next attempt to the score table within 1 minute. If you are late, 2.5 kg is added after a good lift, or the same weight is repeated after a failed one.",
+                "Face the front of the platform, with the bar flat in front of your feet.",
+                "Finish standing straight, knees locked and shoulders back.",
+                "Do not lower the bar until the referee lowers an arm and says \"DOWN\".",
+                "The winner is decided by the GL Point System.",
+                "Every lifter signs an undertaking in front of the event head, and a photo is taken while signing. The College Sports Committee is not responsible for injuries."
             ]
         }
     ],

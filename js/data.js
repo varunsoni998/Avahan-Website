@@ -628,11 +628,26 @@ const AVAHAN_DEFAULT_DATA = {
 /* Links and scanners the committee fills in from Admin > Payment & links. Empty ones show a placeholder. */
 const SITE_LINKS = {
     waCommunity: 'https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB',
-    waIntra: '', waInter: '',          // squad groups
-    qrIntra: '', qrInter: '',          // payment scanner pictures
-    payIntra: '', payInter: '',        // UPI ID or a note under the scanner
+    waIntra: '', waInter: '', waFaculty: '',      // squad groups
+    qrIntra: '', qrInter: '', qrFaculty: '',      // payment scanner pictures
+    payIntra: '', payInter: '', payFaculty: '',        // UPI ID or a note under the scanner
     groupPhoto: ''
 };
+
+const RULEBOOK_HEADS = {
+    'tourn-carrom': 'Harsh (+91 90216 59867) | Mahek (+91 91362 28105)',
+    'tourn-chess': 'Harsh (+91 90216 59867) | Urvi (+91 91676 99551)',
+    'tourn-badminton': 'Aadinath (+91 88058 43454) | Swanandi (+91 99202 45833)',
+    'tourn-table-tennis': 'Kimaya (+91 96046 71980) | Sairaj (+91 85910 85685)',
+    'tourn-rink-football': 'Khustar (+91 85520 00036) | Hari (+91 78753 09962)',
+    'tourn-tugofwar': 'Milind (+91 99230 16679) | Vansh (+91 87999 45880)',
+    'tourn-volleyball': 'Hassan (+91 99304 45544) | Ninad (+91 73979 93444)',
+    'tourn-armwrestling': 'Varun (+91 84249 41255) | Sanskar (+91 89994 03757)',
+    'tourn-hyrox': 'Hari (+91 84249 41255) | Tanay (+91 83694 29193)',
+    'tourn-deadlift': 'Dhruv (+91 92842 19008) | Mayank (+91 83810 44535)'
+};
+
+const FACULTY_SPORTS = ['tourn-chess', 'tourn-carrom', 'tourn-table-tennis', 'tourn-box-cricket', 'tourn-girls-cricket'];
 
 /* Brings older saved data up to date: past editions are videos only, with a place for 2026 and 2024 */
 function upgradeStore(d) {
@@ -642,6 +657,21 @@ function upgradeStore(d) {
             if (!d.gallery.some(g => String(g.year) === y)) d.gallery.push({ id: `gal-${y}-aftermovie`, year: y, sport: 'Fest Aftermovie', type: 'video', title: `VCET AVAHAN ${y} Aftermovie`, caption: '', videoEmbedUrl: '', videoDirectUrl: '', thumb: '' });
         });
         d.v = 2;
+    }
+    if (d.v < 3) {   // the sports faculty can enter; changed in Admin > Sports & squads > Edit
+        (d.tournaments || []).forEach(t => { if (FACULTY_SPORTS.includes(t.id) && t.faculty === undefined) t.faculty = true; });
+        d.v = 3;
+    }
+    if (d.v < 4) {   // event heads and team sizes from the rulebook of 29 December 2026; its rules and fees are in js/rules.js
+        (d.tournaments || []).forEach(t => {
+            delete t.fee;
+            if (RULEBOOK_HEADS[t.id]) t.heads = RULEBOOK_HEADS[t.id];
+            if (RULEBOOK_HEADS[t.id] && !['tourn-badminton', 'tourn-chess'].includes(t.id)) t.rules = '';   // the full rules are in the rulebook
+            if (t.id === 'tourn-hyrox') { t.teamSize = 'Team of 2: mixed, boys or girls'; t.minPlayers = 2; }
+            if (t.id === 'tourn-carrom') { t.teamSize = 'Singles / Doubles'; t.minPlayers = 1; }
+            if (t.id === 'tourn-volleyball') t.inter = true;   // now in the inter fee list and the rulebook
+        });
+        d.v = 4;
     }
     d.site = Object.assign({}, SITE_LINKS, d.site || {});
     if (!Array.isArray(d.people) && typeof COMMITTEE !== 'undefined') d.people = COMMITTEE.map((m, i) => ({ id: 'm' + (i + 1), name: m.name, post: m.post || '', level: m.level, phone: m.phone || '', photo: m.photo || '' }));

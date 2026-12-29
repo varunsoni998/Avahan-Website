@@ -416,11 +416,13 @@ function renderAdminTournaments() {
     if (typeof renderGformPanel === 'function') renderGformPanel();
 
     const mode = (typeof REGV !== 'undefined' && REGV.mode) || 'intra';
-    const offered = (t, m) => m === 'inter' ? t.inter !== false : t.intra !== false;
+    const offered = sportOpenFor;
     const all = store.tournaments || [];
     const nI = document.getElementById('admModeIntraN'), nE = document.getElementById('admModeInterN');
     if (nI) nI.textContent = all.filter(t => offered(t, 'intra')).length;
     if (nE) nE.textContent = all.filter(t => offered(t, 'inter')).length;
+    const nF = document.getElementById('admModeFacultyN'); if (nF) nF.textContent = all.filter(t => offered(t, 'faculty')).length;
+    document.getElementById('admModeFaculty')?.classList.toggle('active', mode === 'faculty');
     document.getElementById('admModeIntra')?.classList.toggle('active', mode === 'intra');
     document.getElementById('admModeInter')?.classList.toggle('active', mode === 'inter');
 
@@ -439,7 +441,7 @@ function renderAdminTournaments() {
         </div>`;
     };
     const shown = all.filter(t => offered(t, mode));
-    if (!shown.length) { list.innerHTML = `<p class="muted" style="font-weight:600">No sports are open to ${mode === 'inter' ? 'other colleges' : 'VCET departments'} yet. Add one below, or edit a sport and change "Who can register".</p>`; refreshIcons(); return; }
+    if (!shown.length) { list.innerHTML = `<p class="muted" style="font-weight:600">No sports are open to ${REG_GROUPS[mode].name} yet. Add one below, or edit a sport and change "Who can register".</p>`; refreshIcons(); return; }
     list.innerHTML = shown.map(t => `
         <div class="row sport-row">
             <div class="main">
@@ -471,6 +473,7 @@ function editTournament(id) {
         admTournVenue: t.venue, admTournSize: t.teamSize,
         admTournMin: t.minPlayers, admTournHeads: t.heads
     }, id, t.name);
+    document.getElementById('admTournFaculty').checked = t.faculty === true;
 }
 
 const adminTournForm = document.getElementById('adminTournForm');
@@ -483,7 +486,7 @@ if (adminTournForm) {
         const sport = document.getElementById('admTournSport').value.trim();
         const eventDates = 'Jan 14 - Jan 17, 2027';
         const who = document.getElementById('admTournWho').value;
-        const intra = who !== 'inter', inter = who !== 'intra';
+        const intra = who !== 'inter', inter = who !== 'intra', faculty = document.getElementById('admTournFaculty').checked;
         const interFee = document.getElementById('admTournFee').value.trim();
         const prize = document.getElementById('admTournPrize') ? document.getElementById('admTournPrize').value.trim() : '';
         const venue = document.getElementById('admTournVenue').value.trim() || 'College Grounds';
@@ -500,7 +503,7 @@ if (adminTournForm) {
         if (editId) {
             const t = (store.tournaments || []).find(x => x.id === editId);
             if (!t) { endEdit('adminTournForm'); adminToast('This sport was deleted by someone else.', 'err'); return; }
-            Object.assign(t, { name, sport, venue, teamSize, minPlayers, heads, intra, inter, interFee, prize }, banner ? { banner } : {});
+            Object.assign(t, { name, sport, venue, teamSize, minPlayers, heads, intra, inter, faculty, interFee, prize }, banner ? { banner } : {});
             saveStore(store);
             endEdit('adminTournForm');
             renderAdminTournaments(); renderTournaments(); renderSportsTape();
@@ -523,6 +526,7 @@ if (adminTournForm) {
             heads,
             intra,
             inter,
+            faculty,
             interFee, prize,
             status: "OPEN",
             banner

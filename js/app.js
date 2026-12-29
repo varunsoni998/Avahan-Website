@@ -406,9 +406,14 @@ function shareArticle(title) {
 // =========================================================================
 // 3. REGISTRATIONS & TOURNAMENTS
 // =========================================================================
-// Registration is split into VCET departments (intra) and other colleges (inter)
-let regMode = document.body.dataset.regMode === 'inter' ? 'inter' : 'intra';   // intra.html or inter.html
-function sportOpenFor(t, mode) { return mode === 'inter' ? t.inter !== false : t.intra !== false; }
+// Registration is split into VCET departments (intra), other colleges (inter) and faculty
+const REG_GROUPS = {
+    intra: { name: 'VCET departments', squads: 'VCET squads', site: 'Intra' },
+    inter: { name: 'other colleges', squads: 'Visiting squads', site: 'Inter' },
+    faculty: { name: 'faculty', squads: 'Faculty', site: 'Faculty' }
+};
+let regMode = REG_GROUPS[document.body.dataset.regMode] ? document.body.dataset.regMode : 'intra';   // intra.html, inter.html or faculty.html
+function sportOpenFor(t, mode) { return mode === 'faculty' ? t.faculty === true : t[mode] !== false; }
 
 function renderTournaments() {
     const store = getStore();
@@ -418,12 +423,14 @@ function renderTournaments() {
     const all = store.tournaments || [];
     const tournaments = all.filter(t => sportOpenFor(t, regMode));
     const note = document.getElementById('regModeNote');
-    if (note) note.innerHTML = regMode === 'intra'
+    if (note) note.innerHTML = regMode === 'faculty'
+        ? `<i data-lucide="info"></i><span>One form per entry. For doubles and box cricket, one person fills in the form for the whole team.</span>`
+        : regMode === 'intra'
         ? `<i data-lucide="info"></i><span>Each department can enter up to <b>${DEPT_TEAM_LIMIT.default} teams</b> per sport (<b>ASH ${DEPT_TEAM_LIMIT.ASH}</b>). When a department is full, it disappears from that sport's form.</span>`
         : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. The payment scanner and the WhatsApp group are below the sports.</span>`;
 
     if (!tournaments.length) {
-        grid.innerHTML = `<p class="reg-empty">No sports are open to ${regMode === 'inter' ? 'other colleges' : 'VCET departments'} yet.</p>`;
+        grid.innerHTML = `<p class="reg-empty">No sports are open to ${REG_GROUPS[regMode].name} yet.</p>`;
         refreshIcons();
         return;
     }
@@ -445,14 +452,14 @@ function renderTournaments() {
                     <h3>${escapeHtml(tourn.name)}</h3>
                 </div>
                 <ul class="facts">
-                    <li><i data-lucide="users"></i><span>${escapeHtml(tourn.teamSize || 'Open squad')}</span></li>
+                    <li><i data-lucide="users"></i><span>${escapeHtml(sizeText(tourn, regMode))}</span></li>
                     <li><i data-lucide="map-pin"></i><span>${escapeHtml(tourn.venue || 'VCET ground')}</span></li>
-${regMode === 'inter' && tourn.interFee ? `                    <li><i data-lucide="indian-rupee"></i><span>Entry ${escapeHtml(tourn.interFee)}</span></li>
-` : ''}                </ul>
+                    <li><i data-lucide="indian-rupee"></i><span>${escapeHtml(cap(feeText(tourn, regMode)) || 'Entry fee to be announced')}</span></li>
+                </ul>
                 ${heads.length ? `<div class="heads"><b>Event heads</b>${heads.map(escapeHtml).join('<br>')}</div>` : ''}
                 <span class="tourn-more"><i data-lucide="book-open"></i>Rules, prizes &amp; details</span>
                 <button onclick="event.stopPropagation(); openRegistrationModal('${tourn.id}', '${regMode}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
-                    ${!open ? 'Registration closed' : hasForm ? 'Register squad' : 'Form opens soon'}
+                    ${!open ? 'Registration closed' : hasForm ? (regMode === 'faculty' ? 'Register' : 'Register squad') : 'Form opens soon'}
                 </button>
             </div>
         </article>`;
@@ -463,9 +470,10 @@ ${regMode === 'inter' && tourn.interFee ? `                    <li><i data-lucid
 
 // Registrations go through the committee's Google Form (links live in js/forms.js)
 function formLinkFor(tourn, mode) {
-    mode = mode === 'inter' ? 'inter' : 'intra';
-    // Each sport has its own form for VCET departments and one for other colleges
+    mode = REG_GROUPS[mode] ? mode : 'intra';
+    // Each sport has its own form for each group
     if (tourn && tourn.forms && tourn.forms[mode] && tourn.forms[mode].url) return { url: tourn.forms[mode].url, shared: false };
+    if (mode === 'faculty') return null;   // never send faculty to a student form
     // Older single form per sport
     if (tourn && tourn.form && tourn.form.url) return { url: tourn.form.url, shared: false };
     const cfg = (typeof REGISTRATION_FORMS !== 'undefined') ? REGISTRATION_FORMS : {};
@@ -503,7 +511,7 @@ function openRegistrationModal(tournamentId, mode) {
     let frame = document.getElementById('gformFrame');
     if (!modal || !frame) { window.open(urls.open, '_blank', 'noopener'); return; }
 
-    document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · ${mode === 'inter' ? 'other colleges' : 'VCET departments'}` : 'Squad registration';
+    document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · ${REG_GROUPS[mode].name}` : 'Squad registration';
     document.getElementById('gformTitle').textContent = tourn ? tourn.name : 'Register your squad';
     document.getElementById('gformOpen').href = urls.open;
     const wa = document.getElementById('gformWa'), group = groupLinkFor(tourn, mode);
@@ -528,13 +536,23 @@ function eventRulesFor(tourn) {
     const sp = (tourn.sport || '').toLowerCase();
     return (typeof RULEBOOK !== 'undefined' ? RULEBOOK.sports : []).filter(r => new RegExp('\\b' + r.match.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(sp));
 }
-function eventFeesFor(tourn) {
+/* Entry fees for one sport. VCET departments and faculty share one list; other colleges have their own. */
+function eventFeesFor(tourn, mode) {
+    if (typeof RULEBOOK === 'undefined') return [];
     const sp = (tourn.sport || '').toLowerCase();
-    return (typeof RULEBOOK !== 'undefined' ? RULEBOOK.fees : []).filter(f => {
-        const ev = f.event.toLowerCase();
-        return ev.startsWith(sp) || sp.startsWith(ev);
-    });
+    return (mode === 'inter' ? RULEBOOK.fees : RULEBOOK.intraFees).filter(f => sp.startsWith(f.sport) && !(mode === 'faculty' && /departmental|team of/i.test(f.event)));
 }
+/* Department teams are for students, so faculty chess is singles only */
+function sizeText(t, mode) { return mode === 'faculty' && /chess/i.test(t.sport) ? 'Singles' : t.teamSize || 'Open squad'; }
+const cap = x => String(x || '').charAt(0).toUpperCase() + String(x || '').slice(1);
+function feeText(tourn, mode) {
+    if (mode === 'inter' && tourn.interFee) return tourn.interFee;
+    const fees = eventFeesFor(tourn, mode), one = [...new Set(fees.map(f => f.fee))];
+    if (one.length <= 1) return one[0] || '';
+    // "Carrom singles" is just "singles" on the carrom card
+    return fees.map(f => (f.event.toLowerCase().replace(f.sport, '').trim() || 'singles') + ' ' + f.fee).join(', ');
+}
+
 function openEventModal(tournamentId) {
     const tourn = (getStore().tournaments || []).find(t => t.id === tournamentId);
     const modal = document.getElementById('eventModal');
@@ -542,11 +560,10 @@ function openEventModal(tournamentId) {
     const mode = regMode;
     const open = tourn.status === 'OPEN';
     const hasForm = !!formLinkFor(tourn, mode);
-    const fees = eventFeesFor(tourn);
+    const fees = eventFeesFor(tourn, 'inter').filter(f => f.prize);
     const sportRules = eventRulesFor(tourn);
     const heads = (tourn.heads || '').split('|').map(h => h.trim()).filter(Boolean);
-    const prize = tourn.prize || (fees.length ? fees.map(f => fees.length > 1 ? `${f.event}: ${f.prize}` : f.prize).join(' · ') : '');
-    const interFee = tourn.interFee || (fees.length ? fees.map(f => fees.length > 1 ? `${f.event}: ${f.fee}` : f.fee).join(' · ') : '');
+    const prize = tourn.prize || (fees.length ? [...new Set(fees.map(f => f.prize))].length === 1 ? fees[0].prize + (fees.length > 1 ? ' each' : '') : fees.map(f => `${f.event}: ${f.prize}`).join(' · ') : '');
     const fact = (icon, label, value) => value ? `<div class="ev-fact"><i data-lucide="${icon}"></i><div><span>${label}</span><b>${escapeHtml(value)}</b></div></div>` : '';
     const telOf = h => { const m = h.match(/\+?[\d\s]{10,}/); return m ? m[0].replace(/\s/g, '') : ''; };
 
@@ -560,16 +577,15 @@ function openEventModal(tournamentId) {
         ${sportRules[0] ? `<p class="lede">${escapeHtml(sportRules[0].tagline)}</p>` : ''}
 
         <div class="ev-prize">
-            <i data-lucide="trophy"></i>
-            <div><span>Prize pool</span><b>${escapeHtml(prize || 'To be announced soon')}</b></div>
+            <i data-lucide="${mode === 'faculty' ? 'medal' : 'trophy'}"></i>
+            <div><span>${mode === 'faculty' ? 'Prize' : 'Prize pool'}</span><b>${escapeHtml(mode === 'faculty' ? 'Medals' : prize || 'To be announced soon')}</b></div>
         </div>
 
         <div class="ev-facts">
-            ${fact('users', 'Team', tourn.teamSize || 'Open squad')}
+            ${fact('users', 'Team', sizeText(tourn, mode))}
             ${fact('map-pin', 'Venue', tourn.venue || 'VCET ground')}
             ${fact('calendar', 'Event days', '14–17 January 2027')}
-            ${mode === 'intra' ? fact('ticket', 'VCET entry', tourn.fee || 'Free for VCET students') : ''}
-            ${mode === 'inter' ? fact('indian-rupee', 'Other colleges', interFee || 'See rulebook') : ''}
+            ${fact('indian-rupee', 'Entry fee', feeText(tourn, mode) || 'To be announced')}
         </div>
 
         <h4 class="ev-h">Rules for this event</h4>
@@ -596,7 +612,7 @@ function openEventModal(tournamentId) {
             <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-secondary grow"><i data-lucide="download"></i>Full rulebook</a>
             ${groupLinkFor(tourn, mode) ? `<a href="${escapeHtml(groupLinkFor(tourn, mode))}" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="message-circle"></i>WhatsApp group</a>` : ''}
             <button class="btn btn-primary grow" ${open && hasForm ? '' : 'disabled'}
-                onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? 'Register squad' : 'Form opens soon'}</button>
+                onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? (mode === 'faculty' ? 'Register' : 'Register squad') : 'Form opens soon'}</button>
         </div>`;
     modal.classList.remove('hidden');
     modal.scrollTop = 0; modal.querySelector('.modal-panel').scrollTop = 0;
@@ -782,6 +798,7 @@ function safeLink(url) { return /^https:\/\/[^\s"'<>]+$/i.test(String(url || '')
 /* A sport's own group if it has one, otherwise the group for that side */
 function groupLinkFor(tourn, mode) {
     const site = getStore().site || {};
+    if (mode === 'faculty') return safeLink(site.waFaculty);   // a sport's own group is for students
     return safeLink(tourn && tourn.wa) || safeLink(mode === 'inter' ? site.waInter : site.waIntra);
 }
 
@@ -808,36 +825,35 @@ function renderSiteLinks() {
     const box = document.getElementById('afterCards');
     if (!box) return;
     const inter = regMode === 'inter';
-    const group = safeLink(inter ? site.waInter : site.waIntra), qr = inter ? site.qrInter : site.qrIntra, note = inter ? site.payInter : site.payIntra;
-    const own = (store.tournaments || []).filter(t => sportOpenFor(t, regMode) && safeLink(t.wa));
-    const key = JSON.stringify([group, qr, note, own.map(t => [t.sport, t.wa])]);
+    const faculty = regMode === 'faculty', k = REG_GROUPS[regMode].site;
+    const group = safeLink(site['wa' + k]), qr = site['qr' + k], note = site['pay' + k];
+    const own = faculty ? [] : (store.tournaments || []).filter(t => sportOpenFor(t, regMode) && safeLink(t.wa));
+    const key = JSON.stringify([group, qr, note, community, (store.tournaments || []).map(t => sportOpenFor(t, regMode)), own.map(t => [t.sport, t.wa])]);
     if (box.dataset.key === key) return;
     box.dataset.key = key;
-    const fees = inter && typeof RULEBOOK !== 'undefined' ? RULEBOOK.fees : [];
-    const pay = inter || qr ? `
+    const open = (store.tournaments || []).filter(t => sportOpenFor(t, regMode));
+    const fees = [...new Set(open.flatMap(t => eventFeesFor(t, regMode)))];
+    const pay = `
         <article class="after-card">
             <h3>Pay the entry fee</h3>
             <div class="qr-frame ${qr ? '' : 'empty'}">${qr ? photoTag(qr, 'Payment scanner') : '<i data-lucide="qr-code"></i><b>Payment scanner</b><span>Coming soon</span>'}</div>
             <p>${note ? escapeHtml(note) : qr ? 'Scan with any UPI app. Keep a screenshot of the payment.' : 'The committee will add the scanner here before entries are confirmed.'}</p>
-        </article>` : `
-        <article class="after-card">
-            <h3>Entry fee</h3>
-            <div class="qr-frame free"><b>Free</b><span>for VCET students</span></div>
-            <p>VCET department squads do not pay to enter. Bring your college ID card on match day.</p>
         </article>`;
-    box.innerHTML = pay + (fees.length ? `
-        <article class="after-card">
-            <h3>Fees and prizes</h3>
-            <table class="fee-table"><thead><tr><th>Event</th><th>Entry</th><th>Prize pool</th></tr></thead><tbody>${fees.map(f => `<tr><td>${escapeHtml(f.event)}</td><td>${escapeHtml(f.fee)}</td><td>${escapeHtml(f.prize)}</td></tr>`).join('')}</tbody></table>
-            <p>Not listed? Ask the event head on the sport’s card above.</p>
-        </article>` : '') + `
+    box.innerHTML = pay + `
         <article class="after-card">
             <h3>WhatsApp group</h3>
-            <div class="qr-frame wa ${group ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>${inter ? 'Visiting squads' : 'VCET squads'}</b><span>${group ? 'Fixtures, timings and changes' : 'Group link coming soon'}</span></div>
+            <div class="qr-frame wa ${group ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>${REG_GROUPS[regMode].squads}</b><span>${group ? 'Fixtures, timings and changes' : 'Group link coming soon'}</span></div>
             ${group ? `<a href="${escapeHtml(group)}" target="_blank" rel="noopener" class="btn btn-primary btn-block">Join the group</a>` : community ? `<a href="${escapeHtml(community)}" target="_blank" rel="noopener" class="btn btn-secondary btn-block">Join the community for now</a>` : ''}
             ${own.length ? `<div class="sport-groups">${own.map(t => `<a href="${escapeHtml(safeLink(t.wa))}" target="_blank" rel="noopener">${escapeHtml(t.sport)}</a>`).join('')}</div>` : ''}
-        </article>`;
-    box.classList.toggle('three', fees.length > 0);
+        </article>` + (faculty ? `
+        <article class="after-card">
+            <h3>Questions?</h3>
+            <div class="qr-frame ask"><i data-lucide="phone"></i><b>Milind Sonkar</b><span>Sports Secretary</span></div>
+            <a href="tel:+919923016679" class="btn btn-secondary btn-block">+91 99230 16679</a>
+        </article>` : '');
+    box.classList.toggle('three', faculty);
+    const list = document.getElementById('feeList');
+    if (list) list.innerHTML = fees.map(f => `<li><span>${escapeHtml(f.event)}</span><b>${escapeHtml(f.fee)}</b></li>`).join('');
     fillPhotos(box);
     refreshIcons();
 }

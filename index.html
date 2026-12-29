@@ -75,6 +75,7 @@
                 <a href="#home" class="current" aria-current="page">Home</a>
                 <a href="intra.html">Intra · VCET</a>
                 <a href="inter.html">Inter · Other colleges</a>
+                <a href="faculty.html">Faculty</a>
                 <a href="winners.html">Winners</a>
                 <a href="committee.html">Committee</a>
             </div>
@@ -94,6 +95,7 @@
             <a href="#home" class="mobile-link">Home</a>
             <a href="intra.html" class="mobile-link">Intra · VCET</a>
             <a href="inter.html" class="mobile-link">Inter · Other colleges</a>
+            <a href="faculty.html" class="mobile-link">Faculty</a>
             <a href="winners.html" class="mobile-link">Winners</a>
             <a href="committee.html" class="mobile-link">Committee</a>
             <div class="mobile-actions">
@@ -127,6 +129,17 @@
             </div>
         </div>
     </header>
+
+    <!-- Faculty registration -->
+    <aside class="faculty-strip" aria-label="Faculty registration">
+        <div class="wrap">
+            <div>
+                <b>Faculty matches</b>
+                <span>Chess, carrom, table tennis and box cricket</span>
+            </div>
+            <a href="faculty.html">Register<i data-lucide="arrow-right"></i></a>
+        </div>
+    </aside>
 
     <!-- Scoreboard strip -->
     <div class="scoreboard">
@@ -449,7 +462,7 @@
             <ol class="rules" id="rbModalRules"></ol>
 
             <div class="modal-actions" style="margin-top:24px">
-                <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-primary grow"><i data-lucide="download"></i>Download the full rulebook · 3.7 MB</a>
+                <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-primary grow"><i data-lucide="download"></i>Download the full rulebook · 3.9 MB</a>
             </div>
         </div>
     </div>
@@ -669,6 +682,7 @@
                     <div class="adm-mode" role="tablist" aria-label="Who registers">
                         <button type="button" id="admModeIntra" class="active" onclick="setAdmMode('intra')"><i data-lucide="building-2"></i>VCET departments <span class="count" id="admModeIntraN">0</span></button>
                         <button type="button" id="admModeInter" onclick="setAdmMode('inter')"><i data-lucide="globe"></i>Other colleges <span class="count" id="admModeInterN">0</span></button>
+                        <button type="button" id="admModeFaculty" onclick="setAdmMode('faculty')"><i data-lucide="graduation-cap"></i>Faculty <span class="count" id="admModeFacultyN">0</span></button>
                     </div>
                     <div class="panel gform-panel" id="adminGformPanel"></div>
                     <div id="adminRegViewer"></div>
@@ -694,6 +708,7 @@
                                         <option value="intra">VCET departments only</option>
                                         <option value="inter">Other colleges only</option>
                                     </select>
+                                    <label class="check-line"><input type="checkbox" id="admTournFaculty"> Also open to faculty</label>
                                 </div>
                                 <div class="field">
                                     <label>Venue</label>

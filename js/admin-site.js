@@ -114,7 +114,8 @@ document.getElementById('adminPersonForm')?.addEventListener('submit', e => {
 /* ---------- Payment scanners and WhatsApp links ---------- */
 const SIDES = [
     { k: 'Inter', name: 'Other colleges', note: 'Shown on the Inter page. Until you upload one, visitors see “Payment scanner, coming soon”.' },
-    { k: 'Intra', name: 'VCET departments', note: 'Entry is free for VCET students, so the Intra page says “Free”. Upload a scanner only if that changes.' }
+    { k: 'Intra', name: 'VCET departments', note: 'Shown on the Intra page.' },
+    { k: 'Faculty', name: 'Faculty', note: 'Shown on the Faculty page.' }
 ];
 
 function renderAdminLinks() {
@@ -145,6 +146,7 @@ function renderAdminLinks() {
             ${row('Community', 'Used in the footer and contact section', site.waCommunity, "setWaLink('waCommunity', this)")}
             ${row('VCET squads group', st(site.waIntra), site.waIntra, "setWaLink('waIntra', this)")}
             ${row('Visiting squads group', st(site.waInter), site.waInter, "setWaLink('waInter', this)")}
+            ${row('Faculty group', st(site.waFaculty), site.waFaculty, "setWaLink('waFaculty', this)")}
         </div>
         <p class="list-title" style="margin-top:22px">Separate group for a sport (optional)</p>
         <div class="rows tall">${(store.tournaments || []).map(t => row(t.sport, t.wa ? 'Own group' : 'Uses the group above', t.wa || '', `setSportWa('${t.id}', this)`)).join('')}</div>`;
