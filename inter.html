@@ -111,7 +111,7 @@
                 <div>
                     <p class="eyebrow"><i data-lucide="clipboard-list"></i>Inter-college</p>
                     <h2 role="heading" aria-level="1">Away <span class="hl">team</span></h2>
-                    <p class="section-sub">Pick your sport below. For squads visiting VCET from any other college. One form per squad, filled in by the captain.</p>
+                    <p class="section-sub">Pick your sport below. For squads visiting VCET from any other college. One form per entry; for a team, the captain fills it in.</p>
                 </div>
                 <div class="head-actions">
                     <a href="intra.html" class="btn btn-secondary">From a VCET department?<i data-lucide="arrow-right"></i></a>
@@ -155,25 +155,6 @@
         </div>
     </footer>
 
-
-    <!-- Registration: the committee's Google Form, shown inside the site -->
-    <div id="gformModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gformTitle">
-        <div class="modal-panel lg gform-panel">
-            <button onclick="closeRegistrationModal()" class="icon-btn modal-close" aria-label="Close"><i data-lucide="x"></i></button>
-            <span id="gformTag" class="kicker">Squad registration</span>
-            <h3 id="gformTitle" class="title">Register your squad</h3>
-            <p class="lede">Fill in the form below, one form per squad. Every player needs a valid college ID on match day.</p>
-            <div class="gform-frame">
-                <div class="gform-loading"><span class="spinner"></span>Loading the form…</div>
-                <iframe id="gformFrame" title="Registration form" loading="lazy"></iframe>
-            </div>
-            <div class="modal-actions">
-                <a id="gformOpen" href="#" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="external-link"></i>Open in a new tab</a>
-                <a id="gformWa" href="#" target="_blank" rel="noopener" class="btn btn-secondary grow hidden"><i data-lucide="message-circle"></i>Join the WhatsApp group</a>
-                <button onclick="closeRegistrationModal()" class="btn btn-primary grow">Done</button>
-            </div>
-        </div>
-    </div>
 
     <!-- Event details: rules, prizes and info for one sport -->
     <div id="eventModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">

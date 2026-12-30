@@ -385,10 +385,10 @@ function renderTournaments() {
     const tournaments = all.filter(t => sportOpenFor(t, regMode));
     const note = document.getElementById('regModeNote');
     if (note) note.innerHTML = regMode === 'faculty'
-        ? `<i data-lucide="info"></i><span>One form per entry. For doubles and box cricket, one person fills in the form for the whole team.</span>`
+        ? `<i data-lucide="info"></i><span>One form per entry. For doubles and box cricket, one person fills in the form for the whole team. Pay the entry fee first: the form asks for the payment screenshot, and Google asks you to sign in.</span>`
         : regMode === 'intra'
-        ? `<i data-lucide="info"></i><span>Each department can enter up to <b>${DEPT_TEAM_LIMIT.default} teams</b> per sport (<b>ASH ${DEPT_TEAM_LIMIT.ASH}</b>). When a department is full, it disappears from that sport's form.</span>`
-        : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. The WhatsApp groups are below the sports.</span>`;
+        ? `<i data-lucide="info"></i><span>Each department can enter up to <b>${DEPT_TEAM_LIMIT.default} teams</b> per sport (<b>ASH ${DEPT_TEAM_LIMIT.ASH}</b>). When a department is full, it disappears from that sport's form. Pay the entry fee first: the form asks for the payment screenshot, and Google asks you to sign in.</span>`
+        : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. Pay the entry fee first: the form asks for the payment screenshot, and Google asks you to sign in.</span>`;
 
     if (!tournaments.length) {
         grid.innerHTML = `<p class="reg-empty">No sports are open to ${REG_GROUPS[regMode].name} yet.</p>`;
@@ -420,7 +420,7 @@ function renderTournaments() {
                 ${heads.length ? `<div class="heads"><b>Event heads</b>${heads.map(escapeHtml).join('<br>')}</div>` : ''}
                 <span class="tourn-more"><i data-lucide="book-open"></i>${regMode === 'inter' ? 'Rules, prizes' : 'Rules'} &amp; details</span>
                 <button onclick="event.stopPropagation(); openRegistrationModal('${tourn.id}', '${regMode}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
-                    ${!open ? 'Registration closed' : hasForm ? (regMode === 'faculty' ? 'Register' : 'Register squad') : 'Form opens soon'}
+                    ${!open ? 'Registration closed' : hasForm ? 'Register' : 'Form opens soon'}
                 </button>
             </div>
         </article>`;
@@ -448,17 +448,12 @@ function formLinkFor(tourn, mode) {
     return all ? { url: all, shared: true } : null;
 }
 
-function buildFormUrls(link, tourn) {
-    let open = link.url;
+function formUrl(link, tourn) {
     const cfg = (typeof REGISTRATION_FORMS !== 'undefined') ? REGISTRATION_FORMS : {};
     // Pre-select the sport on the shared form, when the committee has set that up
-    if (link.shared && cfg.sportQuestionId && tourn) {
-        open += (open.includes('?') ? '&' : '?') + 'usp=pp_url&' + encodeURIComponent(cfg.sportQuestionId.trim()) + '=' + encodeURIComponent(tourn.sport);
-    }
-    // Full docs.google.com links can be shown inside the site; short forms.gle links can't
-    const canEmbed = /docs\.google\.com\/forms\//.test(open) && /\/viewform/.test(open);
-    const embed = canEmbed ? open + (open.includes('?') ? '&' : '?') + 'embedded=true' : null;
-    return { open, embed };
+    return link.shared && cfg.sportQuestionId && tourn
+        ? link.url + (link.url.includes('?') ? '&' : '?') + 'usp=pp_url&' + encodeURIComponent(cfg.sportQuestionId.trim()) + '=' + encodeURIComponent(tourn.sport)
+        : link.url;
 }
 
 function openRegistrationModal(tournamentId, mode) {
@@ -468,32 +463,9 @@ function openRegistrationModal(tournamentId, mode) {
     if (tourn && tourn.status !== 'OPEN') { openEventModal(tournamentId); return; }
     const link = formLinkFor(tourn, mode);
     if (!link) { if (tourn) openEventModal(tournamentId); return; }
-    const urls = buildFormUrls(link, tourn);
-
-    if (!urls.embed) { window.open(urls.open, '_blank', 'noopener'); return; }
-
-    const modal = document.getElementById('gformModal');
-    let frame = document.getElementById('gformFrame');
-    if (!modal || !frame) { window.open(urls.open, '_blank', 'noopener'); return; }
-
-    document.getElementById('gformTag').textContent = tourn ? `${tourn.sport} · ${tourn.forms && tourn.forms.shared && mode !== 'faculty' ? 'VCET and other colleges' : REG_GROUPS[mode].name}` : 'Squad registration';
-    document.getElementById('gformTitle').textContent = tourn ? tourn.name : 'Register your squad';
-    document.getElementById('gformOpen').href = urls.open;
-    const wa = document.getElementById('gformWa'), group = groupLinkFor(tourn, mode);
-    if (wa) { wa.classList.toggle('hidden', !group); if (group) wa.href = group; }
-    modal.classList.remove('loaded');
-    frame.onload = () => modal.classList.add('loaded');
-    if (frame.getAttribute('src') !== urls.embed) {
-        // a fresh frame for each form, so the phone's Back button closes the form instead of stepping through old ones
-        const fresh = frame.cloneNode(false);
-        fresh.onload = frame.onload; fresh.setAttribute('src', urls.embed);
-        frame.replaceWith(fresh); frame = fresh;
-    }
-    else modal.classList.add('loaded');
-
-    modal.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-    refreshIcons();
+    // The forms ask for a payment screenshot, so Google needs people signed in and will not show them inside another site
+    const url = formUrl(link, tourn), tab = window.open(url, '_blank');
+    if (tab) { try { tab.opener = null; } catch (e) {} } else location.href = url;   // a blocked new tab opens here instead
 }
 
 // Event details: rules, prizes and info for one sport (opens when a registration card is clicked)
@@ -577,7 +549,7 @@ function openEventModal(tournamentId) {
             <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-secondary grow"><i data-lucide="download"></i>Full rulebook</a>
             ${groupLinkFor(tourn, mode) ? `<a href="${escapeHtml(groupLinkFor(tourn, mode))}" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="message-circle"></i>WhatsApp group</a>` : ''}
             <button class="btn btn-primary grow" ${open && hasForm ? '' : 'disabled'}
-                onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? (mode === 'faculty' ? 'Register' : 'Register squad') : 'Form opens soon'}</button>
+                onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? 'Register' : 'Form opens soon'}</button>
         </div>`;
     modal.classList.remove('hidden');
     modal.scrollTop = 0; modal.querySelector('.modal-panel').scrollTop = 0;
@@ -586,12 +558,6 @@ function openEventModal(tournamentId) {
 }
 function closeEventModal() {
     const modal = document.getElementById('eventModal');
-    if (modal) modal.classList.add('hidden');
-    document.body.style.overflow = '';
-}
-
-function closeRegistrationModal() {
-    const modal = document.getElementById('gformModal');
     if (modal) modal.classList.add('hidden');
     document.body.style.overflow = '';
 }
@@ -971,16 +937,14 @@ function setupEventListeners() {
             if (m) m.classList.add('hidden');
         });
         closeMediaModal();
-        closeRegistrationModal();
     });
 
-    ['gformModal', 'articleModal', 'mediaModal', 'rulebookModal', 'eventModal'].forEach(modalId => {
+    ['articleModal', 'mediaModal', 'rulebookModal', 'eventModal'].forEach(modalId => {
         const modal = document.getElementById(modalId);
         if (modal) {
             modal.addEventListener('click', (e) => {
                 if (e.target === modal) {
                     modal.classList.add('hidden');
-                    if (modalId === 'gformModal') document.body.style.overflow = '';
                     if (modalId === 'mediaModal') {
                         document.getElementById('mediaContainer').innerHTML = '';
                     }

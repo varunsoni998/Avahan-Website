@@ -505,3 +505,45 @@ html.modal-open body { overflow: hidden; }
 .scan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .scan-grid > div { display: flex; flex-direction: column; gap: 8px; } .scan-grid .photo-box { width: 100%; max-width: 220px; } .scan-grid > div > .muted { font-size: 14px; min-height: 40px; }
 @media (max-width: 700px) { .scan-grid { grid-template-columns: 1fr; } .scan-grid > div > .muted { min-height: 0; } }
+
+/* ---------- Admin area on phones ---------- */
+@media (max-width: 760px) {
+    #adminModal .admin-head { flex-direction: row; justify-content: space-between; align-items: flex-end; padding: 0 0 14px; gap: 10px; }
+    #adminModal .admin-head > div { flex: 1; min-width: 0; }
+    #adminModal .session { white-space: nowrap; }
+    #adminModal .admin-head h3 { font-size: 28px; margin: 2px 0 8px; }
+    #adminModal .admin-head .btn { flex-shrink: 0; }
+    /* every tab visible at once */
+    #adminModal .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 18px; overflow: visible; padding: 0; }
+    #adminModal .admin-tab { width: 100%; height: auto; min-height: 44px; padding: 6px 4px; justify-content: center; text-align: center; white-space: normal; font-size: 13.5px; line-height: 1.15; border-radius: 12px; }
+    #adminModal .admin-tab .count { display: none; }
+    #adminModal .panel { padding: 16px 14px; }
+    #adminModal .stack { gap: 16px; }
+    /* medals: branch and gold, then silver and bronze */
+    #adminModal .board-edit tr { padding: 12px 10px; gap: 8px 10px; }
+    #adminModal .board-edit td.dept-cell { grid-column: auto; justify-content: center; }
+    #adminModal .board-edit .dept-chip { align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 18px; font-size: 16px; }
+    /* one-line rows with their buttons at the end */
+    #adminModal .row { gap: 8px; }
+    #adminModal .row:not(.link-row):not(.sport-row):not(:has(.input)) { flex-wrap: nowrap; }
+    #adminModal .row:not(.link-row):not(.sport-row):not(:has(.input)) .main { flex: 1 1 0; }
+    #adminModal .row .tools { gap: 0; }
+    #adminModal #adminPeopleList .row { flex-wrap: wrap; row-gap: 0; padding-bottom: 4px; }
+    #adminModal #adminPeopleList .row .main { flex: 1 1 100%; }
+    #adminModal #adminPeopleList .tools { width: 100%; justify-content: space-between; padding-left: 48px; }
+    #adminModal .row:has(.input) .tools { margin-left: auto; }
+    /* buttons share the width evenly */
+    #adminModal .gform-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; }
+    #adminModal .gform-actions > .btn-primary, #adminModal .gform-actions > .btn-secondary { grid-column: 1 / -1; width: 100%; }
+    #adminModal .gform-actions > .btn-ghost { width: 100%; justify-content: center; padding-inline: 4px; border: 1.5px solid var(--line); }
+    #adminModal .gform-actions > .btn-ghost svg { display: none; }
+    #adminModal .form button[type=submit], #adminModal .backup-grid .btn { width: 100%; }
+    /* scanner: picture on the left, words and button beside it */
+    #adminModal .scan-grid > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 4px 14px; align-items: start; padding-top: 16px; border-top: 1.5px solid var(--line); }
+    #adminModal .scan-grid > div:first-child { border-top: 0; padding-top: 0; }
+    #adminModal .scan-grid .photo-box { grid-column: 1; grid-row: 1 / 4; width: 104px; height: 104px; }
+    #adminModal .scan-grid .btn-row { margin-top: 4px; }
+    #adminModal .scan-grid .field { grid-column: 1 / -1; margin-top: 8px; }
+    #adminModal .link-row { row-gap: 6px; }
+    #adminWaLinks .link-row .main > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; }
+}

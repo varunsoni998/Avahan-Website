@@ -21,6 +21,7 @@ const GF_MODES = ['intra', 'inter', 'faculty'];
 const GF_MODE_LABEL = { intra: 'VCET department', inter: 'Other college', faculty: 'Faculty' };
 const GF_FORMS = [...GF_MODES, 'shared'];   // every kind of form a sport can have
 const GF_MODE_TITLE = { intra: 'VCET departments', inter: 'Other colleges', faculty: 'Faculty' };
+const GF_HIDE = /^(sport|rulebook|confirmation)$/i;   // answers nobody needs to read, left out of the squad list and the Excel file
 const gfModeOpen = (t, mode) => sportOpenFor(t, mode);
 
 async function gfApi(url, opts, interactive, retried) {
@@ -183,7 +184,7 @@ async function gfDownload(tournId, onlyMode) {
         }
         renderAdminTournaments();
         if (!rows.length) { adminToast(tournId ? 'No squads have registered for this yet.' : 'No squads have registered yet.'); return; }
-        const cols = titles.filter(x => !/^sport$/i.test(x));
+        const cols = titles.filter(x => !GF_HIDE.test(String(x).trim()));
         rows.sort((a, b) => String(a.r.createTime).localeCompare(String(b.r.createTime)));
         const head = ['Sport', 'Entry', 'Submitted', 'Email', ...cols];
         const body = rows.map(x => [x.t.sport, x.both ? 'VCET and other colleges' : GF_MODE_LABEL[x.mode], new Date(x.r.lastSubmittedTime || x.r.createTime).toLocaleString('en-IN'), x.r.respondentEmail || '', ...cols.map(c => x.byTitle[c] || '')]);
@@ -195,17 +196,20 @@ async function gfDownload(tournId, onlyMode) {
     }
 }
 
+/* Team sports ask for a team name and captain; one or two player sports only ask for the players */
+const gfIsTeam = t => !/chess|carrom|table tennis|badminton|pickleball|footvolley|arm wrestling|deadlift|hyrox/i.test(t.sport);
+
 /* The text at the top of a sport's form */
 function gfDescription(t, mode) {
     if (mode === 'shared') return `VCET Sports Committee · AVAHAN 2027 · ${t.sport} · for VCET departments and other colleges. ${t.teamSize ? t.teamSize.replace(/^Team of/, 'Teams of') + '. ' : ''}${feeText(t, 'intra') ? `Entry fee: ${feeText(t, 'intra')}. ` : ''}One form per team. Every player needs a valid college ID on match day.`;
     if (mode === 'faculty') return `VCET Sports Committee · AVAHAN 2027 · ${t.sport} · for VCET faculty. One form per entry. For a team, one person fills in the form for everyone.`;
-    const lim = (typeof DEPT_TEAM_LIMIT !== 'undefined') ? DEPT_TEAM_LIMIT : { default: 3, ASH: 4 };
+    const lim = (typeof DEPT_TEAM_LIMIT !== 'undefined') ? DEPT_TEAM_LIMIT : { default: 3, ASH: 4 }, team = gfIsTeam(t);
     return [
         `VCET Sports Committee · AVAHAN 2027 · ${t.sport}${mode === 'inter' ? ' · for teams from other colleges' : ' · for VCET department teams'}.`,
-        t.teamSize ? `Squad size: ${t.teamSize}.` : '',
-        mode === 'intra' ? `Each department can enter up to ${lim.default} teams in this sport (ASH up to ${lim.ASH}).` : '',
+        t.teamSize ? `${team ? 'Squad size' : 'Players'}: ${t.teamSize}.` : '',
+        mode === 'intra' ? `Each department can enter up to ${lim.default} ${team ? 'teams' : 'entries'} in this sport (ASH up to ${lim.ASH}).` : '',
         feeText(t, mode) ? `Entry fee: ${feeText(t, mode)}.` : '',
-        'One form per squad, filled in by the captain. Every player needs a valid college ID on match day.'
+        (team ? 'One form per squad, filled in by the captain.' : 'One form per entry.') + ' Every player needs a valid college ID on match day.'
     ].filter(Boolean).join(' ');
 }
 const gfFormTitle = (t, mode) => mode === 'shared' ? `${t.sport.toUpperCase()} · AVAHAN 2027` : `${mode === 'faculty' ? t.sport : t.name} · ${GF_MODE_TITLE[mode]} · AVAHAN 2027`;
@@ -262,17 +266,16 @@ function gfText(title, paragraph, required, description) {
     return item;
 }
 
-/* Faculty forms ask for less: no roll number or year. Table tennis and carrom ask singles or doubles. */
-function gfFacultyItems(t) {
-    const team = /cricket/i.test(t.sport), pair = /carrom|table tennis/i.test(t.sport);
-    return [
-        gfText('Full name', false, true),
-        gfChoice('Department', 'DROP_DOWN', DEPARTMENT_OPTIONS.concat('Office / other'), true),
-        gfText('WhatsApp number', false, true),
-        ...(team ? [gfText('Team name', false, true), gfText('Players: full name and department, one player per line', true, true, t.teamSize ? 'Squad size: ' + t.teamSize : '')] : []),
-        ...(pair ? [gfChoice('Playing', 'RADIO', ['Singles', 'Doubles'], true), gfText("Partner's full name and department", false, false, 'Only for doubles')] : []),
-        gfChoice('Confirmation', 'CHECKBOX', [team ? 'I confirm every player is on the staff of VCET' : 'I confirm I am on the staff of VCET'], true)
-    ];
+/* The first questions on a new form. Within 5 minutes the script in the owner's Google account (questions_ in Apps Script)
+   brings it in line with that sport's full list and adds the payment scanner, WhatsApp link and rulebook tick. */
+function gfFirstItems(t, mode) {
+    const team = gfIsTeam(t), dept = mode !== 'inter' ? [gfChoice('Department', 'DROP_DOWN', mode === 'faculty' ? DEPARTMENT_OPTIONS.concat('Office / other') : DEPARTMENT_OPTIONS, true)] : [gfText('College name', false, true), gfText('College city', false, true)];
+    const people = team && mode !== 'faculty'
+        ? [gfText('Team name', false, true), gfText("Captain's full name", false, true), gfText("Captain's WhatsApp number", false, true)]
+        : [gfText('Full name', false, true), gfText('WhatsApp number', false, true), ...(team ? [gfText('Team name', false, true)] : [])];
+    return [...dept, ...people,
+        ...(team ? [gfText('Players: full names, one per line', true, true, t.teamSize ? 'Squad size: ' + t.teamSize : '')] : []),
+        gfChoice('Rulebook', 'CHECKBOX', ['I have read the AVAHAN 2027 rulebook'], true)];
 }
 
 async function gfCreateFormFor(tournId, mode, quiet) {
@@ -287,19 +290,7 @@ async function gfCreateFormFor(tournId, mode, quiet) {
         const created = await gfApi(GF_API, { method: 'POST', body: JSON.stringify({ info: { title, documentTitle: title } }) }, false);
         const id = created.formId;
         const description = gfDescription(t, mode);
-        const items = mode === 'faculty' ? gfFacultyItems(t) : mode === 'intra'
-            ? [gfChoice('Department', 'DROP_DOWN', DEPARTMENT_OPTIONS, true)]
-            : [gfText('College name', false, true), gfText('College city', false, true)];
-        if (mode !== 'faculty') items.push(
-            gfText('Team name', false, true),
-            gfText("Captain's full name", false, true),
-            gfText(mode === 'intra' ? "Captain's roll number" : "Captain's college ID number", false, true),
-            gfChoice("Captain's year", 'RADIO', ['FE', 'SE', 'TE', 'BE'], true),
-            gfText("Captain's WhatsApp number", false, true),
-            gfText('Players: full name and roll number, one player per line', true, true, t.teamSize ? 'Squad size: ' + t.teamSize : ''),
-            gfChoice('Confirmation', 'CHECKBOX', ['I confirm every player is a current student of our college with a valid college ID and has read the AVAHAN rulebook'], true)
-        );
-        if (mode !== 'faculty' && /arm wrestling/i.test(t.sport)) items.splice(mode === 'intra' ? 1 : 2, 0, gfChoice('Weight category', 'RADIO', ['Under 65 kg', 'Under 75 kg', 'Under 85 kg', 'Open'], true));
+        const items = gfFirstItems(t, mode);
         await gfBatch(id, [
             { updateFormInfo: { info: { description }, updateMask: 'description' } },
             ...items.map((item, i) => ({ createItem: { item, location: { index: i } } }))
@@ -316,7 +307,7 @@ async function gfCreateFormFor(tournId, mode, quiet) {
             saveStore(fresh);
         }
         GF.counts[t.id + '|' + mode] = 0;
-        if (!quiet) adminToast(`${t.sport} (${GF_MODE_LABEL[mode]}) form is ready and live on the website.`);
+        if (!quiet) adminToast(`${t.sport} (${GF_MODE_LABEL[mode]}) form is live. Now open it with Edit form and add a “File upload” question for the payment screenshot; Google only allows that by hand.`);
         return true;
     } catch (e) {
         if (!(e && e.code === 'auth/popup-closed-by-user')) adminToast(`${t.sport}: ${e.message || 'form could not be made'}`, 'err');
@@ -447,7 +438,7 @@ function gfRenderViewer() {
     const src = gfSourceFor(t, REGV.mode);
     const data = src && GF.cache[src.id];
     if (!data) return;
-    const qs = gfQuestionsOf(data.form).filter(q => !/^sport$/i.test(q.title));
+    const qs = gfQuestionsOf(data.form).filter(q => !GF_HIDE.test(String(q.title).trim()));
     const all = gfRowsFor(t, data, REGV.mode);
     let rows = all.slice().sort((a, b) => String(b.createTime).localeCompare(String(a.createTime)));
     const q = REGV.search.trim().toLowerCase();
