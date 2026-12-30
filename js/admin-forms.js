@@ -8,11 +8,7 @@
  * From the Sport forms tab the committee can: create forms, see how many
  * squads registered, download each sport's squads, and close or reopen a
  * sport (which also stops or restarts that form taking responses).
- *
- * Sports without their own form fall back to the shared form below.
  */
-const GFORM_ID = '17LUEHwQZ3gLYcrCxuArQORjB6eBFt3h6rQaYlj7cPcA';   // the shared form (fallback)
-const GFORM_EDIT = 'https://docs.google.com/forms/d/' + GFORM_ID + '/edit';
 const GF_API = 'https://forms.googleapis.com/v1/forms';
 const GF = { connected: false, counts: {}, cache: {}, busy: false, error: '', creating: '' };
 
@@ -76,14 +72,13 @@ function gfAnswer(resp, qid) {
     return '';
 }
 
-/* The form a sport uses: its own, or the shared one filtered by its Sport answer */
+/* The form a sport uses, or nothing if it has none yet */
 function gfSourceFor(t, mode) {
     mode = mode || 'intra';
     const f = sportForm(t, mode);
     if (f && f.id) return { id: f.id, own: true };
     if (mode === 'intra' && t && t.form && t.form.id) return { id: t.form.id, own: true };
-    if (mode !== 'intra') return null;
-    return { id: GFORM_ID, own: false, sport: t ? t.sport : '' };
+    return null;
 }
 
 /* Load a form and its answers, remembered for this visit */
@@ -341,23 +336,6 @@ async function gfSetAccepting(formId, accepting, interactive) {
     }
 }
 
-/* ---------- Shared form: keep its Sport list matching open sports ---------- */
-async function gfSyncSports(interactive) {
-    const form = await gfForm(GFORM_ID, interactive);
-    const idx = (form.items || []).findIndex(i => i.questionItem && /^sport$/i.test(String(i.title).trim()));
-    if (idx < 0) return false;
-    const item = JSON.parse(JSON.stringify(form.items[idx]));
-    const open = [...new Set((getStore().tournaments || []).filter(t => t.status === 'OPEN').map(t => String(t.sport).trim()).filter(Boolean))];
-    const options = (open.length ? open : ['Registrations are closed']).map(v => ({ value: v }));
-    const cq = item.questionItem.question.choiceQuestion;
-    const same = JSON.stringify((cq.options || []).map(o => o.value)) === JSON.stringify(options.map(o => o.value));
-    if (!same) {
-        cq.options = options;
-        await gfBatch(GFORM_ID, [{ updateItem: { item, location: { index: idx }, updateMask: 'questionItem.question.choiceQuestion.options' } }], interactive);
-    }
-    return !same;
-}
-
 /* Called after a sport is added, edited, closed, reopened or deleted */
 function gfAfterSportChange(tournId) {
     const t = tournId ? (getStore().tournaments || []).find(x => x.id === tournId) : null;
@@ -365,7 +343,6 @@ function gfAfterSportChange(tournId) {
     own.forEach(m => gfSetAccepting(t.forms[m].id, t.status === 'OPEN' && (m === 'shared' || gfModeOpen(t, m)), false).catch(() => {
         adminToast('Also switch "Accepting responses" in that sport\'s Google Forms (press Show squad counts first to do this automatically).', 'err');
     }));
-    gfSyncSports(false).catch(() => {});
     if (t && own.length) gfRefreshText(false, t.id).catch(() => {});
 }
 

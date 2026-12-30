@@ -21,7 +21,7 @@ const FIREBASE_CONFIG = {
 };
 
 /* The account that set the site up. It can always get in, and can add other committee members. */
-const OWNER_EMAIL = "varunsoni998@gmail.com";
+const OWNER_EMAIL = "vcet.sports@vcet.edu.in";
 
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 

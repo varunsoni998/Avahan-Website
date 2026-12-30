@@ -649,9 +649,9 @@ const RULEBOOK_HEADS = {
 };
 
 const HYROX_FORM = {
-    id: '1RBOIUOihL4QKdtZTcozPjIv_5dmmOvbRbCHgrReJlNU',
-    url: 'https://docs.google.com/forms/d/e/1FAIpQLSfU4cwMiDBYQbke2RFROIS-T2aCF3-pDjzJlKD2hLGXYM0KBw/viewform',
-    edit: 'https://docs.google.com/forms/d/1RBOIUOihL4QKdtZTcozPjIv_5dmmOvbRbCHgrReJlNU/edit'
+    id: '1hUdy-pSs9Ixg81DGZFELn9Zhu11PG7OaN8zg9VDG6Ns',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSerlPzYup7nEw8O1Ug1ZfxESsyhEcdAF33s0AWepL48mA8DTQ/viewform',
+    edit: 'https://docs.google.com/forms/d/1hUdy-pSs9Ixg81DGZFELn9Zhu11PG7OaN8zg9VDG6Ns/edit'
 };
 
 // Venues from the committee, 30 December 2026
