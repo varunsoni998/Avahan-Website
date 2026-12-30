@@ -400,12 +400,44 @@ async function gfViewSport(tournId, mode) {
     }
 }
 
+/* Payment screenshots stay private in the VCET account's Drive. The picture shows for people on the Committee access list
+   who are signed in to that Google account in this browser; otherwise the Drive link is offered. */
+const gfAs = () => '&authuser=' + encodeURIComponent((Cloud.user && Cloud.user.email) || '');
+const gfShotUrl = (id, size) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + size + gfAs();
+const gfDriveUrl = id => 'https://drive.google.com/open?id=' + encodeURIComponent(id) + gfAs();
+
 function gfCellHtml(text) {
     const s = String(text || '');
     if (/^https:\/\/drive\.google\.com\/open\?id=/.test(s)) {
-        return s.split(' ').map((u, i) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener">View file${s.includes(' ') ? ' ' + (i + 1) : ''}</a>`).join(' ');
+        return s.split(' ').map(u => {
+            const id = u.split('id=')[1] || '';
+            return `<button type="button" class="shot" data-shot="${escapeHtml(id)}" onclick="gfOpenShot(this.dataset.shot, this)" title="See screenshot" aria-label="See screenshot"><img src="${escapeHtml(gfShotUrl(id, 200))}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')"><span>View</span></button>`;
+        }).join(' ');
     }
     return escapeHtml(s).replace(/\n/g, '<br>');
+}
+
+function gfOpenShot(id, from) {
+    const row = from && from.closest('tr'), who = row ? [...row.cells].slice(2, 5).map(c => c.innerText.trim()).filter(Boolean).join(' · ') : '';
+    const box = document.createElement('div');
+    box.className = 'modal center admin-ask shot-view';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Payment screenshot');
+    box.innerHTML = `<div class="modal-panel">
+        <h3 class="title">Payment screenshot</h3>
+        <p class="lede">${escapeHtml(who)}</p>
+        <div class="shot-big"><img src="${escapeHtml(gfShotUrl(id, 1600))}" alt="Payment screenshot"></div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary grow" data-no>Close</button>
+            <a class="btn btn-primary grow" href="${escapeHtml(gfDriveUrl(id))}" target="_blank" rel="noopener">Open in Drive</a>
+        </div></div>`;
+    const big = box.querySelector('.shot-big');
+    big.querySelector('img').onerror = () => { big.innerHTML = '<p class="gform-warn">The picture could not be shown here. Press Open in Drive, signed in with the same Google account.</p>'; };
+    const done = () => { document.removeEventListener('keydown', key, true); box.remove(); if (from) from.focus(); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); done(); } };
+    document.addEventListener('keydown', key, true);
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-no]')) done(); });
+    document.body.appendChild(box);
+    box.querySelector('[data-no]').focus();
 }
 
 function gfRenderViewer() {

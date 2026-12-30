@@ -2144,6 +2144,18 @@ details.add-sport[open] > summary { margin-bottom: 16px; }
 .admin-ask h3.title { padding-right: 0; font-size: 30px; }
 .admin-ask .lede { margin-bottom: 18px; overflow-wrap: anywhere; }
 .admin-ask .input { width: 100%; margin-bottom: 18px; }
+
+/* Payment screenshots in the squad list */
+.shot { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 72px; padding: 0; overflow: hidden; border: 2px solid var(--ink); border-radius: 8px; background: var(--yellow); color: #14130f; cursor: pointer; }
+.shot img { width: 100%; height: 100%; object-fit: cover; }
+.shot span { display: none; font-size: 13px; font-weight: 700; }
+.shot.none { height: 34px; }
+.shot.none img { display: none; }
+.shot.none span { display: inline; }
+.shot:focus-visible { outline: 3px solid var(--blue, #2f55d4); outline-offset: 2px; }
+.shot-view .modal-panel { width: min(94vw, 620px); }
+.shot-big { display: grid; place-items: center; min-height: 160px; margin-bottom: 18px; }
+.shot-big img { max-width: 100%; max-height: 62vh; border-radius: 8px; }
 .btn.cheered { background: var(--yellow); }
 .btn.cheered svg { fill: currentColor; }
 

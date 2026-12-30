@@ -288,7 +288,20 @@ async function cloudSaveAdmins(change) {
     const clean = [...new Set(emails.map(e => String(e).trim().toLowerCase()).filter(e => /.+@.+\..+/.test(e)))];
     await setDoc(doc(Cloud._db, 'config', 'admins'), { emails: clean });
     Cloud.admins = clean;
+    cloudShareEntries();
     return clean;
+}
+
+/* Everyone on the Committee access list can also open the registration forms, the entries and the payment screenshots.
+   This tells the script in the VCET Google account that the list may have changed. It reads the list itself and shares
+   (or stops sharing) the two Drive folders within a minute or so. */
+const ACCESS_SYNC = { url: 'https://docs.google.com/forms/d/e/1FAIpQLSeLYoSXsqQ9Cqqcp0H3yVlEKkKOJtaJBNHQNQRO4dZ-egxoew/formResponse', field: 'entry.2124408065' };
+async function cloudShareEntries() {
+    try {
+        const pass = await Cloud._auth.currentUser.getIdToken();
+        await fetch(ACCESS_SYNC.url, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ [ACCESS_SYNC.field]: pass }) });
+        return true;
+    } catch (e) { return false; }
 }
 
 /* ---------- Photos ----------

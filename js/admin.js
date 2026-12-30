@@ -865,13 +865,13 @@ async function addAdminEmail() {
         await cloudSaveAdmins(list => [...list, email]);
         input.value = '';
         renderAdminAccess();
-        adminToast(email + ' can now sign in to the admin area');
+        adminToast(email + ' can now sign in here. Entries, Excel and screenshots open for them in about 2 minutes.');
     } catch (e) { adminToast('Could not save. Only committee members can change this.', 'err'); }
 }
 
 async function removeAdminEmail(email) {
     const self = Cloud.user && String(Cloud.user.email).toLowerCase() === email;
-    if (!await adminAsk('Remove access?', self ? 'This is your own account. You will not be able to open the admin area again unless someone adds you back.' : email + ' will no longer be able to change the website.', { yes: 'Remove' })) return;
+    if (!await adminAsk('Remove access?', self ? 'This is your own account. You will not be able to open the admin area again unless someone adds you back.' : email + ' will no longer be able to change the website or open the entries.', { yes: 'Remove' })) return;
     try {
         await cloudSaveAdmins(list => list.filter(e => String(e).toLowerCase() !== email));
         renderAdminAccess();
