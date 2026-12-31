@@ -1,6 +1,6 @@
 /**
  * Committee admin · Committee tab (people and photos) and Payment & links tab
- * (payment contact, WhatsApp community). Every change saves by itself and goes live.
+ * (payment contact, WhatsApp links). Every change saves by itself and goes live.
  */
 
 /* ---------- Photos kept in their own record ---------- */
@@ -111,43 +111,37 @@ document.getElementById('adminPersonForm')?.addEventListener('submit', e => {
     adminToast(editId ? 'Member updated' : fields.name + ' added');
 });
 
-/* ---------- Payment contact and WhatsApp community ---------- */
-/* The scanners and the community link also go into the Google Forms: a script in the owner's Google account
-   (Apps Script, extras_) reads them from here every 5 minutes. Keep the names qr…, pay… and wa… in step with it. */
-const PAY_SIDES = [['Intra', 'Intra', 'VCET departments'], ['Inter', 'Inter', 'Other colleges, and the shared HYROX form'], ['Faculty', 'Faculty', 'Faculty forms']];
-function setScanner(k, input) { uploadCloudPhoto(input, 1000, 200000, getStore().site['qr' + k], (s, ref) => { s.site['qr' + k] = ref; return true; }); }
-function clearScanner(k) { removeCloudPhoto('Remove this payment scanner?', getStore().site['qr' + k], s => { s.site['qr' + k] = ''; }); }
+/* ---------- WhatsApp links and payment contact ---------- */
+/* These are for the website only. The Google Forms are edited by hand in Google Forms: the script in the VCET Google
+   account rewrites a form when site.qr…, site.pay… or site.waIntra/waInter/waFaculty change, so nothing here may touch those. */
+const WA_LINKS = [
+    ['waCommunity', 'Black strip', 'Bottom of every page, the contact section, and the Winners and Committee pages'],
+    ['regIntra', 'Intra registrations', 'The Intra page, for VCET departments'],
+    ['regInter', 'Inter registrations', 'The Inter page, for other colleges'],
+    ['regFaculty', 'Faculty registrations', 'The Faculty page']
+];
 
 function renderAdminLinks() {
-    const scan = document.getElementById('adminScanners'), pay = document.getElementById('adminPayContact'), wa = document.getElementById('adminWaLinks');
-    if (!scan || !pay || !wa) return;
+    const pay = document.getElementById('adminPayContact'), wa = document.getElementById('adminWaLinks');
+    if (!pay || !wa) return;
     const typing = document.activeElement;
-    if (typing && typing.tagName === 'INPUT' && typing.type !== 'file' && typing.closest('#adminTab-links')) return;
-    const store = getStore(), site = store.site;
+    if (typing && typing.tagName === 'INPUT' && typing.closest('#adminTab-links')) return;
+    const site = getStore().site;
     const box = (key, label, hint) => `<div class="field"><label for="${key}">${label}</label>
         <input id="${key}" class="input" maxlength="60" value="${escapeHtml(site[key] || '')}" placeholder="${hint}" onchange="setSiteText('${key}', this)" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
-    scan.innerHTML = `<h4><i data-lucide="qr-code"></i>Payment scanners</h4>
-        <p class="muted" style="margin:0 0 14px">Shown inside the Google Forms, not on the website. A new scanner reaches every form in about 5 minutes. Until then the forms say “Coming soon”.</p>
-        <div class="scan-grid">${PAY_SIDES.map(([k, name, note]) => { const qr = site['qr' + k]; return `<div>
-            <b>${name}</b><span class="muted">${note}</span>
-            <div class="photo-box">${qr ? photoTag(qr, name + ' payment scanner') : '<span>No scanner yet</span>'}</div>
-            <div class="btn-row">${uploadBtn(qr ? 'Change' : 'Upload', `setScanner('${k}', this)`)}${qr ? `<button class="btn btn-ghost btn-sm" onclick="clearScanner('${k}')"><i data-lucide="trash-2"></i>Remove</button>` : ''}</div>
-            ${box('pay' + k, 'UPI ID (optional)', 'name@bank')}
-        </div>`; }).join('')}</div>`;
+    wa.innerHTML = `<h4><i data-lucide="message-circle"></i>WhatsApp links</h4>
+        <p class="muted" style="margin:0 0 14px">Each place has its own link. Paste one and it saves by itself and goes live at once. Links inside the Google Forms are changed in Google Forms.</p>
+        <div class="rows wa-links">${WA_LINKS.map(([key, name, where]) => `<div class="row link-row"><div class="main"><div style="min-width:0"><b>${name}</b><span>${where}${site[key] ? '' : key === 'waCommunity' ? '. No link yet, so the button is hidden' : '. Empty, so it uses the black strip link'}</span></div></div>
+        <input class="input" id="${key}" type="url" value="${escapeHtml(site[key] || '')}" placeholder="https://chat.whatsapp.com/" aria-label="WhatsApp link: ${name}" onchange="setWaLink('${key}', this)" onkeydown="if(event.key==='Enter')this.blur()"></div>`).join('')}</div>`;
     pay.innerHTML = `<h4><i data-lucide="phone"></i>Contact for payment issues</h4>
-        <p class="muted" style="margin:0 0 14px">Shown on the Intra and Inter pages and in the forms. It saves by itself. Empty the name to hide the card.</p>
-        <div class="pay-fields">${box('payName', 'Name', 'Full name')}${box('payRole', 'Post', 'Treasurer')}${box('payPhone', 'Phone', '+91 00000 00000')}</div>`;
-    wa.innerHTML = `<h4><i data-lucide="message-circle"></i>WhatsApp community</h4>
-        <p class="muted" style="margin:0 0 14px">One link for everything: the registration pages, the black strip at the bottom of every page, the contact section and the Google Forms. Paste a new link and it saves by itself. The website changes at once, the forms in about 5 minutes.</p>
-        <div class="rows"><div class="row link-row"><div class="main"><div style="min-width:0"><b>Community link</b><span>${site.waCommunity ? 'On the website' : 'No link yet, so the buttons are hidden'}</span></div></div>
-        <input class="input" id="waCommunity" type="url" value="${escapeHtml(site.waCommunity || '')}" placeholder="https://chat.whatsapp.com/" aria-label="WhatsApp community link" onchange="setCommunityLink(this)" onkeydown="if(event.key==='Enter')this.blur()"></div></div>`;
-    fillPhotos(scan);
+        <p class="muted" style="margin:0 0 14px">Shown on the Intra and Inter pages. It saves by itself. Empty the name to hide the card.</p>
+        <div class="pay-fields">${box('contactName', 'Name', 'Full name')}${box('contactRole', 'Post', 'Treasurer')}${box('contactPhone', 'Phone', '+91 00000 00000')}</div>`;
     refreshIcons();
 }
 
 function setSiteText(key, input) {
     let v = input.value.trim();
-    if (key === 'payPhone' && v) {
+    if (key === 'contactPhone' && v) {
         const d = v.replace(/\D/g, '').replace(/^(0|91)(?=\d{10}$)/, '');
         if (d.length !== 10) { adminToast('Type a 10-digit phone number', 'err'); return; }
         v = input.value = `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
@@ -160,12 +154,10 @@ function waLinkOk(input) {
     adminToast('That is not a WhatsApp link. It should start with https://chat.whatsapp.com/', 'err');
     return false;
 }
-/* The forms script reads waIntra, waInter and waFaculty, so the community link is kept in those too */
-function setCommunityLink(input) {
+function setWaLink(key, input) {
     if (!waLinkOk(input)) return;
     const store = getStore(), v = input.value.trim();
-    ['waCommunity', 'waIntra', 'waInter', 'waFaculty'].forEach(k => { store.site[k] = v; });
-    (store.tournaments || []).forEach(t => { delete t.waIntra; delete t.waInter; });
+    store.site[key] = v;
     saveStore(store); input.blur(); renderAdminLinks(); renderSiteLinks();
     adminToast(v ? 'Link saved. It is live now.' : 'Link removed');
 }

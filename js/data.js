@@ -628,10 +628,8 @@ const AVAHAN_DEFAULT_DATA = {
 /* Links and the payment contact, changed in Admin > Contact & WhatsApp. */
 const SITE_LINKS = {
     waCommunity: 'https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB',
-    waIntra: '', waInter: '', waFaculty: '',      // the same community link, read by the Google Forms script
-    qrIntra: '', qrInter: '', qrFaculty: '',      // payment scanners, shown inside the Google Forms
-    payIntra: '', payInter: '', payFaculty: '',        // UPI ID or a note under the scanner
-    payName: 'Pranav Balgude', payRole: 'Treasurer', payPhone: '+91 92211 01444',   // who to call about a payment
+    regIntra: '', regInter: '', regFaculty: '',   // the registration pages; an empty one uses waCommunity
+    contactName: 'Pranav Balgude', contactRole: 'Treasurer', contactPhone: '+91 92211 01444',   // who to call about a payment
     groupPhoto: ''
 };
 

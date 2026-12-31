@@ -547,7 +547,7 @@ function openEventModal(tournamentId) {
 
         <div class="modal-actions" style="margin-top:24px">
             <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-secondary grow"><i data-lucide="download"></i>Full rulebook</a>
-            ${communityLink() ? `<a href="${escapeHtml(communityLink())}" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="message-circle"></i>WhatsApp community</a>` : ''}
+            ${regLink(mode) ? `<a href="${escapeHtml(regLink(mode))}" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="message-circle"></i>WhatsApp community</a>` : ''}
             <button class="btn btn-primary grow" ${open && hasForm ? '' : 'disabled'}
                 onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? 'Register' : 'Form opens soon'}</button>
         </div>`;
@@ -726,8 +726,11 @@ function hasVideo(g) { return !!youTubeId(g.videoDirectUrl || g.videoEmbedUrl); 
 // =========================================================================
 function safeLink(url) { return /^https:\/\/[^\s"'<>]+$/i.test(String(url || '').trim()) ? String(url).trim() : ''; }
 
-/* One WhatsApp community for everyone, changed in Admin > Contact & WhatsApp */
-function communityLink() { return safeLink((getStore().site || {}).waCommunity); }
+/* The WhatsApp link for a registration page; an empty one falls back to the link in the black strip. Changed in Admin > Contact & WhatsApp */
+function regLink(mode) {
+    const site = getStore().site || {};
+    return safeLink(site['reg' + (REG_GROUPS[mode] || REG_GROUPS.intra).site]) || safeLink(site.waCommunity);
+}
 
 /* Pictures saved as "cloud:…" are filled in a moment after the page is drawn */
 function photoTag(ref, alt, cls) {
@@ -751,10 +754,10 @@ function renderSiteLinks() {
 
     const box = document.getElementById('afterCards');
     if (!box) return;
-    const faculty = regMode === 'faculty';
+    const faculty = regMode === 'faculty', join = regLink(regMode);
     const open = (store.tournaments || []).filter(t => sportOpenFor(t, regMode));
     const fees = [...new Set(open.flatMap(t => eventFeesFor(t, regMode)))];
-    const key = JSON.stringify([community, fees, site.payName, site.payRole, site.payPhone]);
+    const key = JSON.stringify([join, fees, site.contactName, site.contactRole, site.contactPhone]);
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     const link = (url, text, cls) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="btn ${cls} btn-block">${text}</a>`;
@@ -767,10 +770,10 @@ function renderSiteLinks() {
     box.innerHTML = `
         <article class="after-card">
             <h3>WhatsApp community</h3>
-            <div class="qr-frame wa ${community ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>AVAHAN 2027</b><span>${community ? 'Fixtures, timings and changes for every sport' : 'Link coming soon'}</span></div>
-            ${community ? link(community, 'Join the community', 'btn-primary') : ''}
+            <div class="qr-frame wa ${join ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>AVAHAN 2027</b><span>${join ? 'Fixtures, timings and changes for every sport' : 'Link coming soon'}</span></div>
+            ${join ? link(join, 'Join the community', 'btn-primary') : ''}
         </article>` + (faculty ? person('Questions?', 'Milind Sonkar', 'Sports Secretary', '+91 99230 16679')
-        : site.payName ? person('Payment issue?', site.payName, site.payRole || '', site.payPhone || '') : '');
+        : site.contactName ? person('Payment issue?', site.contactName, site.contactRole || '', site.contactPhone || '') : '');
     const list = document.getElementById('feeList');
     if (list) list.innerHTML = fees.map(f => `<li><span>${escapeHtml(f.event)}</span><b>${escapeHtml(f.fee)}</b></li>`).join('');
     refreshIcons();
