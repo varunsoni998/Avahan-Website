@@ -625,10 +625,10 @@ const AVAHAN_DEFAULT_DATA = {
     ]
 };
 
-/* Links and the payment contact, changed in Admin > Contact & groups. Each sport also has its own waIntra and waInter link. */
+/* Links and the payment contact, changed in Admin > Contact & WhatsApp. */
 const SITE_LINKS = {
     waCommunity: 'https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB',
-    waIntra: '', waInter: '', waFaculty: '',      // squad groups
+    waIntra: '', waInter: '', waFaculty: '',      // the same community link, read by the Google Forms script
     qrIntra: '', qrInter: '', qrFaculty: '',      // payment scanners, shown inside the Google Forms
     payIntra: '', payInter: '', payFaculty: '',        // UPI ID or a note under the scanner
     payName: 'Pranav Balgude', payRole: 'Treasurer', payPhone: '+91 92211 01444',   // who to call about a payment

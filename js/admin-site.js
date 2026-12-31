@@ -1,6 +1,6 @@
 /**
  * Committee admin · Committee tab (people and photos) and Payment & links tab
- * (payment contact, WhatsApp groups). Every change saves by itself and goes live.
+ * (payment contact, WhatsApp community). Every change saves by itself and goes live.
  */
 
 /* ---------- Photos kept in their own record ---------- */
@@ -111,8 +111,8 @@ document.getElementById('adminPersonForm')?.addEventListener('submit', e => {
     adminToast(editId ? 'Member updated' : fields.name + ' added');
 });
 
-/* ---------- Payment contact and WhatsApp groups ---------- */
-/* The scanners and group links also go into the Google Forms: a script in the owner's Google account
+/* ---------- Payment contact and WhatsApp community ---------- */
+/* The scanners and the community link also go into the Google Forms: a script in the owner's Google account
    (Apps Script, extras_) reads them from here every 5 minutes. Keep the names qr…, pay… and wa… in step with it. */
 const PAY_SIDES = [['Intra', 'Intra', 'VCET departments'], ['Inter', 'Inter', 'Other colleges, and the shared HYROX form'], ['Faculty', 'Faculty', 'Faculty forms']];
 function setScanner(k, input) { uploadCloudPhoto(input, 1000, 200000, getStore().site['qr' + k], (s, ref) => { s.site['qr' + k] = ref; return true; }); }
@@ -137,24 +137,10 @@ function renderAdminLinks() {
     pay.innerHTML = `<h4><i data-lucide="phone"></i>Contact for payment issues</h4>
         <p class="muted" style="margin:0 0 14px">Shown on the Intra and Inter pages and in the forms. It saves by itself. Empty the name to hide the card.</p>
         <div class="pay-fields">${box('payName', 'Name', 'Full name')}${box('payRole', 'Post', 'Treasurer')}${box('payPhone', 'Phone', '+91 00000 00000')}</div>`;
-    const row = (label, sub, value, call, aria) => `<div class="row link-row"><div class="main"><div style="min-width:0"><b>${escapeHtml(label)}</b><span>${sub}</span></div></div>
-        <input class="input" type="url" value="${escapeHtml(value || '')}" placeholder="https://chat.whatsapp.com/" aria-label="WhatsApp link: ${escapeHtml(aria || label)}" onchange="${call}" onkeydown="if(event.key==='Enter')this.blur()"></div>`;
-    const st = v => v ? 'On the website' : 'No link yet';
-    const sports = (mode, k) => (store.tournaments || []).filter(t => sportOpenFor(t, mode))
-        .map(t => row(t.sport, t['wa' + k] ? 'On the website' : 'Shows “Link soon”', t['wa' + k], `setSportWa('${t.id}', 'wa${k}', this)`, `${t.sport}, ${mode}`)).join('');
-    wa.innerHTML = `<h4><i data-lucide="message-circle"></i>WhatsApp groups</h4>
-        <p class="muted" style="margin:0 0 14px">Paste a link and it saves by itself. It shows on the website at once and in that sport’s form in about 5 minutes. Empty a box to remove it.</p>
-        <p class="list-title">Intra: one group for each sport</p>
-        <div class="rows tall" id="waIntraRows">${sports('intra', 'Intra')}</div>
-        <p class="list-title" style="margin-top:22px">Inter: one group for each sport</p>
-        <div class="rows tall" id="waInterRows">${sports('inter', 'Inter')}</div>
-        <p class="list-title" style="margin-top:22px">Main groups</p>
-        <div class="rows tall" id="waMainRows">
-            ${row('Community', 'Used in the footer and contact section', site.waCommunity, "setWaLink('waCommunity', this)")}
-            ${row('All VCET squads (optional)', st(site.waIntra), site.waIntra, "setWaLink('waIntra', this)")}
-            ${row('All visiting squads (optional)', st(site.waInter), site.waInter, "setWaLink('waInter', this)")}
-            ${row('Faculty group', st(site.waFaculty), site.waFaculty, "setWaLink('waFaculty', this)")}
-        </div>`;
+    wa.innerHTML = `<h4><i data-lucide="message-circle"></i>WhatsApp community</h4>
+        <p class="muted" style="margin:0 0 14px">One link for everything: the registration pages, the black strip at the bottom of every page, the contact section and the Google Forms. Paste a new link and it saves by itself. The website changes at once, the forms in about 5 minutes.</p>
+        <div class="rows"><div class="row link-row"><div class="main"><div style="min-width:0"><b>Community link</b><span>${site.waCommunity ? 'On the website' : 'No link yet, so the buttons are hidden'}</span></div></div>
+        <input class="input" id="waCommunity" type="url" value="${escapeHtml(site.waCommunity || '')}" placeholder="https://chat.whatsapp.com/" aria-label="WhatsApp community link" onchange="setCommunityLink(this)" onkeydown="if(event.key==='Enter')this.blur()"></div></div>`;
     fillPhotos(scan);
     refreshIcons();
 }
@@ -174,17 +160,12 @@ function waLinkOk(input) {
     adminToast('That is not a WhatsApp link. It should start with https://chat.whatsapp.com/', 'err');
     return false;
 }
-function afterLink(store, input) {
+/* The forms script reads waIntra, waInter and waFaculty, so the community link is kept in those too */
+function setCommunityLink(input) {
+    if (!waLinkOk(input)) return;
+    const store = getStore(), v = input.value.trim();
+    ['waCommunity', 'waIntra', 'waInter', 'waFaculty'].forEach(k => { store.site[k] = v; });
+    (store.tournaments || []).forEach(t => { delete t.waIntra; delete t.waInter; });
     saveStore(store); input.blur(); renderAdminLinks(); renderSiteLinks();
-    adminToast(input.value.trim() ? 'Link saved. It is live now.' : 'Link removed');
-}
-function setWaLink(key, input) {
-    if (!waLinkOk(input)) return;
-    const store = getStore(); store.site[key] = input.value.trim(); afterLink(store, input);
-}
-function setSportWa(id, key, input) {
-    if (!waLinkOk(input)) return;
-    const store = getStore(), t = (store.tournaments || []).find(x => x.id === id);
-    if (!t) return;
-    t[key] = input.value.trim(); afterLink(store, input);
+    adminToast(v ? 'Link saved. It is live now.' : 'Link removed');
 }

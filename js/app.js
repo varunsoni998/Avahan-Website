@@ -547,7 +547,7 @@ function openEventModal(tournamentId) {
 
         <div class="modal-actions" style="margin-top:24px">
             <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-secondary grow"><i data-lucide="download"></i>Full rulebook</a>
-            ${groupLinkFor(tourn, mode) ? `<a href="${escapeHtml(groupLinkFor(tourn, mode))}" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="message-circle"></i>WhatsApp group</a>` : ''}
+            ${communityLink() ? `<a href="${escapeHtml(communityLink())}" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="message-circle"></i>WhatsApp community</a>` : ''}
             <button class="btn btn-primary grow" ${open && hasForm ? '' : 'disabled'}
                 onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? 'Register' : 'Form opens soon'}</button>
         </div>`;
@@ -722,15 +722,12 @@ function renderGallery() {
 function hasVideo(g) { return !!youTubeId(g.videoDirectUrl || g.videoEmbedUrl); }
 
 // =========================================================================
-// 5b. WHATSAPP GROUPS, PAYMENT CONTACT AND PHOTOS (Admin > Contact & groups)
+// 5b. WHATSAPP COMMUNITY, PAYMENT CONTACT AND PHOTOS (Admin > Contact & WhatsApp)
 // =========================================================================
 function safeLink(url) { return /^https:\/\/[^\s"'<>]+$/i.test(String(url || '').trim()) ? String(url).trim() : ''; }
 
-/* A sport's own group for that side if it has one, otherwise the main group for the side */
-function groupLinkFor(tourn, mode) {
-    const site = getStore().site || {}, k = (REG_GROUPS[mode] || REG_GROUPS.intra).site;
-    return (mode !== 'faculty' && tourn && safeLink(tourn['wa' + k])) || safeLink(site['wa' + k]);
-}
+/* One WhatsApp community for everyone, changed in Admin > Contact & WhatsApp */
+function communityLink() { return safeLink((getStore().site || {}).waCommunity); }
 
 /* Pictures saved as "cloud:…" are filled in a moment after the page is drawn */
 function photoTag(ref, alt, cls) {
@@ -754,36 +751,26 @@ function renderSiteLinks() {
 
     const box = document.getElementById('afterCards');
     if (!box) return;
-    const faculty = regMode === 'faculty', k = REG_GROUPS[regMode].site;
+    const faculty = regMode === 'faculty';
     const open = (store.tournaments || []).filter(t => sportOpenFor(t, regMode));
-    const main = safeLink(site['wa' + k]), groups = open.map(t => [t.sport, safeLink(t['wa' + k])]);
     const fees = [...new Set(open.flatMap(t => eventFeesFor(t, regMode)))];
-    const key = JSON.stringify([main, community, groups, site.payName, site.payRole, site.payPhone]);
+    const key = JSON.stringify([community, fees, site.payName, site.payRole, site.payPhone]);
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     const link = (url, text, cls) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="btn ${cls} btn-block">${text}</a>`;
-    const joinBtn = main ? link(main, 'Join the group', 'btn-primary') : community ? link(community, 'Join the community for now', 'btn-secondary') : '';
     const person = (title, name, role, phone) => `
         <article class="after-card">
             <h3>${title}</h3>
             <div class="qr-frame ask"><i data-lucide="phone"></i><b>${escapeHtml(name)}</b><span>${escapeHtml(role)}</span></div>
             ${phone ? `<a href="tel:${escapeHtml(phone.replace(/[^+\d]/g, ''))}" class="btn btn-secondary btn-block">${escapeHtml(phone)}</a>` : ''}
         </article>`;
-    box.innerHTML = faculty ? `
+    box.innerHTML = `
         <article class="after-card">
-            <h3>WhatsApp group</h3>
-            <div class="qr-frame wa ${main ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>${REG_GROUPS.faculty.squads}</b><span>${main ? 'Fixtures, timings and changes' : 'Group link coming soon'}</span></div>
-            ${joinBtn}
-        </article>` + person('Questions?', 'Milind Sonkar', 'Sports Secretary', '+91 99230 16679') : `
-        <article class="after-card">
-            <h3>WhatsApp groups</h3>
-            <p>Join the group for your sport. Fixtures, timings and changes are posted there.</p>
-            <ul class="wa-list">${groups.map(([sport, url]) => `<li>${url
-                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><b>${escapeHtml(sport)}</b><span>Join<i data-lucide="arrow-up-right"></i></span></a>`
-                : `<div><b>${escapeHtml(sport)}</b><span>Link soon</span></div>`}</li>`).join('')}</ul>
-            ${joinBtn}
-        </article>` + (site.payName ? person('Payment issue?', site.payName, site.payRole || '', site.payPhone || '') : '');
-    box.classList.toggle('groups', !faculty);
+            <h3>WhatsApp community</h3>
+            <div class="qr-frame wa ${community ? '' : 'empty'}"><i data-lucide="message-circle"></i><b>AVAHAN 2027</b><span>${community ? 'Fixtures, timings and changes for every sport' : 'Link coming soon'}</span></div>
+            ${community ? link(community, 'Join the community', 'btn-primary') : ''}
+        </article>` + (faculty ? person('Questions?', 'Milind Sonkar', 'Sports Secretary', '+91 99230 16679')
+        : site.payName ? person('Payment issue?', site.payName, site.payRole || '', site.payPhone || '') : '');
     const list = document.getElementById('feeList');
     if (list) list.innerHTML = fees.map(f => `<li><span>${escapeHtml(f.event)}</span><b>${escapeHtml(f.fee)}</b></li>`).join('');
     refreshIcons();
