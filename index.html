@@ -156,6 +156,15 @@
         <div id="sportsTape" class="tape-track"></div>
     </div>
 
+    <!-- The film: plays by itself without sound when it scrolls into view (js/film.js) -->
+    <section id="film" class="film" aria-label="The AVAHAN 2027 film">
+        <video id="filmVid" muted loop playsinline preload="none" poster="assets/film.jpg" src="assets/film-loop.mp4" data-full="assets/film.mp4" width="1280" height="536" aria-label="AVAHAN 2027 film: brick athletes break through a wall of doubt"></video>
+        <div class="film-bar"><div class="wrap">
+            <div><b>Let your game speak</b><span>The AVAHAN 2027 film</span></div>
+            <button type="button" id="filmBtn" class="btn btn-primary"><i data-lucide="volume-2"></i><span>Watch with sound</span></button>
+        </div></div>
+    </section>
+
     <!-- About -->
     <section id="about" class="section">
         <div class="wrap">
@@ -850,6 +859,7 @@
     <script src="js/cloud.js"></script>
     <script src="js/forms.js"></script>
     <script src="js/rules.js"></script>
+    <script src="js/film.js"></script>
     <script src="js/winners.js"></script>
     <script src="js/app.js"></script>
     <script src="js/hero.js"></script>
