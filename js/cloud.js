@@ -34,7 +34,6 @@ const Cloud = {
     _fs: null, _db: null, _app: null, _authMod: null, _auth: null,
     _waiters: [],
     _lastJson: null,
-    _base: {},            // the live copy our edits started from
     _pushTimer: null,
     _pushing: false
 };
@@ -106,17 +105,27 @@ function cloudMerge(base, mine, live) {
     return mine;
 }
 
+/* The live copy that the data in this browser came from, or null when that is not known */
+function cloudBase() {
+    try { return JSON.parse(localStorage.getItem('avahan_base_2027')); } catch (e) { return null; }
+}
+
 function cloudApplyRemote(remote) {
     const local = getStore();
     const live = remote;
-    // Something typed here is still waiting to be saved: keep it on top of the new live copy
-    if (Cloud.isAdmin && (Cloud._pushTimer || Cloud._pushing)) remote = cloudMerge(Cloud._base, cloudPublicCopy(local), remote);
-    Cloud._base = live;
+    // Something typed here is still waiting to be saved: keep it on top of the new live copy.
+    // Never on the first load: what this browser kept from an earlier visit may be old.
+    const base = cloudBase();
+    if (Cloud.synced && base && Cloud.isAdmin && (Cloud._pushTimer || Cloud._pushing)) remote = cloudMerge(base, cloudPublicCopy(local), remote);
     const merged = Object.assign({}, AVAHAN_DEFAULT_DATA, remote, { registrations: [] });
     const json = JSON.stringify(merged);
-    if (json === Cloud._lastJson) return;
-    Cloud._lastJson = json;
+    const shown = json === Cloud._lastJson && json === localStorage.getItem('avahan_data_2027');
+    // The data and the live copy it came from are kept side by side, so a second open tab can never mix them up
+    localStorage.removeItem('avahan_base_2027');
     localStorage.setItem('avahan_data_2027', json);
+    localStorage.setItem('avahan_base_2027', JSON.stringify(live));
+    if (shown) return;
+    Cloud._lastJson = json;
     window.dispatchEvent(new CustomEvent('avahan:data'));
 }
 
@@ -128,7 +137,7 @@ function cloudStartLive() {
             Cloud.exists = snap.exists();
             Cloud.failed = false;
             if (snap.exists()) {
-                try { cloudApplyRemote(JSON.parse(snap.data().json || '{}')); } catch (e) { console.warn('Live data could not be read', e); }
+                try { cloudApplyRemote(JSON.parse(snap.data().json || '{}')); } catch (e) { console.warn('Live data could not be read', e); Cloud.failed = true; }   // nothing may be saved on top of it
             }
             if (!Cloud.synced) {
                 Cloud.synced = true;
@@ -348,6 +357,7 @@ function cloudDropPhoto(ref) {
 function cloudQueuePush() {
     if (!Cloud.isAdmin || !Cloud._fs) return;
     clearTimeout(Cloud._pushTimer);
+    if (Cloud.failed || !Cloud.synced) { Cloud._pushTimer = null; cloudStatus('error', 'Not saved. The live data has not loaded yet, please reload the page.'); return; }
     cloudStatus('saving');
     Cloud._pushTimer = setTimeout(cloudPushNow, 400);
 }
@@ -365,19 +375,22 @@ async function cloudPushNow(replaceAll) {
     const run = async () => {
         const { runTransaction, doc, serverTimestamp } = Cloud._fs;
         const ref = doc(Cloud._db, 'site', 'main');
-        const mine = cloudPublicCopy(getStore());
+        const mine = cloudPublicCopy(getStore()), base = cloudBase();
+        if (!base && Cloud.exists && replaceAll !== true) {
+            cloudStatus('error', 'Not saved. Please reload the page and try again.');
+            return false;
+        }
         let sent = null;
         try {
             await runTransaction(Cloud._db, async tx => {
                 const snap = await tx.get(ref);
                 let live = {};
                 try { live = snap.exists() ? JSON.parse(snap.data().json || '{}') : {}; } catch (e) { live = {}; }
-                sent = (replaceAll === true || !snap.exists()) ? mine : cloudMerge(Cloud._base, mine, live);
+                sent = (replaceAll === true || !snap.exists()) ? mine : cloudMerge(base, mine, live);
                 const json = JSON.stringify(sent);
                 if (new Blob([json]).size > 950000) throw Object.assign(new Error('too big'), { code: 'avahan/too-big' });
                 tx.set(ref, { json, updatedAt: serverTimestamp(), updatedBy: (Cloud.user && Cloud.user.email) || '' });
             });
-            Cloud._base = sent;
             Cloud.exists = true;
             cloudStatus('saved');
             const t = document.getElementById('adminToast');
