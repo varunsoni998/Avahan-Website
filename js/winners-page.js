@@ -66,6 +66,13 @@ function renderWinners() {
     const grid = document.getElementById('winnersGrid');
     if (!grid) return;
     const list = allWinners();
+    // The home page shows only the latest few, and no section at all while there are no winners
+    const latest = +grid.dataset.latest || 0;
+    if (latest) {
+        const sec = grid.closest('section');
+        if (sec) sec.classList.toggle('hidden', !list.length);
+        if (!list.length) { grid.innerHTML = ''; return; }
+    }
     renderWinnerStats(list);
     renderWinnerFilters(list);
 
@@ -73,6 +80,7 @@ function renderWinners() {
     if (winLevel !== 'ALL') items = items.filter(w => w.level === winLevel);
     if (winYear !== 'ALL') items = items.filter(w => winYearOf(w) === winYear);
     items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (POSITION_ORDER[a.position] ?? 9) - (POSITION_ORDER[b.position] ?? 9));
+    if (latest) { items = items.slice(0, latest); grid.classList.toggle('few', items.length < 3); }
 
     if (list.length === 0) {
         // Placeholders until the committee adds the first winner in Admin > Winners

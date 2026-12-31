@@ -347,7 +347,7 @@ html.title-pending .intro-title:not(.mosaic-text), html.title-pending .home-titl
 /* contact form: the message box fills the card, so it lines up with the boxes on the left */
 @media (min-width: 1024px) { .contact-grid .form-card { display: flex; flex-direction: column; } .contact-grid .form { flex: 1; display: flex; flex-direction: column; } .contact-grid .form > .field { flex: 1; display: flex; flex-direction: column; } .contact-grid .form > .field textarea { flex: 1; min-height: 140px; } }
 /* ---------- Tidy-ups from the full layout check ---------- */
-#winners .section-head { margin-bottom: 64px; }
+#champions .section-head { margin-bottom: 64px; }
 .segmented { flex-shrink: 0; }
 .hs-phone { white-space: nowrap; }
 .kick-scene .kick-word { left: 38%; }
