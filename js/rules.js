@@ -31,7 +31,7 @@ const RULEBOOK = {
         { sport: 'table tennis', event: 'Table tennis', team: '2', fee: '₹150', prize: '₹1,000' },
         { sport: 'badminton', event: 'Badminton singles', team: '1', fee: '₹250', prize: '₹1,500' },
         { sport: 'badminton', event: 'Badminton doubles', team: '2', fee: '₹400', prize: '₹2,500' },
-        { sport: 'rink football', event: 'Rink football', team: '6+3', fee: '₹1,000', prize: '₹6,000' },
+        { sport: 'rink football', event: 'Rink football', team: '5+3', fee: '₹1,000', prize: '₹6,000' },
         { sport: 'tug of war', event: 'Tug of war', team: '6+3', fee: '₹800', prize: '₹4,000' },
         { sport: 'volleyball', event: 'Volleyball', team: '6+3', fee: '₹700', prize: '₹6,000' },
         { sport: 'arm wrestling', event: 'Arm wrestling', team: '1', fee: '₹300', prize: '₹6,000' },
@@ -152,7 +152,7 @@ const RULEBOOK = {
             ]
         },
         {
-            sport: 'Rink Football', match: 'rink football', tagline: 'Small court, bigger passion.', tags: ['6 + 3 squad', 'On turf', '2 × 10 min'],
+            sport: 'Rink Football', match: 'rink football', tagline: 'Small court, bigger passion.', tags: ['5 + 3 squad', 'On turf', '2 × 10 min'],
             rules: [
                 { head: "Match format", list: [
                     "Two halves of **10 min**, with a **5 min break**.",
