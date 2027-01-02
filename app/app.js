@@ -207,7 +207,7 @@
         else if (k.install !== undefined && install) { const p = install; install = null; p.prompt(); p.userChoice.then(() => draw(true)); }
     });
     if (data) { fresh(); draw(); }
-    if (FX) { const lift = FX.open('blue', 480); setTimeout(() => { lift(); snapIn(); }, 260); }   // the app opens from behind a wall
+    if (FX) FX.open('blue', 480).then(snapIn);   // the app opens from behind a wall with a brick logo
     tick();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(() => {});
 })();

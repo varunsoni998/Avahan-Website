@@ -58,6 +58,56 @@
     const loosen = (n, W, H, rnd) => { const ims = usable(); return !ims.length ? [] : [...Array(n)].map((_, i) => ({ x: (i + .2 + rnd() * .6) / n * W, y: 0, at: .12 + rnd() * .6, vx: (rnd() - .5) * W * .34, vy: -(.5 + rnd() * .5) * H * .75, r: rnd() * 6, vr: (rnd() - .5) * 9, s: 1.3 + rnd() * 1.4, im: ims[Math.floor(rnd() * ims.length)] })); };
 
     /* =====================================================================
+       THE LOGOS, built brick by brick on the wall: the shield of the committee's crest and
+       the name of the fest take turns. One letter is one stud: w white, y yellow, n navy.
+       ===================================================================== */
+    const LOGOS = {
+        crest: '..................nnn/.................nnwnn/................nnwwwnn/...............nnwwwwwnn/..............nnwwwwwwwnn/....nnnn.....nnwwwnnnwwwnn.....nnnn/....nwwnnnnnnnwwwnnnnnwwwnnnnnnnwwn/....nwwwwwnwwwwwnnnnnnnwwwwwnwwwwwn/....nwwnwwwwwwnnnnnnnnnnnwwwwwwnwwn/.nnnnwwnnnwwnnnnnnnnnnnnnnnwwnnnwwnnnn/nnwwwwwnnnnnnnnnnwnwnwnnnnnnnnnnwwwwwnn/nwwwwwwnnnnnnnnnnwwwwwnnnnnnnnnnwwwwwwn/nnnwwwwnnnnnnnnwnnnwnnnwnnnnnnnnwwwwnnn/..nwwwwwnnnnnnwwnnnwnnnwwnnnnnnwwwwwn/..nnwwnwwwnnnnwwnnwwwnnwwnnnnwwwnwwnn/...nnwwnwwwwwwwwwwwwwwwwwwwwwwwnwwnn/....nnwwnnwwwwwwwwwwwwwwwwwwwnnwwnn/....nnnnnnnnnwwwwwwwwwwwwwnnnnnnnnnn/...nnyyyynnnnnnnnnnnnnnnnnnnnnnyyyyn/...nyynnnnyyynnnyyynnyyynnyyynyynnnn/...nyynnnnynnynynnnynynnynnynnyyn/...nyynnnnynnynynnnynynnynnynnyynnn/...nnyyynnyyynnynnnynyyynnnynnnyyynn/....nnnyynynnnnynnnynynynnnynnnnnyyn/......nyynynnnnynnnynynnynnynnnnnyyn/...nnnnyynynnnnnyyynnynnynnynnnnnyyn/...nyyyynnnnnnnnnnnnnnnnnnnnnnyyyynn/...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn/........nnnnwwwwwwwwwwwwwwwnnnn/......nnnwwwwwwwwwwwwwwwwwwwwwnnn/....nnnwwwwwwnnnnnnnnnnnnnwwwwwwnnn/..nnnwwwwwwnnnnnnnnnnnnnnnnnwwwwwwnnn/.nnwwwwwnnnwwnnnnnnnnnnnnnwwnnnwwwwwnn/.nwwwwnnn.nnwwnnnnnnnnnnnwwnn.nnnwwwwn/nnwwwnn....nnwwnnnnnnnnnwwnn....nnwwwnn/nwwnnn......nnwwnnnnnnnwwnn......nnnwwn/nnnn.........nnwwnnnnnwwnn.........nnnn/..............nnwwnnnwwnn/...............nnwwwwwnn/................nnwwwnn/.................nnwnn/..................nnn',
+        name: '.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn/nnyyynnyynyynnyyynnyynyynnyyynnyynnyyn/nyynyynyynyynyynyynyynyynyynyynyyynyyn/nyynyynyynyynyynyynyynyynyynyynyyynyyn/nyyyyynyynyynyyyyynyyyyynyyyyynyyyyyyn/nyynyynyynyynyynyynyynyynyynyynyynyyyn/nyynyynnyyynnyynyynyynyynyynyynyynyyyn/nyynyynnnynnnyynyynyynyynyynyynyynnyyn/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn/......nnnnnnnnnnnnnnnnnnnnnnnnn/......nwwwwnnnwwwnnwwwwnnwwwwwn/......nnnnwwnwwnwwnnnnwwnnnnwwn/.......nnnwwnwwnwwnnnnwwnnnnwwn/......nnwwwnnwwnwwnnwwwnnnnwwnn/......nwwnnnnwwnwwnwwnnnnnnwwn/......nwwnnnnwwnwwnwwnnnnnwwnn/......nwwwwwnnwwwnnwwwwwnnwwn/......nnnnnnnnnnnnnnnnnnnnnnn'
+    };
+    const LOGO_MS = 660;   // from the first brick to the last
+    class Logo {
+        constructor(which, W, H, phone) {
+            const art = LOGOS[which].split('/'), R = art.length, C = Math.max(...art.map(r => r.length)), rnd = random(3), studs = {};
+            const s = this.s = Math.max(2, Math.floor(Math.min(W * (phone ? .94 : which === 'crest' ? .5 : .62) / C, H * .8 / R)));
+            const SHADES = { w: ['#fffdf6', '#fbf5e6', '#f4ecd8'], y: ['#ffc82c', '#ffd150', '#f5bd1e'], n: ['#14224f', '#182858', '#111d45'] };
+            this.x = Math.round((W - C * s) / 2); this.y = Math.round((H - R * s) / 2); this.bricks = [];
+            const g = (this.cv = sheet(C * s, R * s)).getContext('2d');
+            const stud = col => {
+                if (studs[col]) return studs[col];
+                const k = studs[col] = sheet(s, s), q = k.getContext('2d'), a = s / 2, b = s * .48, r = s * .3;
+                q.fillStyle = col; q.fillRect(0, 0, s, s); q.fillStyle = '#ffffff50'; q.fillRect(0, 0, s, Math.max(1, s * .07)); q.fillStyle = '#00000038'; q.fillRect(0, s * .9, s, s * .1);
+                q.fillStyle = '#00000030'; q.beginPath(); q.arc(a + s * .06, b + s * .09, r, 0, 7); q.fill(); q.fillStyle = col; q.beginPath(); q.arc(a, b, r, 0, 7); q.fill();
+                const l = q.createLinearGradient(a - r, b - r, a + r, b + r); l.addColorStop(0, '#ffffff66'); l.addColorStop(.5, '#ffffff00'); l.addColorStop(1, '#00000030'); q.fillStyle = l; q.beginPath(); q.arc(a, b, r, 0, 7); q.fill();
+                return k;
+            };
+            art.forEach((row, y) => {
+                for (let x = 0; x < row.length;) {
+                    const k = row[x]; if (k === '.') { x++; continue; }
+                    let n = 1; const most = 1 + Math.floor(rnd() * 4); while (n < most && row[x + n] === k) n++;
+                    const t = stud(SHADES[k][Math.floor(rnd() * 3)]); for (let i = 0; i < n; i++) g.drawImage(t, (x + i) * s, y * s);
+                    g.fillStyle = '#00000038'; g.fillRect((x + n) * s - Math.max(1, s * .05), y * s, Math.max(1, s * .05), s);
+                    this.bricks.push({ x: x * s, y: y * s, w: n * s, at: (k === 'n' ? 0 : .07) + (R - y) / R * .33 + rnd() * .1 }); x += n;
+                }
+            });
+        }
+        draw(g, ms) {   // ms since the first brick
+            const s = this.s, t = ms / 1000;
+            g.fillStyle = '#00000030'; this.bricks.forEach(b => { if (t >= b.at + .16) g.fillRect(this.x + b.x + s * .25, this.y + b.y + s * .35, b.w, s); });
+            this.bricks.forEach(b => {
+                const k = Math.min(1, (t - b.at) / .16); if (k <= 0) return;
+                const X = this.x + b.x, Y = this.y + b.y;
+                if (k === 1) { g.drawImage(this.cv, b.x, b.y, b.w, s, X, Y, b.w, s); return; }
+                const z = 1 + (1 - k) * (1 - k) * 1.3, w = b.w * z, h = s * z, x = X + (b.w - w) / 2, y = Y + (s - h) / 2;
+                g.globalAlpha = Math.min(1, k * 2.5); g.fillStyle = '#00000040'; g.fillRect(x + s * (1 - k) * .8, y + s * (1 - k) * 1.2, w, h);
+                g.drawImage(this.cv, b.x, b.y, b.w, s, x, y - (1 - k) * s * 1.5, w, h); g.globalAlpha = 1;
+            });
+        }
+    }
+    let turn = 0;
+    const nextLogo = () => { try { turn = +localStorage.getItem('avahan_logo') || 0; localStorage.setItem('avahan_logo', turn + 1); } catch (e) { turn++; } return turn % 2 ? 'name' : 'crest'; };
+
+    /* =====================================================================
        1. THE WALL THAT PASSES BY
        ===================================================================== */
     const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, REACH = 6;
@@ -77,7 +127,21 @@
         front(p, i, L) { return H0(this, p) + Math.round(L[i] * Math.min(1, Math.sin(Math.PI * Math.min(1, Math.max(0, p))) * 1.6)); }
         bits(n) { return loosen(n, this.W, this.H, this.rnd); }
         loose(bits, p, sec, L) { bits.forEach(b => { if (p < b.at) return; if (!b.y) b.y = this.H - this.front(b.at, Math.min(this.cols - 1, Math.floor(b.x / this.c)), L) * this.c || 1; fly(this.g, b, (p - b.at) * sec, this.H, this.c, this.fade); }); }
-        full() { this.g.drawImage(this.wall, 0, 0); }
+        full() { this.g.drawImage(this.wall, 0, 0); if (this.logo) this.logo.draw(this.g, this.built); }
+        carry(which, ms) { this.logo = new Logo(which, this.W, this.H, this.w < 700); this.which = which; this.built = ms || 0; }
+        finish() {   // the wall stands: keep building until the last brick is on, with a moment to look at it
+            return new Promise(done => {
+                let was = 0;
+                const step = t => {
+                    if (!this.cv.isConnected) return done();
+                    this.built += was ? Math.min(34, t - was) : 0; was = t;
+                    if (this.built <= LOGO_MS + 40) this.full();
+                    if (this.built < LOGO_MS + 320) { requestAnimationFrame(step); return; }
+                    this.logo.draw(this.wall.getContext('2d'), 9999); this.logo = null; this.full(); done();   // now it is part of the wall, and leaves with it
+                };
+                requestAnimationFrame(step);
+            });
+        }
         cover(p, sec, bits) {
             const { g, W, H, c, cols, A, ta } = this; g.clearRect(0, 0, W, H);
             const top = i => H - this.front(p, i, A) * c;
@@ -87,7 +151,7 @@
                 if (y < H) g.drawImage(this.wall, i * c, y, c, H - y, i * c, y, c, H - y);
                 for (let k = 0; k < ta[i]; k++) { const yy = t + k * c; if (yy > -c && yy < H) g.drawImage(this.edge, i * c, (((Math.round(yy / c) % 8) + 8) % 8) * c, c, c, i * c, yy, c, c); }
             }
-            g.globalAlpha = 1; this.fade = Math.min(1, (1 - p) * 3.2); this.loose(bits, p, sec, A); this.fade = 1;   // gone by the time the next page takes over
+            g.globalAlpha = 1; if (this.logo && p > .5) { this.built = (p - .5) * sec * 1000; this.logo.draw(g, this.built); } this.fade = Math.min(1, (1 - p) * 3.2); this.loose(bits, p, sec, A); this.fade = 1;   // gone by the time the next page takes over
         }
         reveal(p, sec, bits) {
             const { g, W, H, c, cols, B, tb } = this; g.clearRect(0, 0, W, H);
@@ -132,7 +196,7 @@
             try { now(); } finally { requestAnimationFrame(() => w.play('reveal', t, 5).then(() => { busy = null; })); setTimeout(() => { busy = null; w.cv.style.pointerEvents = 'none'; }, t + 900); }
         });
     };
-    BrickFX.open = (colour, ms) => { const w = new Wall(colour, document.body); w.full(); return () => w.play('reveal', ms || 450, 8); };
+    BrickFX.open = (colour, ms) => { const w = new Wall(colour, document.body); w.carry(nextLogo()); w.full(); return w.finish().then(() => w.play('reveal', ms || 450, 8)); };
 
     /* On the website: from one page to the next */
     const PAGES = ['index', 'intra', 'inter', 'faculty', 'winners', 'committee'];
@@ -147,15 +211,16 @@
             leaving = true;
             const colour = to === 'intra' || to === 'faculty' ? 'red' : 'blue';
             const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u.href; document.head.appendChild(l);
-            cover = new Wall(colour);
+            const c = cover = new Wall(colour); c.carry(nextLogo());
             cover.play('cover', 560, innerWidth < 700 ? 9 : 16).then(() => {
                 // the size goes along: the next page has no scrollbar yet, and a wall of another size would jump sideways
-                try { sessionStorage.setItem(FLAG, [colour, cover.w, cover.h, innerWidth, innerHeight].join()); } catch (e) {}
+                const tell = () => { if (cover !== c) return; try { sessionStorage.setItem(FLAG, [colour, c.w, c.h, innerWidth, innerHeight, c.which, Math.round(c.built), Date.now()].join()); } catch (e) {} };
+                tell(); addEventListener('pagehide', tell, { once: true }); c.finish();   // this page goes on building while the next one loads, and the next one carries on from the same brick
                 location.href = u.href;
                 setTimeout(clear, 8000);   // the next page did not come: give this one back
             });
         };
-        const clear = () => { if (cover) cover.cv.remove(); cover = null; leaving = false; };
+        const clear = () => { if (cover) cover.cv.remove(); cover = null; leaving = false; try { sessionStorage.removeItem(FLAG); } catch (e) {} };
         addEventListener('pageshow', e => { if (e.persisted) { clear(); try { sessionStorage.removeItem(FLAG); } catch (x) {} } });   // "back" returns to a page that was left behind a wall
         document.addEventListener('click', e => {
             const a = e.target.closest && e.target.closest('a[href]');
@@ -171,13 +236,14 @@
         const sent = colour.split(','); colour = sent[0];
         if (WALLS[colour] && !root.classList.contains('show-intro')) {
             loadLoose();
-            const same = +sent[3] === innerWidth && +sent[4] === innerHeight, w = new Wall(colour, root, same ? { left: 0, top: 0, width: +sent[1], height: +sent[2] } : null); w.full(); w.cv.style.zIndex = 400;
+            const same = +sent[3] === innerWidth && +sent[4] === innerHeight, w = new Wall(colour, root, same ? { left: 0, top: 0, width: +sent[1], height: +sent[2] } : null); w.carry(LOGOS[sent[5]] ? sent[5] : 'crest', (+sent[6] || 0) + Math.min(800, Math.max(0, Date.now() - sent[7] || 0))); w.full();   // the old page went on building until this moment
+            w.cv.style.zIndex = 400;
             root.classList.add('walled');
-            let gone = false;
+            let gone = false; const logoUp = w.finish();
             const lift = () => { if (gone) return; gone = true; 
                 // wait until the page has finished building itself, so the wall lifts smoothly
                 let calm = 0, was = performance.now(); const from = was;
-                const look = t => { calm = t - was < 26 ? calm + 1 : 0; was = t; if (calm >= 4 || t - from > 700) w.play('reveal', 560, innerWidth < 700 ? 9 : 16).then(() => root.classList.remove('walled')); else requestAnimationFrame(look); };
+                const look = t => { calm = t - was < 26 ? calm + 1 : 0; was = t; if (calm >= 4 || t - from > 700) logoUp.then(() => w.play('reveal', 560, innerWidth < 700 ? 9 : 16).then(() => root.classList.remove('walled'))); else requestAnimationFrame(look); };
                 requestAnimationFrame(look);
             };
             if (document.readyState !== 'loading') lift(); else document.addEventListener('DOMContentLoaded', lift);
