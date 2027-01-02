@@ -182,17 +182,20 @@ function schedFormHtml(t) {
         <button type="button" class="btn btn-primary btn-block" id="schedMake" onclick="${solo ? 'schedAddSolo()' : 'schedMakeDraft()'}">${solo ? 'Put it live' : n > 1 ? `Make the draw for ${n}` : 'Make the draw'}</button></div>`;
 }
 const schedNames = () => Sched.names.split('\n').map(s => s.trim().slice(0, 60)).filter(Boolean);
-/* Intra events for one player at a time: a name and a branch for each. Typing in the last line adds the next one */
+/* Intra events for one player at a time: a name and a branch for each. "Add a player" makes the next line */
 const schedByName = () => Sched.side === 'intra' && schedMode() === 'intra' && (drawPlayers(Sched.sport, Sched.cat) || Sched.sport === 'tourn-deadlift');
 const schedRow = (n, d) => ({ id: newId('p'), n: n || '', d: d || '' });
 const schedBranch = (on, call) => `<select class="input" aria-label="Branch" onchange="${call}"><option value="">Choose</option>${DRAW_DEPTS.map(x => `<option ${x === on ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
 function schedPlayersHtml(n) {
-    while (Sched.players.length < 4 || Sched.players[Sched.players.length - 1].n) Sched.players.push(schedRow());
-    return `<div class="sc-top"><p class="sc-lead">Write every ${Sched.sport === 'tourn-deadlift' ? 'lifter' : 'player'} and choose the branch</p>${n ? '<button type="button" class="sc-clear" onclick="schedClearTeams()">Clear</button>' : ''}</div>
+    while (Sched.players.length < 2) Sched.players.push(schedRow());
+    const who = Sched.sport === 'tourn-deadlift' ? 'lifter' : 'player';
+    return `<div class="sc-top"><p class="sc-lead">Write every ${who} and choose the branch</p>${n ? '<button type="button" class="sc-clear" onclick="schedClearTeams()">Clear</button>' : ''}</div>
         <div class="sc-players"><p><span></span><span>Name</span><span>Branch</span></p>${Sched.players.map((p, i) => `<div data-key="${p.id}"><i>${i + 1}</i><input class="input" maxlength="40" autocomplete="off" aria-label="Name of player ${i + 1}" value="${escapeHtml(p.n)}" oninput="schedPlayer('${p.id}','n',this.value)" onkeydown="schedNext(event,this)" onpaste="schedPaste(event,'${p.id}')">${schedBranch(p.d, `schedPlayer('${p.id}','d',this.value)`)}</div>`).join('')}</div>
+        <button type="button" class="btn btn-secondary btn-block sc-add" onclick="schedAddPlayer()"><i data-lucide="plus"></i>Add a ${who}</button>
         <p class="sc-hint">You can also paste a whole list, one player on each line, such as: Aditya Raut, COMPS</p>`;
 }
 function schedPlayer(id, key, v) { const p = Sched.players.find(x => x.id === id); if (!p) return; p[key] = v; renderAdminSchedule(); }
+function schedAddPlayer() { Sched.players.push(schedRow()); renderAdminSchedule(); const all = document.querySelectorAll('.sc-players input'); all[all.length - 1].focus(); }
 function schedNext(e, el) { if (e.key !== 'Enter') return; e.preventDefault(); const all = [...document.querySelectorAll('.sc-players input')], next = all[all.indexOf(el) + 1]; if (next) next.focus(); }
 function schedPaste(e, id) {
     const lines = (e.clipboardData.getData('text') || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
