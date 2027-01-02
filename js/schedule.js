@@ -18,6 +18,12 @@ const DRAW_MODES = { intra: 'Intra', inter: 'Inter', faculty: 'Faculty', all: 'I
 /* What is written down for each kind of sport. Each field: [key, label, kind]
    kind 'n' a number, '+' a small number with + and − buttons, 't' a time or a decimal.
    tie: asked only when the main numbers are level. */
+/* IPF GL points, worked out from the body weight and the best lift (the official 2020 formula for lifting without equipment).
+   x is 'f' for a girl. Under 30 kg the body weight is not filled in properly yet. */
+function glPoints(e) {
+    const body = num(e.b), kg = num(e.k), [A, B, C] = e.x === 'f' ? [610.32796, 1045.59282, 0.03048] : [1199.72839, 1025.18162, 0.00921];
+    return body < 30 || body > 300 || kg <= 0 ? 0 : Math.round(kg * 1e4 / (A - B * Math.exp(-C * body))) / 100;
+}
 const SCORES = {
     goals: { fields: [['g', 'Goals', '+']], tie: ['p', 'Penalties', '+'], unit: 'goals' },
     cricket: { fields: [['r', 'Runs', 'n'], ['w', 'Wickets', 'n'], ['o', 'Overs', 't']], tie: ['s', 'Super over runs', 'n'], unit: 'runs' },
@@ -27,7 +33,7 @@ const SCORES = {
     rounds: { fields: [['n', 'Rounds won', '+']], unit: 'rounds' },
     boards: { fields: [['n', 'Games won', 't']], unit: 'games' },
     win: { fields: [] },
-    lift: { list: [['k', 'Weight (kg)', 't'], ['g', 'GL points', 't']], by: (x, y) => num(y.g) - num(x.g) || num(y.k) - num(x.k), who: 'lifter', has: e => e.g || e.k },
+    lift: { list: [['b', 'Body weight (kg)', 't'], ['k', 'Lifted (kg)', 't']], by: (x, y) => glPoints(y) - glPoints(x) || num(x.b) - num(y.b), who: 'lifter', has: e => glPoints(e) > 0 },
     race: { list: [['m', 'Time (min:sec)', 't']], by: (x, y) => raceTime(x.m) - raceTime(y.m), who: 'team', has: e => e.m }
 };
 const DRAW_SPORTS = {   // art, usual minutes (only for the first guess of a time), matches at once, categories, how it is scored
@@ -167,7 +173,7 @@ function shortScore(d, m, s) {
 }
 /* Everyone in a deadlift or Hyrox event, best first */
 const ranking = (d, m) => { const k = scoreKind(d); return (m.e || []).slice().sort((x, y) => !!k.has(y) - !!k.has(x) || (k.has(x) ? k.by(x, y) : 0)); };
-const entryText = (d, e) => scoreKind(d) === SCORES.lift ? [e.g ? `${e.g} GL` : '', e.k ? `${e.k} kg` : ''] : [e.m || '', ''];
+const entryText = (d, e) => scoreKind(d) === SCORES.lift ? [glPoints(e) ? `${glPoints(e).toFixed(2)} GL` : '', e.k ? `${e.k} kg` : ''] : [e.m || '', ''];
 
 /* Marks the winner and moves it into the next match; side '' takes the result back.
    Doing it twice changes nothing. Returns a message when it is not possible. */
@@ -183,6 +189,26 @@ function setWinner(d, id, side, ms) {
     if (next) next[next.fa === id ? 'a' : 'b'] = side ? m[side] : '';
     return '';
 }
+/* ---------- Medals ----------
+   Only Intra events count, and only once they are over. Gold: the winner. Silver: the other finalist. Bronze: the winner of a
+   third place match if the draw has one, otherwise both teams that lost a semi-final. Deadlift and Hyrox: the first three. */
+const entryDept = e => e.d || deptOf(e.n);
+function medalsFrom(draws) {
+    const all = Object.fromEntries(DRAW_DEPTS.map(d => [d, { gold: 0, silver: 0, bronze: 0 }])), give = (dept, kind) => { if (all[dept]) all[dept][kind]++; };
+    (draws || []).filter(d => d.mode === 'intra' || d.mode === 'all').forEach(d => {
+        if (d.solo) { d.matches.filter(m => m.s === 'done').forEach(m => ranking(d, m).filter(scoreKind(d).has).slice(0, 3).forEach((e, i) => give(entryDept(e), ['gold', 'silver', 'bronze'][i]))); return; }
+        const last = lastRound(d), final = d.matches.find(m => !m.l && m.r === last), loser = m => m[m.w === 'a' ? 'b' : 'a'];
+        const third = d.matches.find(m => m.l && /third|3rd|bronze/i.test(m.l));
+        if (third && third.s === 'done') give(deptOf(third[third.w]), 'bronze');
+        if (!final || final.s !== 'done') return;
+        give(deptOf(final[final.w]), 'gold'); give(deptOf(loser(final)), 'silver');
+        if (!third) d.matches.filter(m => !m.l && m.r === last - 1 && m.s === 'done').forEach(m => give(deptOf(loser(m)), 'bronze'));
+    });
+    return all;
+}
+/* What is shown: the medals from the matches, plus or minus what the committee corrected by hand under Standings */
+const MEDAL_YEAR = FEST_DAYS[0].slice(0, 4);
+const medalSum = (auto, fix, kind) => Math.max(0, ((auto || {})[kind] || 0) + (+(fix || {})[kind] || 0));
 const allMatches = draws => draws.flatMap(d => d.matches.map(m => ({ d, m })));
 /* All matches with their times, in the order they are played */
 function timeline(draws, ms) {

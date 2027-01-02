@@ -156,12 +156,25 @@ const TROPHY_SVG = `<svg class="trophy-pic" viewBox="0 0 64 68" role="img" aria-
 </svg>`;
 const MEDALS = [['gold', 'g', 'Gold'], ['silver', 's', 'Silver'], ['bronze', 'b', 'Bronze']];
 
+/* This year's medals come from the matches in Schedule & draws (js/schedule.js), which the apps use too */
+let matchDraws = [];
+function liveMedals(year) {
+    if (typeof medalsFrom !== 'function' || String(year) !== MEDAL_YEAR) return {};
+    return medalsFrom(typeof Sched !== 'undefined' && Sched.ready ? Sched.live : matchDraws);
+}
+async function loadMatchMedals() {
+    if (document.hidden || !document.getElementById('deptJerseys')) return;
+    try { const r = await fetch('/api/live'); if (r.ok) { matchDraws = (await r.json()).draws || []; renderLeaderboard(); } } catch (e) {}
+}
+window.addEventListener('load', () => { setTimeout(loadMatchMedals, 1200); setInterval(loadMatchMedals, 60000); });
+
 /* Ranked by gold, then silver, then bronze. There are no points. */
 function medalTable(board, year) {
     const by = (a, b) => b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze;
     const rows = AVAHAN_DEPARTMENTS.map(code => {
         const r = (board.points[year] || {})[code] || {};
-        return { code, gold: +r.gold || 0, silver: +r.silver || 0, bronze: +r.bronze || 0 };
+        const auto = liveMedals(year)[DEPT_SHORT[code] || code];
+        return auto ? { code, gold: medalSum(auto, r, 'gold'), silver: medalSum(auto, r, 'silver'), bronze: medalSum(auto, r, 'bronze') } : { code, gold: +r.gold || 0, silver: +r.silver || 0, bronze: +r.bronze || 0 };
     }).sort(by);   // equal branches stay in the usual order
     rows.forEach((r, i) => { r.rank = i && by(rows[i - 1], r) === 0 ? rows[i - 1].rank : i + 1; });
     return rows;

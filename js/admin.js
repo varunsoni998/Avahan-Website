@@ -783,14 +783,16 @@ function renderAdminStandings() {
     const chosen = yearSel.value && editions.includes(yearSel.value) ? yearSel.value : editions[0];
     yearSel.innerHTML = editions.map((y, i) => `<option value="${y}" ${y === chosen ? 'selected' : ''}>${y}${i === 0 ? ' (this year)' : i === 1 ? ' (last year)' : ''}</option>`).join('');
 
-    const rows = board.points[chosen] || {};
+    const rows = board.points[chosen] || {}, auto = liveMedals(chosen), live = Object.keys(auto).length > 0;
+    const note = document.getElementById('admBoardNote');
+    if (note) note.textContent = live ? 'These fill in by themselves when a final is finished in Schedule & draws. Use + or − only to correct something.' : 'Tap + or − and it saves by itself. The website updates within seconds.';
     body.innerHTML = AVAHAN_DEPARTMENTS.map(code => {
         const r = rows[code] || { points: 0, gold: 0, silver: 0, bronze: 0 };
         const info = DEPT_INFO[code] || {};
         const LBL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
         const cell = (k, step) => `<td data-label="${LBL[k]}"><div class="stepper">
             <button type="button" onclick="bumpStanding('${code}','${k}',-${step})" aria-label="Less">−</button>
-            <input type="number" min="0" inputmode="numeric" class="board-input" data-dept="${code}" data-k="${k}" value="${+r[k] || 0}" onchange="setStanding('${code}','${k}',this.value)">
+            <input type="number" min="0" inputmode="numeric" class="board-input" data-dept="${code}" data-k="${k}" value="${live ? medalSum(auto[DEPT_SHORT[code] || code], r, k) : +r[k] || 0}" onchange="setStanding('${code}','${k}',this.value)">
             <button type="button" onclick="bumpStanding('${code}','${k}',${step})" aria-label="More">+</button>
         </div></td>`;
         return `<tr>
@@ -806,10 +808,11 @@ function setStanding(code, key, value) {
     const pts = store.leaderboard.points;
     pts[year] = pts[year] || {};
     pts[year][code] = pts[year][code] || { points: 0, gold: 0, silver: 0, bronze: 0 };
-    pts[year][code][key] = Math.max(0, parseInt(value, 10) || 0);
+    const want = Math.max(0, parseInt(value, 10) || 0), auto = liveMedals(year)[DEPT_SHORT[code] || code];
+    pts[year][code][key] = auto ? want - auto[key] : want;   // this year only the difference with the matches is kept
     saveStore(store);
     const input = document.querySelector(`#admBoardBody .board-input[data-dept="${code}"][data-k="${key}"]`);
-    if (input) input.value = pts[year][code][key];
+    if (input) input.value = want;
     renderLeaderboard();
 }
 

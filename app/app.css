@@ -57,3 +57,4 @@ dialog { width: min(100%, 600px); max-width: none; max-height: 88dvh; margin: au
 @media (max-width: 350px) { .vs b { font-size: 40px; } .top h1 { font-size: 21px; } }
 .shead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; } .shead h2 { margin: 0; } .shead button { min-height: 44px; padding: 0 17px; border-radius: 10px; background: var(--card); font-weight: 700; }
 [hidden] { display: none !important; }
+.rank .jy { display: inline-block; vertical-align: middle; width: 30px; margin-right: 8px; } .rank li { align-items: center; }

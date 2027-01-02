@@ -19,6 +19,8 @@ function schedStart() {
         try { Sched.live = snap.exists() ? JSON.parse(snap.data().json || '{}').draws || [] : []; Sched.failed = false; } catch (e) { Sched.failed = true; }
         Sched.flash = Sched.ready; Sched.ready = true;
         schedLook();
+        if (!(document.activeElement && document.activeElement.closest('#admBoardBody'))) renderAdminStandings();
+        renderLeaderboard();
     }, () => { Sched.failed = true; renderAdminSchedule(); });
     setInterval(() => { const tab = document.getElementById('adminTab-schedule'); if (!document.hidden && Sched.ready && tab && tab.offsetParent) renderAdminSchedule(); }, 60000);   // the times move on
 }
@@ -217,7 +219,7 @@ function schedPublish() {
 function schedAddSolo() {
     const o = Sched.opt, names = schedNames();
     if (!schedReady(names, 0)) return;
-    const d = { id: newId('d'), sport: Sched.sport, mode: schedMode(), cat: Sched.cat, solo: true, t: o.t, at: 1, matches: [{ id: newId('m'), n: 1, r: 0, day: o.day, v: o.v, s: '', e: names.map(n => ({ id: newId('e'), n })) }] };
+    const d = { id: newId('d'), sport: Sched.sport, mode: schedMode(), cat: Sched.cat, solo: true, t: o.t, at: 1, matches: [{ id: newId('m'), n: 1, r: 0, day: o.day, v: o.v, s: '', e: names.map(n => { const dep = deptOf(n); return Object.assign({ id: newId('e'), n: dep ? n.replace(/\s*[,(][^,(]*$/, '').trim() || n : n }, dep ? { d: dep } : {}); }) }] };
     schedSave(draws => schedPush(draws, d, 'Someone else has just added this.'), 'It is live');
 }
 
@@ -265,7 +267,9 @@ function schedScores(d, m, at) {
 function schedPeople(d, m) {
     const k = scoreKind(d), at = `'${d.id}','${m.id}'`, place = Object.fromEntries(ranking(d, m).filter(k.has).map((e, i) => [e.id, i + 1]));
     return `<div data-key="${m.id}">${(m.e || []).map(e => `<div class="sc-person" data-key="${e.id}"><i class="${place[e.id] ? 'on' : ''}">${place[e.id] || '–'}</i>${schedBox('Name', `<input class="input" maxlength="60" value="${escapeHtml(e.n || '')}" oninput="schedEntry(${at},'${e.id}','n',this)">`, 'wide')}
+            ${d.mode === 'intra' || d.mode === 'all' ? schedBox('Department', `<select class="input" onchange="schedDept(${at},'${e.id}',this.value)"><option value="">${d.mode === 'all' ? 'Other college' : 'Choose'}</option>${DRAW_DEPTS.map(x => `<option ${x === entryDept(e) ? 'selected' : ''}>${x}</option>`).join('')}</select>`, 'dept') : ''}
             <div class="sc-nums">${k.list.map(([key, name]) => schedBox(name, `<input class="input" inputmode="${key === 'm' ? 'text' : 'decimal'}" maxlength="8" value="${escapeHtml(e[key] || '')}" oninput="schedEntry(${at},'${e.id}','${key}',this)">`)).join('')}</div>
+            ${k === SCORES.lift ? `<div class="sc-gl"><div role="group" aria-label="Boy or girl">${[['', 'Boy'], ['f', 'Girl']].map(([v, n]) => `<button type="button" class="${(e.x || '') === v ? 'on' : ''}" aria-pressed="${(e.x || '') === v}" onclick="schedSex(${at},'${e.id}','${v}')">${n}</button>`).join('')}</div><span>GL points<b>${glPoints(e) ? glPoints(e).toFixed(2) : '–'}</b></span></div>` : ''}
             <button type="button" class="icon-btn" aria-label="Remove ${escapeHtml(e.n || 'this one')}" onclick="schedDropEntry(${at},'${e.id}')"><i data-lucide="x"></i></button></div>`).join('')}
         <div class="sc-row"><button type="button" class="btn btn-secondary" onclick="schedAddEntry(${at})">Add a ${k.who}</button>${m.s === 'done' ? `<button type="button" class="btn btn-secondary" onclick="schedFinish(${at},false)">Open it again</button>` : `<button type="button" class="btn btn-primary" onclick="schedFinish(${at},true)">Finish</button>`}</div></div>`;
 }
@@ -293,8 +297,10 @@ function schedStep(did, mid, s, key, by) {
 }
 function schedWin(did, mid, side) { const now = Date.now(); Sched.open = side ? null : mid; schedOn(did, mid, (m, d) => setWinner(d, mid, side, now)); }
 function schedLive(did, mid, on) { const now = Date.now(); Sched.open = on ? null : mid; schedOn(did, mid, m => { if (on) schedGo(m, now); else if (m.s === 'live') { m.s = ''; delete m.st; } }); }
-function schedFinish(did, mid, on) { const now = Date.now(); schedOn(did, mid, (m, d) => { if (on && !(m.e || []).some(scoreKind(d).has)) return 'Enter at least one result first.'; if (on) { m.s = 'done'; m.ft = m.ft || now; } else { m.s = 'live'; delete m.ft; } }); }
-function schedEntry(did, mid, eid, key, el) { const v = el.value, now = Date.now(); schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (!e) return 'Someone else has removed this one.'; e[key] = v.trim(); if (key !== 'n' && e[key]) schedGo(m, now); }, '', [eid, key].join()); }
+function schedFinish(did, mid, on) { const now = Date.now(); schedOn(did, mid, (m, d) => { if (on && !(m.e || []).some(scoreKind(d).has)) return 'Enter at least one result first.'; const who = on && d.mode === 'intra' && ranking(d, m).filter(scoreKind(d).has).slice(0, 3).find(e => !entryDept(e)); if (who) return `Choose the department of ${who.n || 'every winner'} first, for the medals.`; if (on) { m.s = 'done'; m.ft = m.ft || now; } else { m.s = 'live'; delete m.ft; } }); }
+function schedEntry(did, mid, eid, key, el) { const v = el.value, now = Date.now(); schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (!e) return 'Someone else has removed this one.'; e[key] = v.trim(); if (/^[km]$/.test(key) && e[key]) schedGo(m, now); }, '', [eid, key].join()); }
+function schedSex(did, mid, eid, v) { schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (e) { if (v) e.x = v; else delete e.x; } }); }
+function schedDept(did, mid, eid, v) { schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (e) { if (v) e.d = v; else delete e.d; } }); }
 function schedAddEntry(did, mid) { const id = newId('e'); schedOn(did, mid, m => { m.e = m.e || []; if (!m.e.some(e => e.id === id)) m.e.push({ id, n: '' }); }); }
 async function schedDropEntry(did, mid, eid) {
     const d = Sched.draws.find(x => x.id === did), e = d && (findMatch(d, mid).e || []).find(x => x.id === eid);
@@ -331,7 +337,7 @@ async function schedClearAll(did) {
         x.matches.forEach(m => {
             m.s = ''; m.w = ''; ['sc', 'st', 'ft'].forEach(k => delete m[k]);
             if (m.fa) m.a = ''; if (m.fb) m.b = '';
-            (m.e || []).forEach(e => (scoreKind(x).list || []).forEach(([k]) => delete e[k]));
+            (m.e || []).forEach(e => (scoreKind(x).list || []).forEach(([k]) => { if (k !== 'b') delete e[k]; }));
         });
     }, 'All results cleared');
 }

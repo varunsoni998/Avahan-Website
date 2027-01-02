@@ -633,3 +633,6 @@ html.modal-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .sc-new { animation: none; outline: 2px solid var(--yellow); } }
 .sc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 8px; } .sc-top:empty { display: none; } .sc-top .sc-lead { margin: 0; }
 .sc-clear { min-height: 44px; padding: 0 17px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; color: var(--ink); font: 700 15px var(--font-ui); cursor: pointer; }
+.sc-gl { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sc-gl > div { display: flex; border: 2px solid var(--ink); border-radius: 9px; overflow: hidden; } .sc-gl button { min-height: 44px; padding: 0 15px; border: 0; background: #fff; color: var(--ink-2); font: 700 15px var(--font-ui); cursor: pointer; } .sc-gl .on { background: var(--ink); color: #fff; }
+.sc-gl > span { font-size: 14.5px; font-weight: 700; text-align: right; line-height: 1.15; } .sc-gl b { display: block; font: 400 25px/1.1 var(--font-display); color: var(--green); font-variant-numeric: tabular-nums; }
+.sc-person .dept { grid-column: 2; }
