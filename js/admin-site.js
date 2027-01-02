@@ -80,7 +80,7 @@ function movePerson(id, step) {
 }
 function editPerson(id) {
     const m = findPerson(getStore(), id);
-    if (m) beginEdit('adminPersonForm', { admPerName: m.name, admPerPost: m.post, admPerPhone: m.phone, admPerLevel: m.level }, id, m.name);
+    if (m) beginEdit('adminPersonForm', { admPerName: m.name, admPerPost: m.post, admPerDept: m.dept || '', admPerPhone: m.phone, admPerLevel: m.level }, id, m.name);
 }
 async function deletePerson(id) {
     const m = findPerson(getStore(), id);
@@ -97,7 +97,7 @@ document.getElementById('adminPersonForm')?.addEventListener('submit', e => {
     e.preventDefault();
     const form = e.currentTarget, val = id => document.getElementById(id).value.trim();
     const store = getStore(), editId = form.dataset.editId;
-    const fields = { name: val('admPerName'), post: val('admPerPost'), phone: val('admPerPhone'), level: val('admPerLevel') };
+    const fields = { name: val('admPerName'), post: val('admPerPost'), dept: val('admPerDept'), phone: val('admPerPhone'), level: val('admPerLevel') };
     store.people = store.people || [];
     if (editId) {
         const m = findPerson(store, editId);

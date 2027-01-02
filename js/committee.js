@@ -11,27 +11,28 @@ const COMMITTEE_LEVELS = [
     { level: "Deputy Head",         title: "Deputy head",         plural: "Deputy heads",         color: "#1f9e5a" }
 ];
 
+// From the printed committee list, 2026 - 2027
 const COMMITTEE = [
-    { name: "Jaydeep Chougule", level: "Faculty Coordinator", post: "", phone: "" },
-
-    { name: "Milind Sonkar", level: "Head", post: "Sports Secretary", phone: "+91 99230 16679" },
-    { name: "Jheel", level: "Head", post: "Joint Sports Secretary", phone: "" },
-    { name: "Shruti", level: "Head", post: "Deputy Sports Secretary", phone: "" },
-    { name: "Mehek Rajput", level: "Head", post: "Deputy Sports Secretary", phone: "" },
-    { name: "Kimayaa", level: "Head", post: "Deputy Sports Secretary", phone: "" },
-    { name: "Pranav Balgude", level: "Head", post: "Treasurer", phone: "" },
-    { name: "Dhruv Kotian", level: "Head", post: "Technical Head", phone: "" },
-    { name: "Shravan", level: "Head", post: "Technical Head", phone: "" },
-    { name: "Parth", level: "Head", post: "Technical Head", phone: "" },
-    { name: "Aadi", level: "Head", post: "Organizing Head", phone: "" },
-    { name: "Prasath", level: "Head", post: "Organizing Head", phone: "" },
-    { name: "Yash Patil", level: "Head", post: "Organizing Head", phone: "" },
-    { name: "Chetan", level: "Head", post: "Creative Head", phone: "" },
-    { name: "Harsh Uradya", level: "Head", post: "Creative Head", phone: "" },
-    { name: "Varun Dhanak", level: "Head", post: "PR and Publicity Head", phone: "" },
-    { name: "Akshat", level: "Head", post: "PR and Publicity Head", phone: "" },
-    { name: "Farhan", level: "Head", post: "Social Media Head", phone: "" },
-    { name: "Hassan", level: "Head", post: "Social Media Head", phone: "" },
-    { name: "Seon D'Silva", level: "Head", post: "College Liaison", phone: "" },
-    { name: "Khushtar", level: "Head", post: "College Liaison", phone: "" }
+    { name: "Dr. Jaydeep Chougale", level: "Faculty Coordinator", post: "Sports Incharge", dept: "", phone: "" },
+    { name: "Dr. Vikas Gupta", level: "Faculty Coordinator", post: "Dean of Student Affairs", dept: "", phone: "" },
+    { name: "Milind Sonkar", level: "Head", post: "Sports Secretary", dept: "CIVIL", phone: "+91 99230 16679" },
+    { name: "Jheel Pankaj Siddhpura", level: "Head", post: "Joint Sports Secretary", dept: "EXTC", phone: "" },
+    { name: "Pranav Sudhir Balgude", level: "Head", post: "Treasurer", dept: "EXTC", phone: "" },
+    { name: "Mehek Rajput", level: "Head", post: "Deputy Sports Secretary and Sponsorship Head", dept: "EXTC", phone: "" },
+    { name: "Kimayaa Patil", level: "Head", post: "Deputy Sports Secretary and Sponsorship Head", dept: "COMPS", phone: "" },
+    { name: "Shruti Kiran Shendge", level: "Head", post: "Deputy Sports Secretary and Sponsorship Head", dept: "COMPS", phone: "" },
+    { name: "Khushtar Ghaniwala", level: "Head", post: "College Liaison", dept: "COMPS", phone: "" },
+    { name: "Seon D'silva", level: "Head", post: "College Liaison", dept: "COMPS", phone: "" },
+    { name: "Prasath Jagannathan", level: "Head", post: "Organizing Head", dept: "MECH", phone: "" },
+    { name: "Aadinath Nair", level: "Head", post: "Organizing Head", dept: "MECH", phone: "" },
+    { name: "Yash Mahendra Patil", level: "Head", post: "Organizing Head", dept: "CIVIL", phone: "" },
+    { name: "Shravan Chaudhary", level: "Head", post: "Technical Head", dept: "CIVIL", phone: "" },
+    { name: "Parth Apte", level: "Head", post: "Technical Head", dept: "COMPS", phone: "" },
+    { name: "Dhruv Kotian", level: "Head", post: "Technical Head", dept: "MECH", phone: "" },
+    { name: "Hassaan Mamoon Piyarji", level: "Head", post: "Social Media Head", dept: "MECH", phone: "" },
+    { name: "Farhaan Sayed", level: "Head", post: "Social Media Head", dept: "CIVIL", phone: "" },
+    { name: "Harsh Dinesh Uradya", level: "Head", post: "Creative Head", dept: "MECH", phone: "" },
+    { name: "Chetan Shigwan", level: "Head", post: "Creative Head", dept: "CIVIL", phone: "" },
+    { name: "Varun Dhanak", level: "Head", post: "PR & Publicity Head", dept: "AIDS", phone: "" },
+    { name: "Akshat Ashish Choudhari", level: "Head", post: "PR & Publicity Head", dept: "EXTC", phone: "" }
 ];

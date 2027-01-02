@@ -4,7 +4,8 @@
  */
 
 function initialsOf(name) {
-    return String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
+    const w = String(name || '?').replace(/^(dr|prof|mr|ms|mrs)\.?\s+/i, '').split(/\s+/).filter(Boolean);
+    return (w.length > 1 ? [w[0], w[w.length - 1]] : w).map(p => p[0].toUpperCase()).join('');
 }
 function telHref(phone) { return 'tel:' + String(phone || '').replace(/[^\d+]/g, ''); }
 
@@ -28,6 +29,7 @@ function headshotCard(m, lvl, inCluster) {
         </div>
         <div class="hs-body">
             <h3>${escapeHtml(m.name)}</h3>
+            ${m.dept ? `<span class="hs-dept">${escapeHtml(m.dept)}</span>` : ''}
             ${inCluster ? '' : `<span class="post-tag" style="background:${color}">${escapeHtml(m.post || lvl.title)}</span>`}
             ${m.phone ? `<a class="hs-phone mono" href="${telHref(m.phone)}"><i data-lucide="phone"></i>${escapeHtml(m.phone)}</a>` : ''}
         </div>
@@ -37,6 +39,7 @@ function headshotCard(m, lvl, inCluster) {
 /* Group a level's people by post, keeping the order they are listed in */
 function postPlural(post, n) {
     if (n === 1) return post;
+    if (/secretary and /i.test(post)) return post.split(/ and /i).map(p => postPlural(p, n)).join(' and ');
     if (/secretary$/i.test(post)) return post.replace(/y$/i, 'ies');
     if (/liaison$/i.test(post)) return post + 's';
     if (/head$/i.test(post)) return post + 's';
@@ -53,7 +56,7 @@ function renderClusters(list, lvl) {
     });
     return `<div class="post-clusters">${groups.map(g => `
         <div class="cluster" style="--n:${g.people.length};--c:${postColor(g.post)}">
-            ${groups.length === 1 && g.post === lvl.title ? '' : `<div class="cluster-label"><span>${escapeHtml(postPlural(g.post, g.people.length))}</span></div>`}
+            ${groups.length === 1 && g.post === lvl.title ? '' : `<div class="cluster-label${g.post.length > 22 ? ' long' : ''}"><span>${escapeHtml(postPlural(g.post, g.people.length))}</span></div>`}
             <div class="cluster-cards">${g.people.map(m => headshotCard(m, lvl, true)).join('')}</div>
         </div>`).join('')}</div>`;
 }

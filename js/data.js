@@ -629,7 +629,7 @@ const AVAHAN_DEFAULT_DATA = {
 const SITE_LINKS = {
     waCommunity: 'https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB',
     regIntra: '', regInter: '', regFaculty: '',   // the registration pages; an empty one uses waCommunity
-    contactName: 'Pranav Balgude', contactRole: 'Treasurer', contactPhone: '+91 92211 01444',   // who to call about a payment
+    contactName: 'Mehek Rajput', contactRole: 'Deputy Sports Secretary', contactPhone: '+91 93269 64177',   // who to call about a payment
     groupPhoto: ''
 };
 
@@ -639,10 +639,10 @@ const RULEBOOK_HEADS = {
     'tourn-badminton': 'Aadinath (+91 88058 43454) | Swanandi (+91 99202 45833)',
     'tourn-table-tennis': 'Kimaya (+91 96046 71980) | Sairaj (+91 85910 85685)',
     'tourn-rink-football': 'Khustar (+91 85520 00036) | Hari (+91 78753 09962)',
-    'tourn-tugofwar': 'Milind (+91 99230 16679) | Vansh (+91 87999 45880)',
-    'tourn-volleyball': 'Hassan (+91 99304 45544) | Ninad (+91 73979 93444)',
+    'tourn-tugofwar': 'Milind (+91 99230 16679) | Tanay (+91 83694 29193)',
+    'tourn-volleyball': 'Hassaan (+91 99304 45544) | Ninad (+91 73979 93444)',
     'tourn-armwrestling': 'Varun (+91 84249 41255) | Sanskar (+91 89994 03757)',
-    'tourn-hyrox': 'Hari (+91 78753 09962) | Tanay (+91 83694 29193)',
+    'tourn-hyrox': 'Hari (+91 78753 09962) | Vansh (+91 87999 45880)',
     'tourn-deadlift': 'Dhruv (+91 92842 19008) | Mayank (+91 83810 44535)'
 };
 
@@ -709,7 +709,7 @@ function upgradeStore(d) {
         d.v = 6;
     }
     d.site = Object.assign({}, SITE_LINKS, d.site || {});
-    if (!Array.isArray(d.people) && typeof COMMITTEE !== 'undefined') d.people = COMMITTEE.map((m, i) => ({ id: 'm' + (i + 1), name: m.name, post: m.post || '', level: m.level, phone: m.phone || '', photo: m.photo || '' }));
+    if (!Array.isArray(d.people) && typeof COMMITTEE !== 'undefined') d.people = COMMITTEE.map((m, i) => ({ id: 'm' + (i + 1), name: m.name, post: m.post || '', level: m.level, dept: m.dept || '', phone: m.phone || '', photo: m.photo || '' }));
     return d;
 }
 

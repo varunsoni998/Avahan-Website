@@ -273,7 +273,7 @@ const RULEBOOK = {
             ]
         }
     ],
-    contact: { name: 'Pranav Balgude', phone: '+91 92211 01444' }
+    contact: { name: 'Mehek Rajput', phone: '+91 93269 64177' }
 };
 
 // Rules grouped under their headings, with **key words** in bold
