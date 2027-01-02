@@ -39,7 +39,6 @@ const DRAW_SPORTS = {   // art, usual minutes (only for the first guess of a tim
     'tourn-chess': ['chess', 25, 8, ['Singles', 'Team of 3'], 'win'], 'tourn-armwrestling': ['arm-wrestling', 5, 1, ['Under 65 kg', 'Under 75 kg', 'Under 85 kg', 'Open'], 'rounds'],
     'tourn-hyrox': ['hyrox', 0, 1, ['Boys', 'Girls', 'Mixed'], 'race'], 'tourn-deadlift': ['deadlift', 0, 1, ['Below 65 kg', '65–75 kg', '75–85 kg', 'Above 85 kg'], 'lift']
 };
-const DRAW_TEAM_CATS = ['', 'Boys', 'Girls', 'Departmental', 'Team of 3'];   // here the sides are departments, not people
 const drawArt = id => (DRAW_SPORTS[id] || [''])[0];
 const drawCats = id => (DRAW_SPORTS[id] || [])[3] || [''];
 const scoreKind = d => SCORES[d.sport === 'tourn-chess' && d.cat === 'Team of 3' ? 'boards' : (DRAW_SPORTS[d.sport] || [])[4]] || SCORES.points;
@@ -56,6 +55,12 @@ const indiaNow = ms => { const s = new Date(ms).toLocaleString('sv-SE', { timeZo
 
 /* Department teams are called COMPS A, COMPS B and so on */
 const teamBase = s => String(s || '').replace(/ [A-H]$/, '');
+/* The department a side plays for: 'COMPS B', or a name with its department, such as 'Aditya Raut, COMPS' or 'Aditya Raut (COMPS B)' */
+const DRAW_DEPTS = ['EXTC', 'VLSI', 'CIVIL', 'MECH', 'IT', 'AIDS', 'CSE-DS', 'COMPS', 'ASH'];
+function deptOf(s) {
+    const tail = String(s || '').match(/(?:,\s*|\()([^,()]+)\)?\s*$/);
+    return [s, tail && tail[1]].map(x => teamBase(String(x || '').trim()).toUpperCase()).find(x => DRAW_DEPTS.includes(x)) || '';
+}
 
 /* A knockout draw. Byes are spread out, and two teams of one department do not meet in round 1 if it can be avoided */
 function makeKnockout(names, opt) {
@@ -70,7 +75,9 @@ function makeKnockout(names, opt) {
         let best = Infinity;
         for (let k = 0; k < 150 && best; k++) {
             for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-            const s = seat(list), clash = s.filter(([a, b]) => b && teamBase(a) === teamBase(b)).length;
+            const s = seat(list), same = (a, b) => a && b && !!deptOf(a) && deptOf(a) === deptOf(b);
+            // everyone's first match: a pair of round 1, or two teams with a bye who meet in round 2
+            const clash = s.filter(([a, b], i) => same(a, b) || (i % 2 && !b && !s[i - 1][1] && same(a, s[i - 1][0]))).length;
             if (clash < best) { best = clash; seats = s; }
         }
     }

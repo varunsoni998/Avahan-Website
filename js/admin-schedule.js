@@ -162,12 +162,12 @@ function schedSportHtml() {
 
 /* No draw yet: who plays, and when it starts */
 function schedFormHtml(t) {
-    const solo = drawSolo(Sched.sport), depts = !solo && Sched.side === 'intra' && DRAW_TEAM_CATS.includes(Sched.cat);
+    const solo = drawSolo(Sched.sport), depts = !solo && Sched.side === 'intra';   // in Intra everyone plays for a department; only deadlift and Hyrox go by name
     const o = Sched.opt = Sched.opt || { day: FEST_DAYS[0], t: '09:00', at: DRAW_SPORTS[Sched.sport][2], v: t.venue || '' };
     const what = solo ? (Sched.sport === 'tourn-hyrox' ? 'Teams' : 'Lifters') : /oubles/.test(Sched.cat) ? 'Pairs' : /Singles|kg|Open/.test(Sched.cat) ? 'Players' : 'Teams';
     const n = schedTeams().length;
     return `<div class="panel">
-        ${depts ? `<p class="sc-lead">Tap every team that is playing</p><div class="sc-teams">${AVAHAN_DEPARTMENTS.map(d => { const s = DEPT_SHORT[d] || d; return `<div><b>${s}</b>${[...'ABCD'].slice(0, DEPT_TEAM_LIMIT[d] || DEPT_TEAM_LIMIT.default).map(l => `<button type="button" class="${Sched.teams[`${s} ${l}`] ? 'on' : ''}" aria-pressed="${!!Sched.teams[`${s} ${l}`]}" aria-label="${s} ${l}" onclick="schedTeam('${s} ${l}')">${l}</button>`).join('')}</div>`; }).join('')}</div>`
+        ${depts ? `<p class="sc-lead">Tap every team that is playing</p><div class="sc-teams">${AVAHAN_DEPARTMENTS.map(d => { const s = DEPT_SHORT[d] || d; return `<div><b><img src="/app/j/${s.toLowerCase()}-small.webp" alt="" width="34" height="36">${s}</b>${[...'ABCD'].slice(0, DEPT_TEAM_LIMIT[d] || DEPT_TEAM_LIMIT.default).map(l => `<button type="button" class="${Sched.teams[`${s} ${l}`] ? 'on' : ''}" aria-pressed="${!!Sched.teams[`${s} ${l}`]}" aria-label="${s} ${l}" onclick="schedTeam('${s} ${l}')">${l}</button>`).join('')}</div>`; }).join('')}</div>`
         : schedBox(`${what}: write one on each line`, `<textarea class="input" rows="6" oninput="Sched.names=this.value;renderAdminSchedule()">${escapeHtml(Sched.names)}</textarea>`)}
         <div class="sc-row">${schedBox('Day', schedDays(o.day, 'Sched.opt.day=this.value'))}${schedBox(solo ? 'Starts at' : 'First match at', `<input class="input" type="time" value="${o.t}" onchange="Sched.opt.t=this.value">`)}</div>
         <details class="sc-more"><summary>Venue${solo ? '' : ' and courts'}</summary><div class="sc-row">${schedBox('Venue', `<input class="input" maxlength="50" value="${escapeHtml(o.v)}" onchange="Sched.opt.v=this.value">`)}${solo ? '' : schedBox('Matches at the same time', `<input class="input" type="number" inputmode="numeric" min="1" max="30" value="${o.at}" onchange="Sched.opt.at=this.value">`)}</div></details>

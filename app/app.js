@@ -7,7 +7,8 @@
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('avl_' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('avl_' + k, JSON.stringify(v)); } catch (e) {} } };
-    const DEPTS = { EXTC: '#d7263d', VLSI: '#6a3fb5', CIVIL: '#d9570b', MECH: '#3d4654', IT: '#2346c8', AIDS: '#0b7f74', 'CSE-DS': '#177a45', COMPS: '#ffc82c', ASH: '#d6336c' };
+    const DEPTS = DRAW_DEPTS;
+    const BRICKS = ['#d7263d', '#177a45', '#3f63e6', '#d9570b', '#7a45c8', '#0b7f74', '#c42a78', '#a87400', '#0a7ea8', '#8a4b2a'];
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isPhone = isIOS || /Android/i.test(navigator.userAgent);
@@ -45,21 +46,26 @@
     const sportName = id => ((data.sports || []).find(s => s.id === id) || { sport: 'Sport' }).sport;
     const title = d => [sportName(d.sport), d.cat].filter(Boolean).join(' · ');
     const inSide = d => !side || d.mode === side || (d.mode === 'all' && side !== 'faculty');
-    const isMine = s => !!s && mine.some(x => x === s || x === teamBase(s));
+    const isMine = s => !!s && mine.some(x => x === s || x === deptOf(s));
     const mineIn = ({ d, m }) => isMine(m.a) || isMine(m.b) || (d.solo && (m.e || []).some(e => isMine(e.n)));
-    /* A toy brick for every team: departments in their own colour, other teams in a quiet one with their first letters */
-    function brick(name, big) {
-        const dept = DEPTS[teamBase(name)], txt = !name ? '?' : dept ? teamBase(name) : name.split(/[\s.,]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-        return `<i class="bk${big ? ' big' : ''}${name ? '' : ' none'}" style="${dept ? `--c:${dept}${dept === '#ffc82c' ? ';color:#16130e' : ''}` : ''}" aria-hidden="true"><u>${esc(txt)}</u></i>`;
+    /* Departments wear their jersey from the website. Every other team or player gets a toy brick in a colour of its own,
+       with the first letters of the name; two that meet never have the same colour (not: the name of the other one) */
+    const isDept = n => !!deptOf(n);
+    const colour = n => [...n.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % BRICKS.length;
+    function badge(name, big, not) {
+        if (name && isDept(name)) return `<img class="jy${big ? ' big' : ''}" src="/app/j/${deptOf(name).toLowerCase()}${big ? '' : '-small'}.webp" alt="" width="${big ? 232 : 112}" height="${big ? 287 : 119}">`;
+        if (!name) return '<i class="bk none" aria-hidden="true"></i>';
+        const c = colour(name), on = not && !isDept(not) && colour(not) === c ? (c + 1) % BRICKS.length : c;
+        return `<i class="bk${big ? ' big' : ''}" style="--c:${BRICKS[on]}" aria-hidden="true"><u>${esc(name.split(/[\s.,]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</u></i>`;
     }
     const sides = () => `<div class="sides" role="group" aria-label="Which matches">${[['', 'All'], ['intra', 'Intra'], ['inter', 'Inter'], ['faculty', 'Faculty']].map(([k, n]) => `<button type="button" data-side="${k}" class="${k === side ? 'on' : ''}" aria-pressed="${k === side}">${n}</button>`).join('')}</div>`;
     const when = w => !w ? '' : w.set ? sayMin(w.min) : `<small>about</small>${sayMin(Math.ceil(w.min / 5) * 5)}`;
-    const empty = (t, p) => `<div class="empty"><div>${brick('EXTC', 1)}${brick('COMPS', 1)}${brick('IT', 1)}</div><b>${t}</b><p>${p || 'They show up here by themselves.'}</p></div>`;
+    const empty = (t, p) => `<div class="empty"><div>${badge('EXTC', 1)}${badge('COMPS', 1)}${badge('IT', 1)}</div><b>${t}</b><p>${p || 'They show up here by themselves.'}</p></div>`;
     const ranks = (d, m, most) => { const k = scoreKind(d); return ranking(d, m).filter(e => e.n && (most > 50 || k.has(e))).slice(0, most).map((e, i) => { const [big, small] = entryText(d, e), on = k.has(e); return `<li class="${on ? '' : 'wait'}${isMine(e.n) ? ' mine' : ''}"><i>${on ? i + 1 : ''}</i><span>${esc(e.n)}</span>${on ? `<b>${esc(big || small)}</b>${big && small ? `<small>${esc(small)}</small>` : ''}` : ''}</li>`; }).join(''); };
 
     /* The scoreboard of a match being played */
     function board({ d, m }) {
-        const team = s => { const [big, small] = scoreText(d, m, s); return `<div>${brick(m[s], 1)}<span>${esc(m[s])}</span>${big !== '' ? `<b>${esc(big)}</b>` : ''}<small>${esc(small)}</small></div>`; };
+        const team = s => { const [big, small] = scoreText(d, m, s); return `<div>${badge(m[s], 1, s === 'b' && m.a)}<span>${esc(m[s])}</span>${big !== '' ? `<b>${esc(big)}</b>` : ''}<small>${esc(small)}</small></div>`; };
         return `<button type="button" class="board" data-draw="${d.id}"><span class="pic"><img src="/app/b/${drawArt(d.sport)}.webp" alt="" width="720" height="405"><em>On now</em></span>
             <span class="cap"><b>${esc(title(d))}</b>${d.solo ? '' : esc(roundName(d, m)) + ' · '}${DRAW_MODES[d.mode]}</span>
             ${d.solo ? `<ol class="rank">${ranks(d, m, 3) || '<li class="wait"><i></i><span>It has just started</span></li>'}</ol>` : `<div class="vs">${team('a')}${team('b')}</div>`}<span class="at">${esc(m.v || '')}</span></button>`;
@@ -67,7 +73,7 @@
     /* One line in a list */
     function line({ d, m, w }) {
         const over = m.s === 'done', top = d.solo && over ? ranking(d, m)[0] : null;
-        const team = s => `<span class="${over ? (m.w === s ? 'won' : 'lost') : ''}${m[s] ? '' : ' wait'}">${brick(m[s])}${esc(sideName(d, m, s))}${over && shortScore(d, m, s) !== '' ? `<b>${esc(shortScore(d, m, s))}</b>` : over && m.w === s ? '<b>Won</b>' : ''}</span>`;
+        const team = s => `<span class="${over ? (m.w === s ? 'won' : 'lost') : ''}${m[s] ? '' : ' wait'}">${badge(m[s], 0, s === 'b' && m.a)}${esc(sideName(d, m, s))}${over && shortScore(d, m, s) !== '' ? `<b>${esc(shortScore(d, m, s))}</b>` : over && m.w === s ? '<b>Won</b>' : ''}</span>`;
         const wait = !m.s && w && w.day === today() && !w.set ? (w.before ? `${w.before} ${w.before === 1 ? 'match' : 'matches'} before` : 'Next to play') : '';
         return `<button type="button" class="line${mineIn({ d, m }) ? ' mine' : ''}" data-draw="${d.id}"><time>${over ? 'Result' : when(w)}</time><span class="who"><small>${esc(title(d))}${d.solo ? '' : ' · ' + esc(roundName(d, m))}</small>${d.solo ? (top ? `<span class="won">${esc(top.n)}<b>${esc(entryText(d, top)[0])}</b></span>` : `<span>${esc((m.e || []).filter(e => e.n).length || '')} ${scoreKind(d).who === 'team' ? 'teams' : 'lifters'}</span>`) : team('a') + team('b')}${over ? '' : `<small>${esc(m.v || '')}${wait ? ` · ${wait}` : ''}</small>`}</span></button>`;
     }
@@ -81,7 +87,7 @@
             if (!day) day = FEST_DAYS.find(d => d >= now) || FEST_DAYS[3];
             const here = rows.filter(x => on(x) === day || (x.m.s === 'live' && day === now)), live = here.filter(x => x.m.s === 'live'), next = here.filter(x => !x.m.s), over = here.filter(x => x.m.s === 'done').sort((x, y) => (y.m.ft || 0) - (x.m.ft || 0));
             const my = mine.length ? next.filter(mineIn) : [], rest = next.filter(x => !my.includes(x));
-            const team = mine.length ? `<button type="button" class="team on" data-follow>${mine.slice(0, 3).map(t => brick(t)).join('')}<span>${esc(mine.slice(0, 2).join(', '))}${mine.length > 2 ? ` and ${mine.length - 2} more` : ''}</span><u>Change</u></button>` : '<button type="button" class="team" data-follow><span>Which team is yours?</span><u>Choose</u></button>';
+            const team = mine.length ? `<button type="button" class="team on" data-follow>${mine.slice(0, 3).map(t => badge(t)).join('')}<span>${esc(mine.slice(0, 2).join(', '))}${mine.length > 2 ? ` and ${mine.length - 2} more` : ''}</span><u>Change</u></button>` : '<button type="button" class="team" data-follow><span>Which team is yours?</span><u>Choose</u></button>';
             return installCard() + `<div class="days">${FEST_DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === day ? 'on' : ''}" aria-pressed="${d === day}"><b>${+d.slice(8)}</b>${d === now ? 'Today' : ['Thu', 'Fri', 'Sat', 'Sun'][i]}</button>`).join('')}</div>`
                 + sides() + team
                 + (live.length ? `<div class="boards${live.length > 1 ? ' many' : ''}">${live.map(board).join('')}</div>` : '')
@@ -96,11 +102,11 @@
         },
         medals() {
             const by = (a, b) => b.g - a.g || b.s - a.s || b.b - a.b;
-            const rows = Object.keys(DEPTS).map(d => { const r = (data.medals || {})[d === 'MECH' ? 'MECHANICAL' : d] || {}; return { d, g: +r.gold || 0, s: +r.silver || 0, b: +r.bronze || 0 }; }).sort(by);
+            const rows = DEPTS.map(d => { const r = (data.medals || {})[d === 'MECH' ? 'MECHANICAL' : d] || {}; return { d, g: +r.gold || 0, s: +r.silver || 0, b: +r.bronze || 0 }; }).sort(by);
             rows.forEach((r, i) => { r.n = i && !by(rows[i - 1], r) ? rows[i - 1].n : i + 1; });
             const none = rows.every(r => !(r.g + r.s + r.b)), c = (k, v) => `<td><i class="md ${k}${v ? '' : ' zero'}">${v}</i></td>`;
             return `<h1>Medal table</h1>${none ? '<p class="quiet">Everyone starts on zero. The first medals come on 14 January.</p>' : ''}
-                <table><thead><tr><th>Department</th><th>Gold</th><th>Silver</th><th>Bronze</th></tr></thead><tbody>${rows.map(r => `<tr class="${isMine(r.d) ? 'mine' : ''}${!none && r.n === 1 ? ' first' : ''}"><td>${none ? '' : `<u>${r.n}</u>`}${brick(r.d)}${r.d}</td>${c('g', r.g)}${c('s', r.s)}${c('b', r.b)}</tr>`).join('')}</tbody></table>`;
+                <table><thead><tr><th>Department</th><th>Gold</th><th>Silver</th><th>Bronze</th></tr></thead><tbody>${rows.map(r => `<tr class="${isMine(r.d) ? 'mine' : ''}${!none && r.n === 1 ? ' first' : ''}"><td>${none ? '' : `<u>${r.n}</u>`}${badge(r.d)}${r.d}</td>${c('g', r.g)}${c('s', r.s)}${c('b', r.b)}</tr>`).join('')}</tbody></table>`;
         }
     };
     function champion(d) {
@@ -114,7 +120,7 @@
         const T = timesOf(d, Date.now()), live = d.matches.filter(m => m.s === 'live'), win = champion(d), label = x => [DRAW_MODES[x.mode], x.cat].filter(Boolean).join(' · ');
         return `<div class="cover"><img src="/app/b/${drawArt(sport)}.webp" alt="" width="720" height="405"><button type="button" data-sport="">All sports</button><h1>${esc(sportName(sport))}</h1></div>
             ${draws.length > 1 ? `<div class="chips" role="group" aria-label="Which draw">${draws.map(x => `<button type="button" data-pickdraw="${x.id}" class="${x === d ? 'on' : ''}" aria-pressed="${x === d}">${esc(label(x))}</button>`).join('')}</div>` : `<p class="quiet">${esc(label(d))}</p>`}
-            ${win ? `<p class="champ">${brick(win, 1)}<span>Winner<b>${esc(win)}</b></span></p>` : ''}
+            ${win ? `<p class="champ">${badge(win, 1)}<span>Winner<b>${esc(win)}</b></span></p>` : ''}
             ${d.solo ? d.matches.map(m => `<p class="quiet">${m.s === 'live' ? 'On now' : m.s === 'done' ? 'Finished' : `${sayDay(T[m.id].day)}, ${sayWhen(T[m.id])}`} · ${esc(m.v || '')}</p><ol class="rank long">${ranks(d, m, 999) || '<li class="wait"><i></i><span>The names come soon</span></li>'}</ol>`).join('')
                 : (live.length ? `<div class="boards${live.length > 1 ? ' many' : ''} bare">${live.map(m => board({ d, m })).join('')}</div>` : '') + bracket(d, T) + (d.matches.some(m => m.l) ? `<h2>More matches</h2><div class="lines">${d.matches.filter(m => m.l).map(m => line({ d, m, w: T[m.id] })).join('')}</div>` : '')}`;
     }
@@ -127,7 +133,7 @@
         // only a few matches in round 1: list them from the top instead of leaving them far apart
         const few = cols.length > 1 && cols[0].filter(Boolean).length * 2 <= cols[0].length;
         if (few) cols[0] = cols[0].filter(Boolean);
-        const team = (m, s) => `<p class="${m.s === 'done' ? (m.w === s ? 'won' : 'lost') : ''}${m[s] ? '' : ' wait'}${isMine(m[s]) ? ' me' : ''}">${m[s] ? brick(m[s]) : ''}<span>${esc(sideName(d, m, s))}</span>${m.s && shortScore(d, m, s) !== '' ? `<b>${esc(shortScore(d, m, s))}</b>` : ''}</p>`;
+        const team = (m, s) => `<p class="${m.s === 'done' ? (m.w === s ? 'won' : 'lost') : ''}${m[s] ? '' : ' wait'}${isMine(m[s]) ? ' me' : ''}">${m[s] ? badge(m[s], 0, s === 'b' && m.a) : ''}<span>${esc(sideName(d, m, s))}</span>${m.s && shortScore(d, m, s) !== '' ? `<b>${esc(shortScore(d, m, s))}</b>` : ''}</p>`;
         return `<div class="bracket" tabindex="0" aria-label="The draw. Slide sideways for the later rounds">${cols.map((c, i) => `<section${few && !i ? ' class="few"' : ''}><h3>${roundName(d, c.find(Boolean))}</h3><div>${c.map(m => `<div class="slot${m ? '' : ' bye'}${i < cols.length - 1 && !(few && !i) ? ' out' : ''}">${m ? `<div class="bm ${m.s}${(m.fa || m.fb) && !(few && i === 1) ? ' fed' : ''}"><small>${m.s === 'live' ? '<em>On now</em>' : m.s === 'done' ? 'Result' : `${sayDay(T[m.id].day)}, ${sayWhen(T[m.id]).replace('About', 'about')}`}<i>${m.n}</i></small>${team(m, 'a')}${team(m, 'b')}</div>` : ''}</div>`).join('')}</div></section>`).join('')}</div>`;
     }
 
@@ -145,11 +151,11 @@
 
     /* ---------- Your team ---------- */
     function openFollow() {
-        const people = [...new Set((data ? allMatches(data.draws) : []).flatMap(({ m }) => [m.a, m.b, ...(m.e || []).map(e => e.n)]).filter(n => n && !DEPTS[teamBase(n)]))].sort();
-        const pick = n => `<button type="button" class="${mine.includes(n) ? 'on' : ''}" data-pick="${esc(n)}" aria-pressed="${mine.includes(n)}">${brick(n)}${esc(n)}</button>`;
+        const people = [...new Set((data ? allMatches(data.draws) : []).flatMap(({ m }) => [m.a, m.b, ...(m.e || []).map(e => e.n)]).filter(n => n && !isDept(n)))].sort();
+        const pick = n => `<button type="button" class="${mine.includes(n) ? 'on' : ''}" data-pick="${esc(n)}" aria-pressed="${mine.includes(n)}">${badge(n)}${esc(n)}</button>`;
         const found = q => { const l = people.filter(n => n.toLowerCase().includes(q.toLowerCase())); return l.slice(0, 40).map(pick).join('') || '<p class="quiet">No one with that name in a draw yet.</p>'; };
         const s = $('sheet');
-        s.innerHTML = `<form method="dialog"><h2>Which team is yours?</h2><div class="picks">${Object.keys(DEPTS).map(pick).join('')}</div>${people.length ? `<label>Another college or a player<input type="search"></label><div class="picks found">${people.length <= 12 ? found('') : ''}</div>` : ''}<button class="ok">Done</button></form>`;
+        s.innerHTML = `<form method="dialog"><h2>Which team is yours?</h2><div class="picks">${DEPTS.map(pick).join('')}</div>${people.length ? `<label>Another college or a player<input type="search"></label><div class="picks found">${people.length <= 12 ? found('') : ''}</div>` : ''}<button class="ok">Done</button></form>`;
         const q = s.querySelector('input');
         if (q) q.oninput = () => { s.querySelector('.found').innerHTML = q.value.trim() || people.length <= 12 ? found(q.value.trim()) : ''; };
         s.onclick = e => {
