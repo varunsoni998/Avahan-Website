@@ -2,35 +2,57 @@
  * AVAHAN · schedule, draws and results
  * ------------------------------------
  * Shared by the admin area (js/admin-schedule.js) and the participants' app (/app/).
- * It is kept in its own live record, site/schedule, away from everything else on the website:
- *   { draws: [ { id, sport, mode, cat, solo, matches: [ { id, n, r, a, b, fa, fb, day, t, v, s, sa, sb, w, l, p } ] } ] }
- *   a / b    the two sides            fa / fb  the match whose winner takes that place
- *   s        '' | 'live' | 'done'     w        'a' | 'b' | ''       sa / sb  scores
- *   l        a name of its own, such as "Third place"               p        [1st, 2nd, 3rd] for timed events
+ * Kept in its own live record, site/schedule, away from everything else on the website:
+ *   { draws: [ { id, sport, mode, cat, t, at, solo, matches: [ … ] } ] }
+ *   t / at   when the first match of a day starts, and how many matches run at once. Every other time is worked out.
+ *   match    { id, n, r, day, v, a, b, fa, fb, s, w, sc, st, ft, t, l, e }
+ *     a / b    the two sides            fa / fb  the match whose winner takes that place
+ *     s        '' | 'live' | 'done'     w        'a' | 'b' | ''
+ *     sc       { a: { … }, b: { … } } with the fields of SCORES below      st / ft  when it really started and finished
+ *     t        only when a match has a time of its own                     l        a name of its own, such as "Third place"
+ *     e        [ { id, n, … } ] everyone in a deadlift or Hyrox event
  */
 const FEST_DAYS = ['2027-01-14', '2027-01-15', '2027-01-16', '2027-01-17'];
-const DRAW_MODES = { intra: 'VCET', inter: 'Other colleges', faculty: 'Faculty', all: 'Open to all' };
-const DRAW_SPORTS = {   // art, minutes for a match, matches at once, categories
-    'tourn-box-cricket': ['box-cricket-boys', 30, 1], 'tourn-girls-cricket': ['box-cricket-girls', 25, 1], 'tourn-overarm-cricket': ['overarm-cricket', 40, 1],
-    'tourn-kabaddi': ['kabaddi', 35, 1, ['Boys', 'Girls']], 'tourn-rink-football': ['rink-football', 35, 1], 'tourn-volleyball': ['volleyball', 45, 1],
-    'tourn-footvolley': ['footvolley', 25, 1], 'tourn-throwball': ['throwball', 30, 1], 'tourn-tugofwar': ['tug-of-war', 15, 1, ['Boys', 'Girls']],
-    'tourn-badminton': ['badminton', 25, 2, ['Singles', 'Doubles', 'Mixed doubles']], 'tourn-table-tennis': ['table-tennis', 20, 2, ['Singles', 'Doubles', 'Departmental']],
-    'tourn-pickleball': ['pickleball', 20, 1, ['Singles', 'Doubles']], 'tourn-carrom': ['carrom', 30, 4, ['Singles', 'Doubles', 'Departmental']],
-    'tourn-chess': ['chess', 25, 8, ['Singles', 'Team of 3']], 'tourn-armwrestling': ['arm-wrestling', 5, 1, ['Under 65 kg', 'Under 75 kg', 'Under 85 kg', 'Open']],
-    'tourn-hyrox': ['hyrox', 0, 1, ['Boys', 'Girls', 'Mixed']], 'tourn-deadlift': ['deadlift', 0, 1, ['Below 65 kg', '65–75 kg', '75–85 kg', 'Above 85 kg']]
+const DRAW_MODES = { intra: 'Intra', inter: 'Inter', faculty: 'Faculty', all: 'Intra and Inter' };
+
+/* What is written down for each kind of sport. Each field: [key, label, kind]
+   kind 'n' a number, '+' a small number with + and − buttons, 't' a time or a decimal.
+   tie: asked only when the main numbers are level. */
+const SCORES = {
+    goals: { fields: [['g', 'Goals', '+']], tie: ['p', 'Penalties scored', '+'], unit: 'goals' },
+    cricket: { fields: [['r', 'Runs', 'n'], ['w', 'Wickets', 'n'], ['o', 'Overs', 't']], tie: ['s', 'Super over runs', 'n'], unit: 'runs' },
+    raids: { fields: [['p', 'Points', 'n']], tie: ['x', 'Points in the 5 extra raids', 'n'], unit: 'points' },
+    points: { fields: [['p', 'Points', 'n']], unit: 'points' },
+    sets: { fields: [['1', 'Set 1', 'n'], ['2', 'Set 2', 'n'], ['3', 'Set 3', 'n']], sets: true, unit: 'sets' },
+    rounds: { fields: [['n', 'Rounds won', '+']], unit: 'rounds' },
+    boards: { fields: [['n', 'Games won', 't']], unit: 'games' },
+    win: { fields: [] },
+    lift: { list: [['k', 'Lift, kg', 't'], ['g', 'GL points', 't']], by: (x, y) => num(y.g) - num(x.g) || num(y.k) - num(x.k), who: 'lifter', has: e => e.g || e.k },
+    race: { list: [['m', 'Time, min:sec', 't']], by: (x, y) => raceTime(x.m) - raceTime(y.m), who: 'team', has: e => e.m }
+};
+const DRAW_SPORTS = {   // art, usual minutes (only for the first guess of a time), matches at once, categories, how it is scored
+    'tourn-box-cricket': ['box-cricket-boys', 30, 1, , 'cricket'], 'tourn-girls-cricket': ['box-cricket-girls', 25, 1, , 'cricket'], 'tourn-overarm-cricket': ['overarm-cricket', 40, 1, , 'cricket'],
+    'tourn-kabaddi': ['kabaddi', 35, 1, ['Boys', 'Girls'], 'raids'], 'tourn-rink-football': ['rink-football', 35, 1, , 'goals'], 'tourn-volleyball': ['volleyball', 45, 1, , 'sets'],
+    'tourn-footvolley': ['footvolley', 25, 1, , 'sets'], 'tourn-throwball': ['throwball', 30, 1, , 'sets'], 'tourn-tugofwar': ['tug-of-war', 15, 1, ['Boys', 'Girls'], 'rounds'],
+    'tourn-badminton': ['badminton', 25, 2, ['Singles', 'Doubles', 'Mixed doubles'], 'sets'], 'tourn-table-tennis': ['table-tennis', 20, 2, ['Singles', 'Doubles', 'Departmental'], 'sets'],
+    'tourn-pickleball': ['pickleball', 20, 1, ['Singles', 'Doubles'], 'sets'], 'tourn-carrom': ['carrom', 30, 4, ['Singles', 'Doubles', 'Departmental'], 'points'],
+    'tourn-chess': ['chess', 25, 8, ['Singles', 'Team of 3'], 'win'], 'tourn-armwrestling': ['arm-wrestling', 5, 1, ['Under 65 kg', 'Under 75 kg', 'Under 85 kg', 'Open'], 'rounds'],
+    'tourn-hyrox': ['hyrox', 0, 1, ['Boys', 'Girls', 'Mixed'], 'race'], 'tourn-deadlift': ['deadlift', 0, 1, ['Below 65 kg', '65–75 kg', '75–85 kg', 'Above 85 kg'], 'lift']
 };
 const DRAW_TEAM_CATS = ['', 'Boys', 'Girls', 'Departmental', 'Team of 3'];   // here the sides are departments, not people
 const drawArt = id => (DRAW_SPORTS[id] || [''])[0];
 const drawCats = id => (DRAW_SPORTS[id] || [])[3] || [''];
-const drawSolo = id => (DRAW_SPORTS[id] || [0, 20])[1] === 0;   // everyone competes together, the result is 1st, 2nd, 3rd
+const scoreKind = d => SCORES[d.sport === 'tourn-chess' && d.cat === 'Team of 3' ? 'boards' : (DRAW_SPORTS[d.sport] || [])[4]] || SCORES.points;
+const drawSolo = id => !!scoreKind({ sport: id }).list;   // everyone competes together, ranked by their result
 
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const num = v => parseFloat(String(v == null ? '' : v).replace(',', '.')) || 0;
+const raceTime = v => { const p = String(v || '').split(/[:.]/).map(Number); return !v || p.some(isNaN) ? Infinity : p.reduce((a, b) => a * 60 + b, 0); };
 const toMin = t => { const [h, m] = String(t || '0:0').split(':'); return +h * 60 + +m; };
-const toTime = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
-const sayTime = t => { if (!t) return 'Time soon'; const n = toMin(t), h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const sayMin = n => { const h = Math.floor(n / 60) % 24; return `${h % 12 || 12}:${String(Math.floor(n % 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const sayTime = t => t ? sayMin(toMin(t)) : '';
 const sayDay = d => d ? `${+d.slice(8)} Jan` : 'Day soon';
-const whenKey = m => `${m.day || '9'} ${m.t || '99'}`;
-const byWhen = (x, y) => whenKey(x.m || x).localeCompare(whenKey(y.m || y)) || (x.m || x).n - (y.m || y).n;
+const indiaNow = ms => { const s = new Date(ms).toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }); return { day: s.slice(0, 10), min: toMin(s.slice(11, 16)) }; };
 
 /* Three COMPS teams become COMPS A, COMPS B and COMPS C. One stays COMPS. */
 function teamNames(counts) {
@@ -38,11 +60,10 @@ function teamNames(counts) {
 }
 const teamBase = s => String(s || '').replace(/ [A-H]$/, '');
 
-/* A knockout draw: byes go to the front, and two teams of one department do not meet in round 1 if it can be avoided */
+/* A knockout draw. Byes are spread out, and two teams of one department do not meet in round 1 if it can be avoided */
 function makeKnockout(names, opt) {
     let list = names.slice();
     const size = Math.max(2, 2 ** Math.ceil(Math.log2(list.length))), byes = size - list.length;
-    // seat 2k plays seat 2k+1; the byes are spread over the draw
     const pairs = size / 2, byeAt = new Set(), order = [];
     for (let step = pairs; order.length < pairs; step /= 2) for (let i = 0; i < pairs && order.length < pairs; i += Math.max(1, step)) if (!order.includes(i)) order.push(i);
     order.slice(0, byes).forEach(i => byeAt.add(i));
@@ -57,24 +78,46 @@ function makeKnockout(names, opt) {
         }
     }
     const matches = [];
-    const add = (r, A, B) => { const m = { id: newId('m'), n: matches.length + 1, r, a: A.name || '', b: B.name || '', s: '', sa: '', sb: '', w: '' }; if (A.id) m.fa = A.id; if (B.id) m.fb = B.id; matches.push(m); return { id: m.id }; };
+    const add = (r, A, B) => { const m = { id: newId('m'), n: matches.length + 1, r, a: A.name || '', b: B.name || '', s: '', w: '', day: opt.day, v: opt.v || '' }; if (A.id) m.fa = A.id; if (B.id) m.fb = B.id; matches.push(m); return { id: m.id }; };
     let row = seats.map(([a, b]) => b === null ? { name: a } : add(0, { name: a }, { name: b })), r = 1;
     while (row.length > 1) { const next = []; for (let i = 0; i < row.length; i += 2) next.push(add(r, row[i], row[i + 1])); row = next; r++; }
-    return setTimes(matches, opt);
-}
-
-/* Gives every match a day and a time. A round starts only when the one before it is over; after 6 pm it goes on the next morning. */
-function setTimes(matches, opt) {
-    const first = toMin(opt.t), len = Math.max(1, +opt.len || 20), at = Math.max(1, +opt.at || 1);
-    let d = Math.max(0, FEST_DAYS.indexOf(opt.day)), now = first, used = 0, round = null;
-    const step = () => { now += len; used = 0; if (now + len > Math.max(18 * 60, first + len) && d < FEST_DAYS.length - 1) { d++; now = first; } };
-    matches.forEach(m => {
-        if (used >= at || (round !== null && m.r !== round && used)) step();
-        round = m.r; used++;
-        m.day = FEST_DAYS[d]; m.t = toTime(Math.min(now, 23 * 60 + 59)); m.v = opt.v || '';
-    });
     return matches;
 }
+
+/* ---------- Times that look after themselves ----------
+   Only the first match of a day has a set time. The rest follow it: when a match ends late or early, everything behind it
+   moves too. The pace comes from the matches of this draw that are already over. */
+function paceOf(d) {
+    const took = d.matches.filter(m => m.st && m.ft && m.ft > m.st).map(m => (m.ft - m.st) / 6e4).filter(x => x >= 1 && x <= 180);
+    return took.length > 1 ? took.reduce((a, b) => a + b, 0) / took.length : (DRAW_SPORTS[d.sport] || [0, 20])[1] || 20;
+}
+/* A match that was not played on its day goes to the front of the next one. From 8 pm on, today is over. */
+function dayOf(m, now) {
+    if (m.s === 'done') return m.day;
+    const open = FEST_DAYS.find(x => x > now.day || (x === now.day && (now.min < 1200 || m.s === 'live'))) || FEST_DAYS[3];
+    return m.day < open ? open : m.day;
+}
+/* { match id: { day, min, set, before } }: the day, the minutes of that day, whether it is a set time, and how many matches come before it */
+function timesOf(d, ms) {
+    const now = indiaNow(ms), out = {}, pace = paceOf(d), first = toMin(d.t || '09:00');
+    [...new Set(d.matches.map(m => dayOf(m, now)))].forEach(day => {
+        const list = d.matches.filter(m => dayOf(m, now) === day).sort((x, y) => x.day.localeCompare(y.day) || x.r - y.r || x.n - y.n), floor = day === now.day ? now.min : 0;
+        const lanes = Array(Math.max(1, +d.at || 1)).fill(0), end = {}, lane = () => lanes.indexOf(Math.min(...lanes));
+        let before = 0, seen = false;
+        list.filter(m => m.s === 'live').forEach(m => { const e = Math.max(floor + 1, (m.st ? indiaNow(m.st).min : floor) + pace); end[m.id] = e; lanes[lane()] = e; before++; seen = true; });
+        list.forEach(m => {
+            if (m.s) { if (m.s === 'done') seen = true; return; }
+            const i = lane(), fixed = m.t && m.day === day ? toMin(m.t) : 0;
+            const feed = Math.max(end[m.fa] || 0, end[m.fb] || 0);
+            const at = Math.max(lanes[i], feed, fixed || first, floor);
+            out[m.id] = { day, min: at, set: at === (fixed || first) && (!!fixed || !seen), before };
+            lanes[i] = end[m.id] = at + pace; before++;
+            if (lanes.every(Boolean)) seen = true;
+        });
+    });
+    return out;
+}
+const sayWhen = x => !x ? 'Time soon' : x.set ? sayMin(x.min) : `About ${sayMin(Math.ceil(x.min / 5) * 5)}`;
 
 const findMatch = (d, id) => d.matches.find(m => m.id === id);
 function lastRound(d) { return Math.max(...d.matches.filter(m => !m.l).map(m => m.r), 0); }
@@ -89,10 +132,39 @@ function sideName(d, m, side) {
     const from = m['f' + side] && findMatch(d, m['f' + side]);
     return from ? `Winner of match ${from.n}` : 'To be decided';
 }
-const sideKnown = (m, side) => !!m[side];
+
+/* ---------- Scores ---------- */
+const part = (m, s, k) => ((m.sc || {})[s] || {})[k] || '';
+const setsWon = (m, s) => ['1', '2', '3'].filter(k => part(m, s, k) !== '' && part(m, s === 'a' ? 'b' : 'a', k) !== '' && num(part(m, s, k)) > num(part(m, s === 'a' ? 'b' : 'a', k))).length;
+const mainScore = (d, m, s) => { const k = scoreKind(d); return k.sets ? setsWon(m, s) : k.fields[0] ? num(part(m, s, k.fields[0][0])) : 0; };
+const hasScore = (d, m) => scoreKind(d).fields.some(([k]) => part(m, 'a', k) !== '' || part(m, 'b', k) !== '');
+const isLevel = (d, m) => hasScore(d, m) && mainScore(d, m, 'a') === mainScore(d, m, 'b');
+/* The side that is ahead, or '' */
+function leader(d, m) {
+    if (!hasScore(d, m)) return '';
+    const k = scoreKind(d), x = mainScore(d, m, 'a') - mainScore(d, m, 'b') || (k.tie ? num(part(m, 'a', k.tie[0])) - num(part(m, 'b', k.tie[0])) : 0);
+    return x > 0 ? 'a' : x < 0 ? 'b' : '';
+}
+/* What people read: [big, small], such as ['45/3', '4 overs'] or ['2', '11, 8, 11'] */
+function scoreText(d, m, s) {
+    const k = scoreKind(d);
+    if (!k.fields || !k.fields.length || !hasScore(d, m)) return ['', ''];
+    const tie = k.tie && part(m, s, k.tie[0]) !== '' && isLevel(d, m) ? part(m, s, k.tie[0]) : '';
+    if (k === SCORES.cricket) return [(part(m, s, 'r') || '0') + (part(m, s, 'w') !== '' ? '/' + part(m, s, 'w') : ''), [part(m, s, 'o') && `${part(m, s, 'o')} overs`, tie && `super over ${tie}`].filter(Boolean).join(', ')];
+    if (k.sets) return [String(setsWon(m, s)), ['1', '2', '3'].map(x => part(m, s, x)).filter(x => x !== '').join(', ')];
+    return [part(m, s, k.fields[0][0]) || '0', tie && (k === SCORES.goals ? `${tie} on penalties` : `${tie} in extra raids`)];
+}
+/* One short score for a line in a list: penalties, a super over or extra raids go in brackets */
+function shortScore(d, m, s) {
+    const k = scoreKind(d), big = scoreText(d, m, s)[0];
+    return big !== '' && k.tie && isLevel(d, m) && part(m, s, k.tie[0]) !== '' ? `${big} (${part(m, s, k.tie[0])})` : big;
+}
+/* Everyone in a deadlift or Hyrox event, best first */
+const ranking = (d, m) => { const k = scoreKind(d); return (m.e || []).slice().sort((x, y) => !!k.has(y) - !!k.has(x) || (k.has(x) ? k.by(x, y) : 0)); };
+const entryText = (d, e) => scoreKind(d) === SCORES.lift ? [e.g ? `${e.g} GL` : '', e.k ? `${e.k} kg` : ''] : [e.m || '', ''];
 
 /* Marks the winner and moves it into the next match. Returns a message when that is not possible. */
-function setWinner(d, id, side) {
+function setWinner(d, id, side, ms) {
     const m = findMatch(d, id);
     if (!m) return 'This match was removed.';
     if (!m.a || !m.b) return 'Both teams must be known first.';
@@ -100,11 +172,13 @@ function setWinner(d, id, side) {
     const next = d.matches.find(x => x.fa === id || x.fb === id);
     if (next && next.s && m.s === 'done') return `Match ${next.n} has already started. Undo that one first.`;
     m.w = undo ? '' : side; m.s = undo ? '' : 'done';
+    if (undo) { delete m.ft; delete m.st; } else if (!m.ft) m.ft = ms || Date.now();
     if (next) next[next.fa === id ? 'a' : 'b'] = undo ? '' : m[side];
     return '';
 }
-/* Everything in the draw that has not been played moves later (or earlier) by some minutes */
-function shiftDraw(d, min) {
-    d.matches.forEach(m => { if (!m.s && m.t) m.t = toTime(Math.min(23 * 60 + 59, Math.max(0, toMin(m.t) + min))); });
-}
 const allMatches = draws => draws.flatMap(d => d.matches.map(m => ({ d, m })));
+/* All matches with their times, in the order they are played */
+function timeline(draws, ms) {
+    return draws.flatMap(d => { const t = timesOf(d, ms); return d.matches.map(m => ({ d, m, w: t[m.id] })); })
+        .sort((x, y) => ((x.w || x.m).day || '').localeCompare((y.w || y.m).day || '') || (x.w ? x.w.min : 0) - (y.w ? y.w.min : 0) || x.m.n - y.m.n);
+}
