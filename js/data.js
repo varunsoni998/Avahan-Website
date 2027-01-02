@@ -314,7 +314,7 @@ const AVAHAN_DEFAULT_DATA = {
             minPlayers: 6,
             maxPlayers: 9,
             fee: "Free for VCET Students",
-            rules: "Max 2 teams per department. 6+3 players. 3 overs (1,1,1). Super over on tie.",
+            rules: "Max 3 teams per department (ASH 4). 6+3 players. 3 overs (1,1,1). Super over on tie.",
             heads: "Aditi Rasal (+91 89836 27852) | Viresh Rathod (+91 78750 54595)",
             intra: true,
             inter: false,
