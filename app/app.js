@@ -24,7 +24,7 @@
             catch (e) {
                 if (!navigator.onLine) throw e;
                 const [m, s] = await Promise.all([REST('main'), REST('schedule')]);   // straight from the database when our own address does not answer
-                d = { at: Date.now(), draws: s.draws || [], sports: (m.tournaments || []).map(t => ({ id: t.id, sport: t.sport })), medals: ((m.leaderboard || {}).points || {})['2027'] || {} };
+                d = { at: Date.now(), draws: s.draws || [], sports: (m.tournaments || []).map(t => ({ id: t.id, sport: t.sport, who: sportSides(t) })), medals: ((m.leaderboard || {}).points || {})['2027'] || {} };
             }
             data = d; offline = false; store.set('data', d);
         } catch (e) { offline = true; }
@@ -97,7 +97,8 @@
         sports() {
             const made = data.draws.filter(inSide);
             if (sport) return sportPage(data.draws.filter(d => d.sport === sport));
-            const ids = (data.sports || []).filter(s => DRAW_SPORTS[s.id]).sort((a, b) => made.some(d => d.sport === b.id) - made.some(d => d.sport === a.id));
+            // only the sports that the website offers to this group
+            const ids = (data.sports || []).filter(s => DRAW_SPORTS[s.id] && (!side || !s.who || s.who.includes(side) || made.some(d => d.sport === s.id))).sort((a, b) => made.some(d => d.sport === b.id) - made.some(d => d.sport === a.id));
             return sides() + `<div class="tiles">${ids.map(s => { const ms = made.filter(d => d.sport === s.id).flatMap(d => d.matches), left = ms.filter(m => m.s !== 'done').length; return `<button type="button" data-sport="${s.id}" ${ms.length ? '' : 'disabled'}><img src="/app/b/${drawArt(s.id)}.webp" alt="" width="360" height="202" loading="lazy">${ms.some(m => m.s === 'live') ? '<em>On now</em>' : ''}<b>${esc(s.sport)}</b><small>${!ms.length ? 'Draw coming soon' : left ? `${left} still to play` : 'Finished'}</small></button>`; }).join('')}</div>`;
         },
         medals() {
@@ -155,16 +156,18 @@
         const pick = n => `<button type="button" class="${mine.includes(n) ? 'on' : ''}" data-pick="${esc(n)}" aria-pressed="${mine.includes(n)}">${badge(n)}${esc(n)}</button>`;
         const found = q => { const l = people.filter(n => n.toLowerCase().includes(q.toLowerCase())); return l.slice(0, 40).map(pick).join('') || '<p class="quiet">No one with that name in a draw yet.</p>'; };
         const s = $('sheet');
-        s.innerHTML = `<form method="dialog"><h2>Which team is yours?</h2><div class="picks">${DEPTS.map(pick).join('')}</div>${people.length ? `<label>Another college or a player<input type="search"></label><div class="picks found">${people.length <= 12 ? found('') : ''}</div>` : ''}<button class="ok">Done</button></form>`;
+        s.innerHTML = `<form method="dialog"><div class="shead"><h2>Which team is yours?</h2><button type="button" data-clear ${mine.length ? '' : 'hidden'}>Clear</button></div><div class="picks">${DEPTS.map(pick).join('')}</div>${people.length ? `<label>Another college or a player<input type="search"></label><div class="picks found">${people.length <= 12 ? found('') : ''}</div>` : ''}<button class="ok">Done</button></form>`;
         const q = s.querySelector('input');
         if (q) q.oninput = () => { s.querySelector('.found').innerHTML = q.value.trim() || people.length <= 12 ? found(q.value.trim()) : ''; };
         s.onclick = e => {
             const b = e.target.closest('[data-pick]');
-            if (b) { const n = b.dataset.pick; mine = mine.includes(n) ? mine.filter(x => x !== n) : mine.concat(n); store.set('mine', mine); b.classList.toggle('on'); b.setAttribute('aria-pressed', mine.includes(n)); }
+            const clear = s.querySelector('[data-clear]');
+            if (e.target === clear) { mine = []; store.set('mine', mine); s.querySelectorAll('.on').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }); clear.hidden = true; return; }
+            if (b) { const n = b.dataset.pick; mine = mine.includes(n) ? mine.filter(x => x !== n) : mine.concat(n); store.set('mine', mine); b.classList.toggle('on'); b.setAttribute('aria-pressed', mine.includes(n)); clear.hidden = !mine.length; }
             else if (e.target === s) s.close();
         };
         s.onclose = () => draw(true);
-        s.showModal(); s.querySelector('h2').focus();
+        s.showModal(); if (document.activeElement && s.contains(document.activeElement)) document.activeElement.blur();
     }
 
     /* ---------- Drawing and taps ---------- */

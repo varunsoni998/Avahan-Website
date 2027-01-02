@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
     try {
         if (!main || Date.now() - mainAt > 45000) {
             const m = await read('main');
-            main = { sports: (m.tournaments || []).map(t => ({ id: t.id, sport: t.sport })), medals: ((m.leaderboard || {}).points || {})['2027'] || {} };
+            main = { sports: (m.tournaments || []).map(t => ({ id: t.id, sport: t.sport, who: ['intra', 'inter', 'faculty'].filter(k => k === 'faculty' ? t.faculty === true : t[k] !== false) })), medals: ((m.leaderboard || {}).points || {})['2027'] || {} };
             mainAt = Date.now();
         }
         const s = await read('schedule');

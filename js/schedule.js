@@ -39,6 +39,8 @@ const DRAW_SPORTS = {   // art, usual minutes (only for the first guess of a tim
     'tourn-chess': ['chess', 25, 8, ['Singles', 'Team of 3'], 'win'], 'tourn-armwrestling': ['arm-wrestling', 5, 1, ['Under 65 kg', 'Under 75 kg', 'Under 85 kg', 'Open'], 'rounds'],
     'tourn-hyrox': ['hyrox', 0, 1, ['Boys', 'Girls', 'Mixed'], 'race'], 'tourn-deadlift': ['deadlift', 0, 1, ['Below 65 kg', '65–75 kg', '75–85 kg', 'Above 85 kg'], 'lift']
 };
+/* Who can enter a sport: the same rule as the website's Intra, Inter and Faculty pages (sportOpenFor in js/app.js) */
+const sportSides = t => ['intra', 'inter', 'faculty'].filter(k => k === 'faculty' ? t.faculty === true : t[k] !== false);
 const drawArt = id => (DRAW_SPORTS[id] || [''])[0];
 const drawCats = id => (DRAW_SPORTS[id] || [])[3] || [''];
 const scoreKind = d => SCORES[d.sport === 'tourn-chess' && d.cat === 'Team of 3' ? 'boards' : (DRAW_SPORTS[d.sport] || [])[4]] || SCORES.points;
