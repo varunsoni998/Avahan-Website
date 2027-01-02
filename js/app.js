@@ -479,8 +479,8 @@ function eventFeesFor(tourn, mode) {
     const sp = (tourn.sport || '').toLowerCase();
     return (mode === 'inter' ? RULEBOOK.fees : RULEBOOK.intraFees).filter(f => sp.startsWith(f.sport) && !(mode === 'faculty' && /departmental|team of/i.test(f.event)));
 }
-/* Department teams are for students, so faculty chess is singles only */
-function sizeText(t, mode) { return mode === 'faculty' && /chess/i.test(t.sport) ? 'Singles' : t.teamSize || 'Open squad'; }
+/* Department teams are only for intra, so chess is singles for other colleges and faculty */
+function sizeText(t, mode) { return mode !== 'intra' && /chess/i.test(t.sport) ? 'Singles' : t.teamSize || 'Open squad'; }
 const cap = x => String(x || '').charAt(0).toUpperCase() + String(x || '').slice(1);
 function feeText(tourn, mode) {
     if (mode === 'inter' && tourn.interFee) return tourn.interFee;
@@ -499,6 +499,8 @@ function openEventModal(tournamentId) {
     const hasForm = !!formLinkFor(tourn, mode);
     const fees = eventFeesFor(tourn, 'inter').filter(f => f.prize);
     const sportRules = eventRulesFor(tourn);
+    // Anything about departments is only for intra
+    const ownRules = mode === 'intra' ? tourn.rules : String(tourn.rules || '').replace(/[^.]*\bdepartment(al|s)?\b[^.]*\.?/gi, '').trim();
     const heads = (tourn.heads || '').split('|').map(h => h.trim()).filter(Boolean);
     const prize = tourn.prize || (fees.length ? [...new Set(fees.map(f => f.prize))].length === 1 ? fees[0].prize + (fees.length > 1 ? ' in each category' : '') : fees.map(f => `${f.event}: ${f.prize}`).join(' · ') : '');
     const fact = (icon, label, value) => value ? `<div class="ev-fact"><i data-lucide="${icon}"></i><div><span>${label}</span><b>${escapeHtml(value)}</b></div></div>` : '';
@@ -532,7 +534,7 @@ function openEventModal(tournamentId) {
                 <div class="rb-tags">${r.tags.map(t => `<span>${escapeHtml(t)}</span>`).join('')}</div>
                 <div class="rules-g">${rulesHtml(mode === 'inter' && r.interRules ? [r.rules[0], ...r.interRules, ...r.rules.slice(1)] : r.rules)}</div>
             </div>`).join('') : ''}
-        ${tourn.rules ? `<p class="ev-note"><i data-lucide="info"></i><span>${escapeHtml(tourn.rules)}</span></p>` : ''}
+        ${ownRules ? `<p class="ev-note"><i data-lucide="info"></i><span>${escapeHtml(ownRules)}</span></p>` : ''}
         ${!sportRules.length && !tourn.rules ? `<p class="ev-note"><i data-lucide="info"></i><span>Detailed rules for this event are in the full rulebook PDF.</span></p>` : ''}
 
         ${typeof RULEBOOK !== 'undefined' ? `<details class="ev-common">
