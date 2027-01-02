@@ -972,3 +972,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (location.hash === '#committee-login') openAdminModal();
 
 });
+
+/* Get the admin app: shows the steps for the phone in the person's hand, with a way to see the other ones */
+const ON_IPHONE = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// The small browser inside WhatsApp, Instagram and so on can neither install an app nor sign in with Google
+const IN_OTHER_APP = ON_IPHONE ? !/Safari\//.test(navigator.userAgent) : /; wv\)|FBAN|FBAV|Instagram/.test(navigator.userAgent);
+document.addEventListener('DOMContentLoaded', () => {
+    const box = document.getElementById('getApp');
+    if (!box) return;
+    let phone = ON_IPHONE ? 'iphone' : 'android';
+    const name = p => p === 'iphone' ? 'iPhone' : 'Android';
+    const draw = () => {
+        box.querySelectorAll('[data-phone]').forEach(el => { el.hidden = el.dataset.phone !== phone; });
+        document.getElementById('getAppFor').textContent = `Steps for ${name(phone)}`;
+        document.getElementById('getAppSwap').textContent = `Show the steps for ${name(phone === 'iphone' ? 'android' : 'iphone')}`;
+    };
+    document.getElementById('getAppSwap').onclick = () => { phone = phone === 'iphone' ? 'android' : 'iphone'; draw(); };
+    const warn = document.getElementById('getAppWarn');
+    warn.hidden = !IN_OTHER_APP;
+    warn.textContent = `You are inside another app. Open www.avahan.site in ${ON_IPHONE ? 'Safari' : 'Chrome'} first.`;
+    draw();
+});

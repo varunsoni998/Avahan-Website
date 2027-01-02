@@ -182,7 +182,7 @@ const AVAHAN_DEFAULT_DATA = {
             badge: "Registrations Open",
             date: "2026-11-03",
             summary: "Box Cricket (8+2 players) and Overarm Cricket (11+3 players) format announced. White ball knockout rounds with 4 overs per match (2,1,1).",
-            content: "Event Heads Pratham Shetty (+91 81084 58431) and Vedant Chaudhari (+91 84079 54583) have announced that teams must report to the ground 30 minutes prior to match time. Girls Cricket format will feature 6+3 players across 3 overs.",
+            content: "Event Heads Yash Patil and Sanskar Gharat (+91 89994 03757) have announced that teams must report to the ground 30 minutes prior to match time. Girls Cricket format will feature 6+3 players across 3 overs.",
             image: SPORTS_ART.cricket,
             author: "Cricket Event Desk",
             likes: 185
@@ -194,7 +194,7 @@ const AVAHAN_DEFAULT_DATA = {
             badge: "High Octane",
             date: "2026-11-02",
             summary: "Kabaddi will be played on professional mats (7+5 players). Rink Football features 5 players on pitch + 3 substitutes with sudden-death tiebreakers.",
-            content: "College ID cards and shoes are mandatory for all participants. Event heads Dhruv Save & Soham Patkar (Kabaddi) and Yash Patil & Nirmit Breed (Rink Football) confirm tight schedules with rolling substitutions.",
+            content: "College ID cards and shoes are mandatory for all participants. Event heads Prasath Jagannathan & Mayank Patil (Boys Kabaddi), Shruti & Shravanee Pawar (Girls Kabaddi) and Khushtar & Vansh (Rink Football) confirm tight schedules with rolling substitutions.",
             image: SPORTS_ART.football,
             author: "Football & Kabaddi Heads",
             likes: 192

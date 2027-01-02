@@ -523,7 +523,29 @@
                         <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export"><i data-lucide="shield-check"></i><span>Access &amp; backup</span></button>
                     </div></div>
                 </nav>
-                <a class="get-app" href="/admin-app/"><i data-lucide="smartphone"></i><span><b>Get the admin app</b>Its own icon on your phone, only for the committee</span><i data-lucide="chevron-right"></i></a>
+                <details class="get-app" id="getApp">
+                    <summary><i data-lucide="smartphone"></i><span><b>Get the admin app</b><span id="getAppFor">Steps for your phone</span></span><i data-lucide="chevron-down"></i></summary>
+                    <p id="getAppWarn" class="get-app-warn" hidden></p>
+                    <div data-phone="android">
+                        <ol>
+                            <li>Open this website in <strong>Chrome</strong>.</li>
+                            <li>Tap <strong>Open the app page</strong> below.</li>
+                            <li>Tap <strong>Install the app</strong>. If that button is not there, tap Chrome’s <strong>three dots</strong>, then <strong>Add to Home screen</strong>, then <strong>Install</strong>.</li>
+                            <li>Open the <strong>AVAHAN Admin</strong> icon on your phone.</li>
+                        </ol>
+                    </div>
+                    <div data-phone="iphone" hidden>
+                        <ol>
+                            <li>Open this website in <strong>Safari</strong>.</li>
+                            <li>Tap <strong>Open the app page</strong> below.</li>
+                            <li>Tap the <strong>Share</strong> button <i data-lucide="share"></i>. If you do not see it, tap the three dots first.</li>
+                            <li>Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+                            <li>Open the <strong>AVAHAN Admin</strong> icon and sign in once more.</li>
+                        </ol>
+                    </div>
+                    <a class="btn btn-primary btn-block" href="/admin-app/">Open the app page</a>
+                    <button type="button" class="get-app-swap" id="getAppSwap"></button>
+                </details>
 
                 <!-- Bulletins -->
                 <div id="adminTab-news" class="admin-tab-content hidden stack">

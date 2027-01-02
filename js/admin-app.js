@@ -130,8 +130,8 @@
         const b = $('appInstall');
         if (!b || standalone || !isPhone || typeof Cloud === 'undefined' || !Cloud.isAdmin) return;
         b.classList.remove('hidden');
-        b.innerHTML = '<b>Put AVAHAN Admin on your phone</b>' + (isIOS
-            ? '<ol><li>Tap the browser’s <strong>Share</strong> button <i data-lucide="share"></i></li><li>Choose <strong>Add to Home Screen</strong></li><li>Tap <strong>Add</strong>, then open the new icon and sign in once</li></ol>'
+        b.innerHTML = '<b>Put AVAHAN Admin on your phone</b>' + (typeof IN_OTHER_APP !== 'undefined' && IN_OTHER_APP && !prompt ? `<p>You are inside another app. Open www.avahan.site/admin-app/ in ${isIOS ? 'Safari' : 'Chrome'} to install it.</p>` : isIOS
+            ? '<ol><li>Tap the <strong>Share</strong> button <i data-lucide="share"></i>. If you do not see it, tap the three dots first</li><li>Choose <strong>Add to Home Screen</strong></li><li>Tap <strong>Add</strong>, then open the new icon and sign in once</li></ol>'
             : prompt ? '<p>It gets its own icon and opens straight here.</p><button type="button" class="btn btn-primary btn-block"><i data-lucide="smartphone"></i>Install the app</button>'
             : '<ol><li>Open this page in <strong>Chrome</strong></li><li>Tap the <strong>three dots</strong> at the top right</li><li>Choose <strong>Add to Home screen</strong>, then <strong>Install</strong></li></ol>');
         const go = b.querySelector('button');
