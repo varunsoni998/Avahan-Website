@@ -128,7 +128,6 @@
 }
 .brick-row.built { opacity: 1; transform: none; }
 .section { border-bottom: 0; }
-@media (prefers-reduced-motion: reduce) { .brick-row { transform: none; opacity: 1; transition: none; } }
 
 /* ---------- Standings bars as stacked bricks ---------- */
 .pts .bar { height: 14px; border-radius: 3px; }
@@ -144,7 +143,6 @@
     from { transform: translate(0, 0) rotate(var(--r0)); }
     to   { transform: translate(var(--ax), var(--ay)) rotate(var(--r1)); }
 }
-@media (prefers-reduced-motion: reduce) { .float-brick canvas { animation: none; transform: rotate(var(--r0)); } }
 .hero > .wrap, .section > .wrap, .footer > .wrap, .scoreboard > .wrap { position: relative; z-index: 2; }
 .scoreboard, .tape, .nav, .notice { position: relative; z-index: 3; }
 .nav { z-index: 30; }
@@ -194,13 +192,11 @@
 .m-shown > canvas.mosaic { opacity: 1; transform: none; }
 .mosaic-box.m-shown:hover canvas.mosaic { transform: translateY(-2px); }
 .mosaic-box.m-shown:active canvas.mosaic { transform: translateY(4px); }
-@media (prefers-reduced-motion: reduce) { .mosaic-text canvas.mosaic, .mosaic-box canvas.mosaic { opacity: 1; transform: none; transition: none; } }
 
 /* Hero title: keep the plain text hidden until the brick letters are built, then drop them in */
 html.title-pending .hero h1:not(.play-title), html.title-pending .win-hero h1:not(.mosaic-text), html.title-pending .team-hero h1:not(.mosaic-text) { visibility: hidden; }
 .hero h1.title-in .play-ltr { animation: ltrDrop .55s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms); }
 @keyframes ltrDrop { from { opacity: 0; translate: 0 -40px; } to { opacity: 1; translate: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .hero h1.title-in .play-ltr { animation: none; } }
 
 .brick-row { background: url(../assets/bricks/strip.webp) repeat-x 0 0 / auto 34px; border-top: 2px solid #16130e; border-bottom: 3px solid #16130e; box-sizing: content-box; }
 /* the AVAHAN boy: a 3D model filmed frame by frame (assets/bricks/boy-*.webp) */
@@ -311,7 +307,6 @@ html.title-pending .intro-title:not(.mosaic-text), html.title-pending .home-titl
 /* a small hop every few seconds, one goal after the other, says "tap me" */
 @keyframes goalNudge { 0%, 9%, 100% { transform: none; } 2.5% { transform: translateY(-9px); } 5% { transform: none; } 7% { transform: translateY(-4px); } }
 .busy .st-goal:not(.hit), .lite .st-goal:not(.hit) { animation: none; }
-@media (prefers-reduced-motion: reduce) { .st-goal { animation: none; } }
 .st-goal.hit { animation: goalShake 420ms ease-out; }
 @keyframes goalShake { 20% { transform: translateY(-4px) rotate(-.8deg); } 45% { transform: rotate(.7deg); } 70% { transform: rotate(-.4deg); } }
 .st-boy { position: absolute; left: 50%; top: 36.4%; height: 45.3%; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
@@ -637,7 +632,6 @@ html.modal-open body { overflow: hidden; }
 .sc-win { min-height: 52px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); font: 700 16px/1.15 var(--font-ui); cursor: pointer; } .sc-win.lead { background: var(--green); color: #fff; } .sc-in > .sc-row { margin: 10px 0 4px; }
 .sc-person { display: grid; grid-template-columns: 34px 1fr 40px; gap: 10px 12px; align-items: end; border: 2px solid var(--ink); border-radius: 12px; background: var(--card); padding: 12px 10px 14px 12px; margin-bottom: 12px; } .sc-person > i { font: 700 17px var(--font-ui); height: 34px; display: grid; place-items: center; border-radius: 8px; background: #ece3cd; color: var(--ink-3); align-self: center; } .sc-person > i.on { background: var(--yellow); color: var(--ink); } .sc-person .sc-nums { grid-column: 2; } .sc-person .icon-btn { grid-column: 3; grid-row: 1; width: 40px; }
 @keyframes scnew { from { background: var(--yellow); } } .sc-new { animation: scnew 1.6s; }
-@media (prefers-reduced-motion: reduce) { .sc-new { animation: none; outline: 2px solid var(--yellow); } }
 .sc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 8px; } .sc-top:empty { display: none; } .sc-top .sc-lead { margin: 0; }
 .sc-clear { min-height: 44px; padding: 0 17px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; color: var(--ink); font: 700 15px var(--font-ui); cursor: pointer; }
 .sc-gl { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sc-gl > div { display: flex; border: 2px solid var(--ink); border-radius: 9px; overflow: hidden; } .sc-gl button { min-height: 44px; padding: 0 15px; border: 0; background: #fff; color: var(--ink-2); font: 700 15px var(--font-ui); cursor: pointer; } .sc-gl .on { background: var(--ink); color: #fff; }

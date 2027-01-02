@@ -6,11 +6,11 @@
  *  3. Pictures build themselves on a studded board, brick by brick.
  *  4. The coloured dividers snap together one brick at a time.
  * This file sits in the head, so the wall is already there when a new page first shows.
- * People who ask their device for less motion see none of it.
+ * The animations are always on.
  */
 (function () {
     const root = document.documentElement, FLAG = 'avahan_wall';
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = false;   // the animations are always on (the committee's choice)
     const BrickFX = window.BrickFX = { off: reduce, change: (swap) => swap(), snap() { return false; }, build() {}, open() {} };
     if (reduce) { try { sessionStorage.removeItem(FLAG); } catch (e) {} return; }
 
@@ -48,11 +48,11 @@
         ['red-0', 'yellow-1', 'blue-2', 'green-0', 'orange-1', 'purple-2', 'sky-0', 'white-1'].forEach(n => { const i = new Image(); i.src = `/assets/bricks/fly-${n}.webp`; loose.push(i); });
     }
     const usable = () => loose.filter(i => i.complete && i.naturalWidth);
-    function fly(g, b, t, H, c) {   // one loose brick, t seconds after it popped off
+    function fly(g, b, t, H, c, seen = 1) {   // one loose brick, t seconds after it popped off
         if (t < 0 || t > 1.7) return;
         const s = b.s * c;
         g.save(); g.translate(b.x + b.vx * t, b.y + b.vy * t + H * 1.2 * t * t); g.rotate(b.r + b.vr * t);
-        g.globalAlpha = .16; g.fillStyle = '#000'; g.beginPath(); g.ellipse(s * .02, s * .07, s * .4, s * .27, 0, 0, 7); g.fill(); g.globalAlpha = 1;
+        g.globalAlpha = .16 * seen; g.fillStyle = '#000'; g.beginPath(); g.ellipse(s * .02, s * .07, s * .4, s * .27, 0, 0, 7); g.fill(); g.globalAlpha = seen;
         g.drawImage(b.im, -s / 2, -s / 2, s, s * b.im.naturalHeight / b.im.naturalWidth); g.restore();
     }
     const loosen = (n, W, H, rnd) => { const ims = usable(); return !ims.length ? [] : [...Array(n)].map((_, i) => ({ x: (i + .2 + rnd() * .6) / n * W, y: 0, at: .12 + rnd() * .6, vx: (rnd() - .5) * W * .34, vy: -(.5 + rnd() * .5) * H * .75, r: rnd() * 6, vr: (rnd() - .5) * 9, s: 1.3 + rnd() * 1.4, im: ims[Math.floor(rnd() * ims.length)] })); };
@@ -63,7 +63,7 @@
     const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, REACH = 6;
     class Wall {
         constructor(colour, host, box) {   // box: where on the screen, in css pixels; the whole screen when left out
-            const d = this.d = DPR(), w = box ? box.width : root.clientWidth || innerWidth, h = box ? box.height : innerHeight;
+            const d = this.d = DPR(), w = box ? box.width : root.clientWidth || innerWidth, h = box ? box.height : innerHeight; this.w = w; this.h = h;
             const cv = this.cv = sheet(w * d, h * d); cv.className = 'brick-wall'; cv.setAttribute('aria-hidden', 'true');
             cv.style.cssText = `position:fixed;left:${box ? box.left : 0}px;top:${box ? box.top : 0}px;width:${w}px;height:${h}px;z-index:${box ? 4 : 400};pointer-events:auto`;
             const W = this.W = cv.width, H = this.H = cv.height, c = this.c = Math.round(W / (w < 700 ? 13 : 30)), cols = this.cols = Math.ceil(W / c), rows = this.rows = Math.ceil(H / c) + 1, rnd = this.rnd = random(7);
@@ -76,7 +76,7 @@
         }
         front(p, i, L) { return H0(this, p) + Math.round(L[i] * Math.min(1, Math.sin(Math.PI * Math.min(1, Math.max(0, p))) * 1.6)); }
         bits(n) { return loosen(n, this.W, this.H, this.rnd); }
-        loose(bits, p, sec, L) { bits.forEach(b => { if (p < b.at) return; if (!b.y) b.y = this.H - this.front(b.at, Math.min(this.cols - 1, Math.floor(b.x / this.c)), L) * this.c || 1; fly(this.g, b, (p - b.at) * sec, this.H, this.c); }); }
+        loose(bits, p, sec, L) { bits.forEach(b => { if (p < b.at) return; if (!b.y) b.y = this.H - this.front(b.at, Math.min(this.cols - 1, Math.floor(b.x / this.c)), L) * this.c || 1; fly(this.g, b, (p - b.at) * sec, this.H, this.c, this.fade); }); }
         full() { this.g.drawImage(this.wall, 0, 0); }
         cover(p, sec, bits) {
             const { g, W, H, c, cols, A, ta } = this; g.clearRect(0, 0, W, H);
@@ -87,7 +87,7 @@
                 if (y < H) g.drawImage(this.wall, i * c, y, c, H - y, i * c, y, c, H - y);
                 for (let k = 0; k < ta[i]; k++) { const yy = t + k * c; if (yy > -c && yy < H) g.drawImage(this.edge, i * c, (((Math.round(yy / c) % 8) + 8) % 8) * c, c, c, i * c, yy, c, c); }
             }
-            this.loose(bits, p, sec, A);
+            g.globalAlpha = 1; this.fade = Math.min(1, (1 - p) * 3.2); this.loose(bits, p, sec, A); this.fade = 1;   // gone by the time the next page takes over
         }
         reveal(p, sec, bits) {
             const { g, W, H, c, cols, B, tb } = this; g.clearRect(0, 0, W, H);
@@ -104,17 +104,17 @@
         play(kind, ms, n) {   // resolves when the wall stands, or when it is out of the way
             const bits = this.bits(n), sec = ms / 1000;
             return new Promise(done => {
-                let t0 = 0, told = false;
+                let was = 0, run = 0, told = false;
                 const last = kind === 'reveal' && bits.length ? 1 + .9 / sec : 1;
                 const step = t => {
                     if (!this.cv.isConnected) return done();
-                    if (!t0) t0 = t; const p = Math.min(last, (t - t0) / ms);
+                    run += was ? Math.min(34, t - was) : 0; was = t; const p = Math.min(last, run / ms);   // a busy moment slows the wall, it never makes it skip
                     this[kind](p, sec, bits);
                     if (p >= 1 && !told) { told = true; if (kind === 'reveal') this.cv.style.pointerEvents = 'none'; done(); }
                     if (p < last) requestAnimationFrame(step); else if (kind === 'reveal') this.cv.remove(); else this.full();
                 };
                 requestAnimationFrame(step);
-                setTimeout(() => { if (!told) { told = true; if (kind === 'reveal') this.cv.remove(); done(); } }, ms + 900);   // a tab in the background draws nothing
+                setTimeout(() => { if (!told) { told = true; if (kind === 'reveal') this.cv.remove(); done(); } }, ms * 3 + 1500);   // a tab in the background draws nothing
             });
         }
     }
@@ -149,7 +149,8 @@
             const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u.href; document.head.appendChild(l);
             cover = new Wall(colour);
             cover.play('cover', 560, innerWidth < 700 ? 9 : 16).then(() => {
-                try { sessionStorage.setItem(FLAG, colour); } catch (e) {}
+                // the size goes along: the next page has no scrollbar yet, and a wall of another size would jump sideways
+                try { sessionStorage.setItem(FLAG, [colour, cover.w, cover.h, innerWidth, innerHeight].join()); } catch (e) {}
                 location.href = u.href;
                 setTimeout(clear, 8000);   // the next page did not come: give this one back
             });
@@ -167,11 +168,18 @@
         // arriving: the wall is drawn before the page shows, and lifts once the page is built
         let colour = '';
         try { colour = sessionStorage.getItem(FLAG) || ''; sessionStorage.removeItem(FLAG); } catch (e) {}
+        const sent = colour.split(','); colour = sent[0];
         if (WALLS[colour] && !root.classList.contains('show-intro')) {
             loadLoose();
-            const w = new Wall(colour, root); w.full();
+            const same = +sent[3] === innerWidth && +sent[4] === innerHeight, w = new Wall(colour, root, same ? { left: 0, top: 0, width: +sent[1], height: +sent[2] } : null); w.full(); w.cv.style.zIndex = 400;
+            root.classList.add('walled');
             let gone = false;
-            const lift = () => { if (gone) return; gone = true; requestAnimationFrame(() => setTimeout(() => w.play('reveal', 560, innerWidth < 700 ? 9 : 16), 40)); };
+            const lift = () => { if (gone) return; gone = true; 
+                // wait until the page has finished building itself, so the wall lifts smoothly
+                let calm = 0, was = performance.now(); const from = was;
+                const look = t => { calm = t - was < 26 ? calm + 1 : 0; was = t; if (calm >= 4 || t - from > 700) w.play('reveal', 560, innerWidth < 700 ? 9 : 16).then(() => root.classList.remove('walled')); else requestAnimationFrame(look); };
+                requestAnimationFrame(look);
+            };
             if (document.readyState !== 'loading') lift(); else document.addEventListener('DOMContentLoaded', lift);
             setTimeout(lift, 1800);   // a slow connection never keeps people behind the wall
         }

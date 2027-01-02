@@ -832,10 +832,6 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 .enter { animation: rise 460ms var(--ease) both; }
 .enter-2 { animation-delay: 80ms; }
 
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    html { scroll-behavior: auto; }
-}
 
 /* --------------------------------------------------------------------------
    Responsive
@@ -1244,11 +1240,6 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 @media (max-width: 640px) {
     .bat-scene { top: -40px; right: 0; transform: scale(.6); }
 }
-@media (prefers-reduced-motion: reduce) {
-    .bat-scene .bat { transform: rotate(40deg); }
-    .bat-scene .six-ball { display: none; }
-    .bat-scene .six-tag { transform: rotate(8deg); opacity: 1; }
-}
 
 /* Committee: one compact block per sport */
 .sport-blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
@@ -1607,9 +1598,6 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
     .kick-ball-btn { width: 80px; height: 80px; }
     .intro-stripes span { height: 18px; }
 }
-@media (prefers-reduced-motion: reduce) {
-    .intro-stripes span, .intro-inner *, .kick-ball-btn { animation: none !important; }
-}
 
 /* --------------------------------------------------------------------------
    Hero: the sports wall
@@ -1683,7 +1671,6 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
     .wall-tile.featured .wall-name { font-size: 28px; }
     .jerseys-row { grid-template-columns: repeat(4, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .wall-tile { animation: none; } }
 
 /* Intro: glass smash */
 .intro-fly-ball { position: fixed; z-index: 260; pointer-events: none; will-change: transform, opacity; }
@@ -1823,11 +1810,6 @@ table.data .sub { display: block; font-size: 13px; color: var(--ink-3); }
 .jersey.wave :is(svg, img) { animation: crowdWave 620ms cubic-bezier(.3,1.4,.5,1); animation-delay: calc(var(--w) * 70ms); }
 @keyframes crowdWave { 0% { transform: none; } 45% { transform: translateY(-18px) scale(1.06) rotate(-4deg); } 100% { transform: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-    .flip-head .flip { opacity: 1 !important; transform: none !important; }
-    .mow-lanes span { transform: none !important; }
-    .floodlights .beam { animation: none !important; }
-}
 
 /* Contact form status line */
 .cf-status { margin-top: 12px; font-size: 14px; font-weight: 600; min-height: 1.4em; }
@@ -2003,7 +1985,6 @@ form.editing { outline: 3px dashed var(--yellow); outline-offset: 8px; border-ra
 .brick-toggle[aria-pressed="true"]::before { left: calc(100% - var(--s)); border-left-color: var(--ink); border-right-color: transparent; }
 .brick-toggle:active { transform: translateY(3px); }
 .brick-toggle.blue { --c: var(--blue); } .brick-toggle.red { --c: var(--red); } .brick-toggle.yellow { --c: var(--yellow); }
-@media (prefers-reduced-motion: reduce) { .btn:not(.btn-ghost), .btn:not(.btn-ghost)::before, .brick-toggle, .brick-toggle::before { transition: none; } }
 
 /* ---------- Registration card → event details (rules, prizes, info) ---------- */
 .tourn-card.clickable { cursor: pointer; }

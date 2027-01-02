@@ -60,7 +60,7 @@ dialog { width: min(100%, 600px); max-width: none; max-height: 88dvh; margin: au
 .rank .jy { display: inline-block; vertical-align: middle; width: 30px; margin-right: 8px; } .rank li { align-items: center; }
 
 /* Cards click into place like bricks when a screen opens (not when new scores arrive) */
-@media (prefers-reduced-motion: no-preference) {
+@media all {
     .fresh .line, .fresh .tiles > *, .fresh .board, .fresh tbody tr, .fresh .slot > * { animation: clickOn .34s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(140ms + var(--n, 6) * 38ms); }
     .fresh :nth-child(1) { --n: 0; } .fresh :nth-child(2) { --n: 1; } .fresh :nth-child(3) { --n: 2; } .fresh :nth-child(4) { --n: 3; } .fresh :nth-child(5) { --n: 4; } .fresh :nth-child(6) { --n: 5; }
     @keyframes clickOn { from { opacity: 0; transform: translateY(-22px); } }

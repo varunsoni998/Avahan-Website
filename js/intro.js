@@ -14,7 +14,7 @@
     if (!intro) return;
     if (!root.classList.contains('show-intro')) { intro.remove(); return; }
 
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = false;   // the animations are always on (the committee's choice)
     const FEST_START = new Date('2027-01-14T00:00:00+05:30');
     const BALL_SVG = '<img src="assets/bricks/football.webp" alt="">';
 

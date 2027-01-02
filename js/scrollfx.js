@@ -7,10 +7,10 @@
  *  5. Crowd wave: the department jerseys do a Mexican wave.
  * Each effect starts as soon as its section begins to appear and then plays on its
  * own timer, so it runs at the same smooth pace however fast someone scrolls.
- * Everything is switched off for people who ask their device for less motion.
+ * The animations are always on.
  */
 (function () {
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = false;   // the animations are always on (the committee's choice)
     if (reduce) return;
 
     // Fires once, as soon as the element starts to come into view.
@@ -38,6 +38,7 @@
                 lanes.appendChild(l);
             }
             sec.prepend(lanes);
+            if (document.documentElement.classList.contains('walled') && sec.getBoundingClientRect().top < innerHeight) { sec.classList.add('in', 'settled'); return; }   // it is behind the brick wall: simply be ready
             whenSeen(sec, s => { s.classList.add('in'); setTimeout(() => s.classList.add('settled'), 900 + n * 55 + 100); }, '0px 0px 0px 0px');
         });
     }

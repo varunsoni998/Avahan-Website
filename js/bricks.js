@@ -10,7 +10,7 @@
  */
 (function () {
     window.AVAHAN_BRICKS = true;
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = false;   // the animations are always on (the committee's choice)
     const rand = (a, b) => a + Math.random() * (b - a);
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

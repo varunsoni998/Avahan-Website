@@ -6,7 +6,7 @@
  *  - the stadium is one still picture; only the strip with the crowd moves, as a small silent
  *    video that the phone or laptop plays on its video chip (no 3D runs on the visitor's device)
  *  - everything stops when it is off the screen or the tab is hidden
- *  - weak devices, data saver and "reduce motion" get the still picture; so does any device
+ *  - weak devices, and data saver get the still picture; so does any device
  *    that turns out to be running slowly
  */
 (function () {
@@ -14,7 +14,7 @@
     if (!st) return;
     const root = document.documentElement, A = 'assets/hero/';
     const phone = matchMedia('(max-width: 700px)').matches, P = phone ? 'm' : 'd';
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = false;   // the animations are always on (the committee's choice)
     const net = navigator.connection || {};
     let lite = reduce || net.saveData || /(^|-)2g/.test(net.effectiveType || '') || (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
     const crowd = st.querySelector('.crowd'), cheer = st.querySelector('.cheer');

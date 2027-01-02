@@ -8,7 +8,7 @@
  * Everything is skipped for people who ask their device for reduced motion.
  */
 (function () {
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = false;   // the animations are always on (the committee's choice)
     const INK = '#16130e';
 
     const BALLS_RAW = {

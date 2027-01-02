@@ -15,8 +15,8 @@
     vid.src = phone ? vid.dataset.phone : av1 ? vid.dataset.av1 : vid.dataset.hd;
 
     const conn = navigator.connection || {};
-    // No autoplay for people who asked for less motion or less data
-    const auto = !matchMedia('(prefers-reduced-motion: reduce)').matches && !conn.saveData;
+    // No autoplay for people who asked for less data
+    const auto = !conn.saveData;
     let sound = false, seen = false, fellBack = false;
     const play = () => { const p = vid.play(); if (p) p.catch(() => {}); };
     const label = t => { btn.querySelector('span').textContent = t; };
