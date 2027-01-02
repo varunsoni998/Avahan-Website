@@ -11,7 +11,7 @@
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isPhone = isIOS || /Android/i.test(navigator.userAgent);
-    const SCRIPTS = ['data', 'committee', 'sport-art', 'cloud', 'forms', 'rules', 'winners', 'app', 'rulebooks', 'admin', 'admin-winners', 'admin-forms', 'admin-site', 'admin-rulebooks'];
+    const SCRIPTS = ['data', 'committee', 'sport-art', 'cloud', 'forms', 'rules', 'winners', 'app', 'rulebooks', 'admin', 'admin-winners', 'admin-forms', 'admin-site', 'admin-rulebooks', 'schedule', 'admin-schedule'];
     if (standalone) html.classList.add('standalone');
     if (location.pathname === '/admin-app') history.replaceState(null, '', '/admin-app/' + location.search);   // the installed app lives at this address
 

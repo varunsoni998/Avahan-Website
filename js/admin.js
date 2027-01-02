@@ -179,6 +179,7 @@ function renderAllAdmin() {
     renderAdminAccess();
     renderAdminCommittee(); renderAdminLinks(); renderAdminRulebooks();
     if (typeof renderAdminWinners === 'function') renderAdminWinners();
+    if (typeof renderAdminSchedule === 'function') renderAdminSchedule();
     refreshIcons();
 }
 

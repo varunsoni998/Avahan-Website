@@ -510,6 +510,7 @@
                 <nav class="admin-nav" id="adminTabsNav" aria-label="Admin sections">
                     <div class="admin-nav-group"><p>The fest</p><div>
                         <button onclick="switchAdminTab('tournaments')" class="admin-tab active" data-tab="tournaments"><i data-lucide="swords"></i><span>Sports &amp; squads</span><b class="count" id="adminTournCount">0</b></button>
+                        <button onclick="switchAdminTab('schedule')" class="admin-tab" data-tab="schedule"><i data-lucide="calendar-clock"></i><span>Schedule &amp; draws</span></button>
                         <button onclick="switchAdminTab('standings')" class="admin-tab" data-tab="standings"><i data-lucide="bar-chart-3"></i><span>Standings</span></button>
                         <button onclick="switchAdminTab('winners')" class="admin-tab" data-tab="winners"><i data-lucide="trophy"></i><span>Winners</span></button>
                         <button onclick="switchAdminTab('rulebooks')" class="admin-tab" data-tab="rulebooks"><i data-lucide="file-text"></i><span>Rulebooks</span></button>
@@ -605,6 +606,9 @@
                 </div>
 
                 <!-- Standings -->
+                <!-- Schedule, draws and results: shown in the participants' app -->
+                <div id="adminTab-schedule" class="admin-tab-content hidden stack"><div id="adminSchedule" class="stack"></div></div>
+
                 <div id="adminTab-standings" class="admin-tab-content hidden stack">
                     <div class="panel">
                         <h4><i data-lucide="trophy"></i>Department medals</h4>
@@ -928,5 +932,7 @@
     <script src="js/admin-forms.js"></script>
     <script src="js/admin-site.js"></script>
     <script src="js/admin-rulebooks.js"></script>
+    <script src="js/schedule.js"></script>
+    <script src="js/admin-schedule.js"></script>
 </body>
 </html>
