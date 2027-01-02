@@ -23,7 +23,7 @@ const RULEBOOK = {
             "Any other rules will be explained at the venue."
         ] }
     ],
-    // Other colleges: fees and prize pools as in the rulebook. Only inter-college events have a prize pool; VCET and faculty events have medals.
+    // Other colleges: fees and prize pools as in the rulebook. Only inter-college events have a prize pool; VCET events have medals and a trophy, faculty events have medals.
     fees: [
         { sport: 'carrom', event: 'Carrom singles', team: '1', fee: '₹150', prize: '₹1,000' },
         { sport: 'carrom', event: 'Carrom doubles', team: '2', fee: '₹300', prize: '₹2,000' },

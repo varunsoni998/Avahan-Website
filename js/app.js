@@ -515,7 +515,7 @@ function openEventModal(tournamentId) {
 
         <div class="ev-prize">
             <i data-lucide="${mode === 'inter' ? 'trophy' : 'medal'}"></i>
-            <div><span>${mode === 'inter' ? 'Prize pool' : 'Prize'}</span><b>${escapeHtml(mode === 'inter' ? prize || 'To be announced soon' : 'Medals')}</b></div>
+            <div><span>${mode === 'inter' ? 'Prize pool' : 'Prize'}</span><b>${escapeHtml(mode === 'inter' ? prize || 'To be announced soon' : mode === 'intra' ? 'Medals + Trophy' : 'Medals')}</b></div>
         </div>
 
         <div class="ev-facts">
