@@ -240,10 +240,9 @@ const EDIT_BTN = (fn, what) => `<button onclick="${fn}" class="icon-btn" title="
 
 // Tab Switching inside Admin Portal
 function switchAdminTab(tabName) {
-    const strip = document.querySelector('.admin-tab[data-tab="' + tabName + '"]');
-    if (strip && strip.parentElement) strip.parentElement.scrollLeft = strip.offsetLeft - strip.parentElement.offsetLeft - 40;
     document.querySelectorAll('.admin-tab').forEach(tab => {
         tab.classList.toggle('active', tab.dataset.tab === tabName);
+        tab.toggleAttribute('aria-current', tab.dataset.tab === tabName);
     });
 
     document.querySelectorAll('.admin-tab-content').forEach(content => {

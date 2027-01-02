@@ -502,9 +502,6 @@ html.modal-open body { overflow: hidden; }
     #adminModal .admin-head h3 { font-size: 28px; margin: 2px 0 8px; }
     #adminModal .admin-head .btn { flex-shrink: 0; }
     /* every tab visible at once */
-    #adminModal .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 18px; overflow: visible; padding: 0; }
-    #adminModal .admin-tab { width: 100%; height: auto; min-height: 44px; padding: 6px 4px; justify-content: center; text-align: center; white-space: normal; font-size: 13.5px; line-height: 1.15; border-radius: 12px; }
-    #adminModal .admin-tab .count { display: none; }
     #adminModal .panel { padding: 16px 14px; }
     #adminModal .stack { gap: 16px; }
     /* medals: branch and gold, then silver and bronze */
@@ -558,3 +555,25 @@ html.modal-open body { overflow: hidden; }
 #adminModal .file-btn.disabled, #adminModal .icon-btn:disabled { opacity: .45; pointer-events: none; }
 #adminModal .list-title .muted { font-weight: 500; }
 @media (max-width: 640px) { #adminModal .rb-row { flex-wrap: wrap; gap: 12px; } #adminModal .rb-row .main { flex: 1 1 100%; } #adminModal .rb-row .tools { width: 100%; } #adminModal .rb-row .tools .file-btn { flex: 1; width: auto; } }
+
+/* Admin: the sections, all visible in two named rows */
+.admin-nav { display: grid; gap: 14px; margin: 18px 0 26px; }
+.admin-nav-group p { font-size: 14px; font-weight: 700; color: var(--ink-3); margin: 0 0 7px; }
+.admin-nav-group > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.admin-nav .admin-tab { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 54px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 15px; line-height: 1.15; text-align: left; white-space: normal; box-shadow: 0 4px 0 #cfc5ae, 0 4px 0 2px var(--ink); transition: transform .12s, box-shadow .12s; }
+.admin-nav .admin-tab svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--red); }
+.admin-nav .admin-tab span { flex: 1; min-width: 0; }
+.admin-nav .admin-tab .count { font: 700 13px var(--font-ui); background: #ece3cd; color: var(--ink); border-radius: 6px; padding: 3px 7px; opacity: 1; }
+.admin-nav .admin-tab:hover { background: #fff3cf; }
+.admin-nav .admin-tab.active { background: var(--yellow); color: var(--ink); transform: translateY(4px); box-shadow: 0 0 0 2px var(--ink); }
+.admin-nav .admin-tab.active svg { color: var(--ink); }
+.admin-nav .admin-tab.active .count { background: #fff; }
+.admin-nav .admin-tab:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+@media (max-width: 860px) { .admin-nav-group > div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+    .admin-nav { margin: 14px 0 22px; }
+    .admin-nav-group > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 9px; }
+    .admin-nav-group > div > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .admin-nav .admin-tab { min-height: 48px; padding: 6px 10px; gap: 8px; font-size: 14px; }
+    .admin-nav .admin-tab svg { width: 18px; height: 18px; }
+}

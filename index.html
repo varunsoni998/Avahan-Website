@@ -507,21 +507,25 @@
                     </button>
                 </div>
 
-                <div class="tabs" id="adminTabsNav">
-                    <button onclick="switchAdminTab('news')" class="admin-tab active" data-tab="news">Bulletins <span class="count" id="adminNewsCount">0</span></button>
-                    <button onclick="switchAdminTab('standings')" class="admin-tab" data-tab="standings">Standings</button>
-                    <button onclick="switchAdminTab('winners')" class="admin-tab" data-tab="winners">Winners</button>
-                    <button onclick="switchAdminTab('tournaments')" class="admin-tab" data-tab="tournaments">Sports &amp; squads <span class="count" id="adminTournCount">0</span></button>
-                    <button onclick="switchAdminTab('committee')" class="admin-tab" data-tab="committee">Committee <span class="count" id="adminPeopleCount">0</span></button>
-                    <button onclick="switchAdminTab('links')" class="admin-tab" data-tab="links">Contact &amp; WhatsApp</button>
-                    <button onclick="switchAdminTab('rulebooks')" class="admin-tab" data-tab="rulebooks">Rulebooks</button>
-                    <button onclick="switchAdminTab('gallery')" class="admin-tab" data-tab="gallery">Videos <span class="count" id="adminGalCount">0</span></button>
-                    <button onclick="switchAdminTab('trivia')" class="admin-tab" data-tab="trivia">Trivia <span class="count" id="adminTrivCount">0</span></button>
-                    <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export">Access &amp; backup</button>
-                </div>
+                <nav class="admin-nav" id="adminTabsNav" aria-label="Admin sections">
+                    <div class="admin-nav-group"><p>The fest</p><div>
+                        <button onclick="switchAdminTab('tournaments')" class="admin-tab active" data-tab="tournaments"><i data-lucide="swords"></i><span>Sports &amp; squads</span><b class="count" id="adminTournCount">0</b></button>
+                        <button onclick="switchAdminTab('standings')" class="admin-tab" data-tab="standings"><i data-lucide="bar-chart-3"></i><span>Standings</span></button>
+                        <button onclick="switchAdminTab('winners')" class="admin-tab" data-tab="winners"><i data-lucide="trophy"></i><span>Winners</span></button>
+                        <button onclick="switchAdminTab('rulebooks')" class="admin-tab" data-tab="rulebooks"><i data-lucide="file-text"></i><span>Rulebooks</span></button>
+                        <button onclick="switchAdminTab('committee')" class="admin-tab" data-tab="committee"><i data-lucide="users"></i><span>Committee</span><b class="count" id="adminPeopleCount">0</b></button>
+                    </div></div>
+                    <div class="admin-nav-group"><p>The website</p><div>
+                        <button onclick="switchAdminTab('news')" class="admin-tab" data-tab="news"><i data-lucide="megaphone"></i><span>Bulletins</span><b class="count" id="adminNewsCount">0</b></button>
+                        <button onclick="switchAdminTab('gallery')" class="admin-tab" data-tab="gallery"><i data-lucide="play-circle"></i><span>Videos</span><b class="count" id="adminGalCount">0</b></button>
+                        <button onclick="switchAdminTab('trivia')" class="admin-tab" data-tab="trivia"><i data-lucide="help-circle"></i><span>Trivia</span><b class="count" id="adminTrivCount">0</b></button>
+                        <button onclick="switchAdminTab('links')" class="admin-tab" data-tab="links"><i data-lucide="message-circle"></i><span>Contact &amp; WhatsApp</span></button>
+                        <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export"><i data-lucide="shield-check"></i><span>Access &amp; backup</span></button>
+                    </div></div>
+                </nav>
 
                 <!-- Bulletins -->
-                <div id="adminTab-news" class="admin-tab-content stack">
+                <div id="adminTab-news" class="admin-tab-content hidden stack">
                     <div class="panel">
                         <h4><i data-lucide="plus"></i>New bulletin</h4>
                         <form id="adminNewsForm" class="form">
@@ -688,7 +692,7 @@
 
                 <!-- Registrations -->
                 <!-- Sport forms -->
-                <div id="adminTab-tournaments" class="admin-tab-content hidden stack">
+                <div id="adminTab-tournaments" class="admin-tab-content stack">
                     <div class="adm-mode" role="tablist" aria-label="Who registers">
                         <button type="button" id="admModeIntra" class="active" onclick="setAdmMode('intra')"><i data-lucide="building-2"></i>VCET departments <span class="count" id="admModeIntraN">0</span></button>
                         <button type="button" id="admModeInter" onclick="setAdmMode('inter')"><i data-lucide="globe"></i>Other colleges <span class="count" id="admModeInterN">0</span></button>
