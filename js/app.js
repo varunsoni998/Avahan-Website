@@ -398,7 +398,7 @@ function renderTournaments() {
     const tournaments = all.filter(t => sportOpenFor(t, regMode));
     const note = document.getElementById('regModeNote');
     if (note) note.innerHTML = regMode === 'faculty'
-        ? `<i data-lucide="info"></i><span>One form per entry. For doubles and box cricket, one person fills in the form for the whole team. Pay the entry fee first: the form asks for the payment screenshot, and Google asks you to sign in.</span>`
+        ? `<i data-lucide="info"></i><span>One form per entry. For doubles and box cricket, one person fills in the form for the whole team. <b>Entry is free, and the prizes are medals.</b> Google asks you to sign in.</span>`
         : regMode === 'intra'
         ? `<i data-lucide="info"></i><span>Each department can enter up to <b>${DEPT_TEAM_LIMIT.default} teams</b> per sport (<b>ASH ${DEPT_TEAM_LIMIT.ASH}</b>). When a department is full, it disappears from that sport's form. Pay the entry fee first: the form asks for the payment screenshot, and Google asks you to sign in.</span>`
         : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. Pay the entry fee first: the form asks for the payment screenshot, and Google asks you to sign in.</span>`;
@@ -496,6 +496,7 @@ function eventFeesFor(tourn, mode) {
 function sizeText(t, mode) { return mode !== 'intra' && /chess/i.test(t.sport) ? 'Singles' : t.teamSize || 'Open squad'; }
 const cap = x => String(x || '').charAt(0).toUpperCase() + String(x || '').slice(1);
 function feeText(tourn, mode) {
+    if (mode === 'faculty') return 'Free entry';   // faculty do not pay
     if (mode === 'inter' && tourn.interFee) return tourn.interFee;
     const fees = eventFeesFor(tourn, mode), one = [...new Set(fees.map(f => f.fee))];
     if (one.length <= 1) return one[0] || '';
@@ -537,7 +538,7 @@ function openEventModal(tournamentId) {
             ${fact('users', 'Team', sizeText(tourn, mode))}
             ${fact('map-pin', 'Venue', tourn.venue || 'VCET ground')}
             ${fact('calendar', 'Event days', '14–17 January 2027')}
-            ${fact('indian-rupee', 'Entry fee', feeText(tourn, mode) || 'To be announced')}
+            ${fact('indian-rupee', 'Entry fee', mode === 'faculty' ? 'Free' : feeText(tourn, mode) || 'To be announced')}
         </div>
 
         <h4 class="ev-h">Rules for this event</h4>

@@ -135,6 +135,9 @@ function renderAdminSchedule() {
     next.innerHTML = !Sched.ready ? `<p class="muted">${Sched.failed ? 'The schedule could not load. Check the internet connection and reload the page.' : 'Loading the schedule…'}</p>`
         : Sched.sport ? schedSportHtml() : schedListHtml();
     schedMorph(box, next); Sched.flash = false;
+    const title = document.querySelector('.app-bar b');
+    if (title && document.querySelector('.admin-tab.active[data-tab=schedule]')) title.textContent = Sched.sport ? `${schedTourn(Sched.sport).sport}, ${schedMode() === 'all' ? 'Intra and Inter' : SCHED_SIDES[Sched.side]}` : 'Schedule & draws';
+    window.dispatchEvent(new Event('avahan:schedule'));
     refreshIcons();
 }
 const schedTabs = (list, on, call) => `<div class="sc-sides">${list.map(([k, n]) => `<button type="button" class="${k === on ? 'active' : ''}" aria-pressed="${k === on}" onclick="${call}('${k}')">${n}</button>`).join('')}</div>`;
@@ -143,14 +146,17 @@ const schedSide = side => schedPick({ side, sport: '' });
 const schedBox = (name, html, cls) => `<label class="sc-box ${cls || ''}"><span>${name}</span>${html}</label>`;
 const schedDays = (on, change) => `<select class="input" onchange="${change}">${FEST_DAYS.map(d => `<option value="${d}" ${d === on ? 'selected' : ''}>${sayDay(d)}</option>`).join('')}</select>`;
 
-/* Screen 1: the sports */
+/* Screen 1: the sports. What is being played comes first, then the other draws, then what still needs one */
 function schedListHtml() {
+    const rows = schedSports().map(t => {
+        const ms = Sched.draws.filter(d => d.sport === t.id && schedMine(d)).flatMap(d => d.matches);
+        return { t, all: ms.length, over: ms.filter(m => m.s === 'done').length, live: ms.filter(m => m.s === 'live') };
+    });
+    const pic = (t, w, h) => `<img src="/app/b/${drawArt(t.id)}.webp" alt="" width="${w}" height="${h}">`, go = t => `type="button" data-key="${t.id}" onclick="schedPick({sport:'${t.id}'})"`;
+    const made = rows.filter(r => r.all).sort((a, b) => !!b.live.length - !!a.live.length || (a.over === a.all) - (b.over === b.all)), todo = rows.filter(r => !r.all);
     return `${schedTabs(Object.entries(SCHED_SIDES), Sched.side, 'schedSide')}
-        <div class="sc-sports">${schedSports().map(t => {
-            const draws = Sched.draws.filter(d => d.sport === t.id && schedMine(d)), all = draws.flatMap(d => d.matches), over = all.filter(m => m.s === 'done').length;
-            const say = all.some(m => m.s === 'live') ? '<em class="sc-live">On now</em>' : !draws.length ? '<span>Make the draw</span>' : over === all.length ? '<span>Finished</span>' : `<span>${over} of ${all.length} played</span>`;
-            return `<button type="button" data-key="${t.id}" class="${draws.length ? 'made' : ''}" onclick="schedPick({sport:'${t.id}'})"><img src="/app/s/${drawArt(t.id)}.webp" alt="" width="80" height="45"><b>${escapeHtml(t.sport)}</b>${say}<i data-lucide="chevron-right"></i></button>`;
-        }).join('')}</div>
+        ${made.length ? `<div data-key="made"><h4 class="sc-h">Ready to score</h4><div class="sc-made">${made.map(({ t, all, over, live }) => `<button ${go(t)}>${pic(t, 360, 202)}<span><b>${escapeHtml(t.sport)}</b>${live.length ? `<em class="sc-live">On now${live.length > 1 ? `: ${live.length}` : ''}</em>` : ''}<small>${over === all ? 'Finished' : `${over} of ${all} played`}</small><i><u style="width:${Math.round(over / all * 100)}%"></u></i></span></button>`).join('')}</div></div>` : ''}
+        ${todo.length ? `<div data-key="todo"><h4 class="sc-h">${made.length ? 'Still needs a draw' : 'Tap a sport to make its draw'}</h4><div class="sc-todo">${todo.map(({ t }) => `<button ${go(t)}>${pic(t, 360, 202)}<b>${escapeHtml(t.sport)}</b></button>`).join('')}</div></div>` : ''}
         <a class="sc-see" href="/app/" target="_blank" rel="noopener">See the participants’ app</a>`;
 }
 

@@ -49,7 +49,23 @@
         bar.querySelector('button').onclick = () => typeof Sched !== 'undefined' && Sched.sport && document.querySelector('.admin-tab.active[data-tab=schedule]') ? schedAll() : history.state && history.state.section ? history.back() : goHome();
         panel.prepend(bar);
         bar.append($('cloudStatus'));
+        // The top of the home screen: the crest, and what is going on in the fest right now
+        const head = panel.querySelector('.admin-head');
+        head.insertAdjacentHTML('afterbegin', '<img src="assets/vcet_logo_white.png" alt="" width="52" height="52">');
+        nav.querySelector('[data-tab="schedule"]').insertAdjacentHTML('beforeend', '<em id="appNow"></em>');
+        const now = () => {
+            const el = $('appNow');
+            if (!el || typeof Sched === 'undefined' || !Sched.ready) return;
+            const rows = timeline(Sched.draws, Date.now()), live = rows.filter(x => x.m.s === 'live'), next = rows.find(x => !x.m.s && (x.d.solo || (x.m.a && x.m.b)));
+            const say = x => x.d.solo ? drawName(x.d) : `${x.m.a} v ${x.m.b}`;
+            el.className = live.length ? 'live' : '';
+            el.textContent = live.length > 1 ? `${live.length} matches on now` : live.length ? `On now: ${say(live[0])}` : next ? `Next: ${say(next)}, ${sayDay(next.w.day)}` : rows.length ? 'Every match is played' : 'Make the first draw';
+        };
+        window.addEventListener('avahan:schedule', now);
 
+        const pill = cloudStatus;   // there is little room beside the title
+        window.cloudStatus = (state, msg) => { pill(state, msg); if (state === 'saved') $('cloudStatus').textContent = 'Saved'; };
+        $('cloudStatus').textContent = 'Saved';
         const openSection = switchAdminTab;
         window.switchAdminTab = name => {
             openSection(name);
