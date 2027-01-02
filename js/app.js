@@ -398,7 +398,7 @@ function renderTournaments() {
     const tournaments = all.filter(t => sportOpenFor(t, regMode));
     const note = document.getElementById('regModeNote');
     if (note) note.innerHTML = regMode === 'faculty'
-        ? `<i data-lucide="info"></i><span>One form per entry. For doubles and box cricket, one person fills in the form for the whole team. <b>Entry is free, and the prizes are medals.</b> Google asks you to sign in.</span>`
+        ? `<i data-lucide="info"></i><span>One form per entry. For doubles and box cricket, one person fills in the form for the whole team. <b>Entry is free, and the prizes are medals.</b></span>`
         : regMode === 'intra'
         ? `<i data-lucide="info"></i><span>Each department can enter up to <b>${DEPT_TEAM_LIMIT.default} teams</b> per sport (<b>ASH ${DEPT_TEAM_LIMIT.ASH}</b>). When a department is full, it disappears from that sport's form. Pay the entry fee first: the form asks for the payment screenshot, and Google asks you to sign in.</span>`
         : `<i data-lucide="info"></i><span>Teams from other colleges: every player needs their college ID card and a government ID on match day. Pay the entry fee first: the form asks for the payment screenshot, and Google asks you to sign in.</span>`;
@@ -433,7 +433,7 @@ function renderTournaments() {
                 ${heads.length ? `<div class="heads"><b>Event heads</b>${heads.map(escapeHtml).join('<br>')}</div>` : ''}
                 <span class="tourn-more"><i data-lucide="book-open"></i>${regMode === 'inter' ? 'Rules, prizes' : 'Rules'} &amp; details</span>
                 <button onclick="event.stopPropagation(); openRegistrationModal('${tourn.id}', '${regMode}')" class="btn btn-block" ${open && hasForm ? '' : 'disabled'}>
-                    ${!open ? 'Registration closed' : hasForm ? 'Register' : 'Form opens soon'}
+                    ${!open ? 'Registration closed' : hasForm ? 'Register' : typeof Cloud !== 'undefined' && !Cloud.loaded ? 'Loading…' : 'Form opens soon'}
                 </button>
             </div>
         </article>`;
@@ -476,7 +476,7 @@ function openRegistrationModal(tournamentId, mode) {
     if (tourn && tourn.status !== 'OPEN') { openEventModal(tournamentId); return; }
     const link = formLinkFor(tourn, mode);
     if (!link) { if (tourn) openEventModal(tournamentId); return; }
-    // The forms ask for a payment screenshot, so Google needs people signed in and will not show them inside another site
+    // The Intra and Inter forms ask for a payment screenshot, so Google needs people signed in and will not show them inside another site
     const url = formUrl(link, tourn), tab = window.open(url, '_blank');
     if (tab) { try { tab.opener = null; } catch (e) {} } else location.href = url;   // a blocked new tab opens here instead
 }

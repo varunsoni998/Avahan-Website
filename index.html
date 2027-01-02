@@ -559,11 +559,11 @@
                         <form id="adminNewsForm" class="form">
                             <div class="form-row-3">
                                 <div class="field span-2">
-                                    <label>Headline</label>
+                                    <label for="admNewsTitle">Headline</label>
                                     <input type="text" id="admNewsTitle" required placeholder="COMPS win the pre-season table tennis cup" class="input">
                                 </div>
                                 <div class="field">
-                                    <label>Category</label>
+                                    <label for="admNewsCategory">Category</label>
                                     <select id="admNewsCategory" class="input">
                                         <option value="Mega Event">Fest</option>
                                         <option value="Tournament Alert">Tournament</option>
@@ -574,7 +574,7 @@
                             </div>
                             <div class="form-row-3">
                                 <div class="field">
-                                    <label>Tag</label>
+                                    <label for="admNewsBadge">Tag</label>
                                     <input type="text" id="admNewsBadge" placeholder="Champions" class="input">
                                 </div>
                                 <div class="field">
@@ -588,16 +588,16 @@
                                     </div>
                                 </div>
                                 <div class="field">
-                                    <label>Author</label>
+                                    <label for="admNewsAuthor">Author</label>
                                     <input type="text" id="admNewsAuthor" placeholder="Sports committee" class="input">
                                 </div>
                             </div>
                             <div class="field">
-                                <label>Summary</label>
+                                <label for="admNewsSummary">Summary</label>
                                 <input type="text" id="admNewsSummary" required placeholder="One line" class="input">
                             </div>
                             <div class="field">
-                                <label>Full story</label>
+                                <label for="admNewsContent">Full story</label>
                                 <textarea id="admNewsContent" rows="3" required placeholder="Match report, scores, details" class="input"></textarea>
                             </div>
                             <div><button type="submit" class="btn btn-primary">Publish bulletin</button></div>
@@ -644,11 +644,11 @@
                         <form id="adminWinnerForm" class="form">
                             <div class="form-row-3">
                                 <div class="field span-2">
-                                    <label>Student or team name</label>
+                                    <label for="admWinName">Student or team name</label>
                                     <input type="text" id="admWinName" required placeholder="Aditya Raut, or COMPS Kabaddi team" class="input">
                                 </div>
                                 <div class="field">
-                                    <label>Department</label>
+                                    <label for="admWinDept">Department</label>
                                     <select id="admWinDept" required class="input">
                                         <option value="">Select</option>
                                         <option>EXTC</option><option>VLSI</option><option>CIVIL</option><option>MECHANICAL</option>
@@ -658,41 +658,41 @@
                             </div>
                             <div class="form-row-3">
                                 <div class="field">
-                                    <label>Sport</label>
+                                    <label for="admWinSport">Sport</label>
                                     <input type="text" id="admWinSport" required placeholder="Chess" class="input">
                                 </div>
                                 <div class="field span-2">
-                                    <label>Competition</label>
+                                    <label for="admWinComp">Competition</label>
                                     <input type="text" id="admWinComp" required placeholder="Mumbai University Inter-Collegiate Chess" class="input">
                                 </div>
                             </div>
                             <div class="form-row-3">
                                 <div class="field">
-                                    <label>Level</label>
+                                    <label for="admWinLevel">Level</label>
                                     <select id="admWinLevel" class="input">
                                         <option>Inter-college</option><option>University</option><option>Zonal</option>
                                         <option>State</option><option>National</option><option>International</option>
                                     </select>
                                 </div>
                                 <div class="field">
-                                    <label>Result</label>
+                                    <label for="admWinPos">Result</label>
                                     <select id="admWinPos" class="input">
                                         <option>Gold</option><option>Silver</option><option>Bronze</option>
                                         <option>Winner</option><option>Runner-up</option><option>Finalist</option>
                                     </select>
                                 </div>
                                 <div class="field">
-                                    <label>Month</label>
+                                    <label for="admWinDate">Month</label>
                                     <input type="month" id="admWinDate" required class="input">
                                 </div>
                             </div>
                             <div class="form-row-3">
                                 <div class="field">
-                                    <label>Year of study</label>
+                                    <label for="admWinYear">Year of study</label>
                                     <select id="admWinYear" class="input"><option value="">Not set</option><option>FE</option><option>SE</option><option>TE</option><option>BE</option></select>
                                 </div>
                                 <div class="field span-2">
-                                    <label>Team members (optional)</label>
+                                    <label for="admWinMembers">Team members (optional)</label>
                                     <input type="text" id="admWinMembers" placeholder="Names separated by commas" class="input">
                                 </div>
                             </div>
@@ -708,7 +708,7 @@
                                     </div>
                                 </div>
                                 <div class="field">
-                                    <label>One line about the win (optional)</label>
+                                    <label for="admWinNote">One line about the win (optional)</label>
                                     <input type="text" id="admWinNote" placeholder="Unbeaten in 7 rounds" class="input">
                                 </div>
                             </div>
@@ -737,17 +737,17 @@
                         <form id="adminTournForm" class="form">
                             <div class="form-row">
                                 <div class="field">
-                                    <label>Tournament name</label>
+                                    <label for="admTournName">Tournament name</label>
                                     <input type="text" id="admTournName" required placeholder="Footvolley Open 2027" class="input">
                                 </div>
                                 <div class="field">
-                                    <label>Sport</label>
+                                    <label for="admTournSport">Sport</label>
                                     <input type="text" id="admTournSport" required placeholder="Footvolley" class="input">
                                 </div>
                             </div>
                             <div class="form-row">
                                 <div class="field">
-                                    <label>Who can register</label>
+                                    <label for="admTournWho">Who can register</label>
                                     <select id="admTournWho" class="input">
                                         <option value="both">VCET departments and other colleges</option>
                                         <option value="intra">VCET departments only</option>
@@ -756,31 +756,31 @@
                                     <label class="check-line"><input type="checkbox" id="admTournFaculty"> Also open to faculty</label>
                                 </div>
                                 <div class="field">
-                                    <label>Venue</label>
+                                    <label for="admTournVenue">Venue</label>
                                     <input type="text" id="admTournVenue" placeholder="VCET Main Ground" class="input">
                                 </div>
                             </div>
                             <div class="form-row-3">
                                 <div class="field">
-                                    <label>Squad size</label>
+                                    <label for="admTournSize">Squad size</label>
                                     <input type="text" id="admTournSize" placeholder="6 playing + 3 subs" class="input">
                                 </div>
                                 <div class="field">
-                                    <label>Minimum players</label>
+                                    <label for="admTournMin">Minimum players</label>
                                     <input type="number" id="admTournMin" value="6" min="1" class="input">
                                 </div>
                                 <div class="field">
-                                    <label>Event heads and phone</label>
+                                    <label for="admTournHeads">Event heads and phone</label>
                                     <input type="text" id="admTournHeads" placeholder="Yash Patil (+91 84212 01306)" class="input">
                                 </div>
                             </div>
                             <div class="form-row">
                                 <div class="field">
-                                    <label>Entry fee for other colleges (optional)</label>
+                                    <label for="admTournFee">Entry fee for other colleges (optional)</label>
                                     <input type="text" id="admTournFee" placeholder="₹150" class="input">
                                 </div>
                                 <div class="field">
-                                    <label>Prize pool (optional)</label>
+                                    <label for="admTournPrize">Prize pool (optional)</label>
                                     <input type="text" id="admTournPrize" placeholder="₹5,000 + trophy" class="input">
                                 </div>
                             </div>
@@ -852,11 +852,11 @@
                         <form id="adminTriviaForm" class="form">
                             <div class="form-row">
                                 <div class="field">
-                                    <label>Sport</label>
+                                    <label for="admTrivSport">Sport</label>
                                     <input type="text" id="admTrivSport" required placeholder="Kabaddi" class="input">
                                 </div>
                                 <div class="field">
-                                    <label>Correct option</label>
+                                    <label for="admTrivCorrect">Correct option</label>
                                     <select id="admTrivCorrect" class="input">
                                         <option value="0">A</option>
                                         <option value="1">B</option>
@@ -866,17 +866,17 @@
                                 </div>
                             </div>
                             <div class="field">
-                                <label>Question</label>
+                                <label for="admTrivQuestion">Question</label>
                                 <input type="text" id="admTrivQuestion" required class="input">
                             </div>
                             <div class="form-row">
-                                <input type="text" id="admTrivOpt1" required placeholder="Option A" class="input">
-                                <input type="text" id="admTrivOpt2" required placeholder="Option B" class="input">
-                                <input type="text" id="admTrivOpt3" required placeholder="Option C" class="input">
-                                <input type="text" id="admTrivOpt4" required placeholder="Option D" class="input">
+                                <div class="field"><label for="admTrivOpt1">Option A</label><input type="text" id="admTrivOpt1" required class="input"></div>
+                                <div class="field"><label for="admTrivOpt2">Option B</label><input type="text" id="admTrivOpt2" required class="input"></div>
+                                <div class="field"><label for="admTrivOpt3">Option C</label><input type="text" id="admTrivOpt3" required class="input"></div>
+                                <div class="field"><label for="admTrivOpt4">Option D</label><input type="text" id="admTrivOpt4" required class="input"></div>
                             </div>
                             <div class="field">
-                                <label>Explanation</label>
+                                <label for="admTrivExp">Explanation</label>
                                 <input type="text" id="admTrivExp" placeholder="The fact behind the answer" class="input">
                             </div>
                             <div><button type="submit" class="btn btn-primary">Add question</button></div>
@@ -905,7 +905,7 @@
                         <div class="panel">
                             <h4><i data-lucide="upload"></i>Restore backup</h4>
                             <p>Load a backup file saved by another committee member.</p>
-                            <input type="file" id="importJsonFileInput" accept=".json" onchange="importDataJSON(event)" class="file-input">
+                            <input type="file" id="importJsonFileInput" aria-label="Backup file" accept=".json" onchange="importDataJSON(event)" class="file-input">
                         </div>
                     </div>
                 </div>

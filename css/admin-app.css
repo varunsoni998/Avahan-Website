@@ -56,3 +56,9 @@
     .admin-nav .admin-tab[data-tab="schedule"] { --n: 0; }
     @keyframes clickOn { from { opacity: 0; transform: translateY(-20px); } }
 }
+
+/* Small phones and small fingers */
+.admin-app .app-install + .admin-nav { margin-top: 26px; }
+.cloud-status.saved { color: #14683a; }
+.admin-app .brick-toggle { overflow: visible; } .admin-app .brick-toggle::after { content: ''; position: absolute; inset: -9px -8px; }
+@media (max-width: 360px) { .admin-app .board-edit .stepper button { width: 38px; } .admin-app #adminModal .file-btn { padding-right: 10px; } .admin-app #adminModal .file-btn svg { display: none; } }

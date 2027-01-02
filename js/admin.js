@@ -791,9 +791,9 @@ function renderAdminStandings() {
         const info = DEPT_INFO[code] || {};
         const LBL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
         const cell = (k, step) => `<td data-label="${LBL[k]}"><div class="stepper">
-            <button type="button" onclick="bumpStanding('${code}','${k}',-${step})" aria-label="Less">−</button>
-            <input type="number" min="0" inputmode="numeric" class="board-input" data-dept="${code}" data-k="${k}" value="${live ? medalSum(auto[DEPT_SHORT[code] || code], r, k) : +r[k] || 0}" onchange="setStanding('${code}','${k}',this.value)">
-            <button type="button" onclick="bumpStanding('${code}','${k}',${step})" aria-label="More">+</button>
+            <button type="button" onclick="bumpStanding('${code}','${k}',-${step})" aria-label="Less: ${LBL[k]}, ${DEPT_SHORT[code] || code}">−</button>
+            <input type="number" min="0" inputmode="numeric" class="board-input" aria-label="${LBL[k]}, ${DEPT_SHORT[code] || code}" data-dept="${code}" data-k="${k}" value="${live ? medalSum(auto[DEPT_SHORT[code] || code], r, k) : +r[k] || 0}" onchange="setStanding('${code}','${k}',this.value)">
+            <button type="button" onclick="bumpStanding('${code}','${k}',${step})" aria-label="More: ${LBL[k]}, ${DEPT_SHORT[code] || code}">+</button>
         </div></td>`;
         return `<tr>
             <td class="strong dept-cell"><span class="dept-chip" style="background:${info.color};color:${info.text}">${escapeHtml(DEPT_SHORT[code] || code)}</span></td>

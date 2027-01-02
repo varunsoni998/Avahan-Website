@@ -26,6 +26,7 @@ const OWNER_EMAIL = "vcet.sports@vcet.edu.in";
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 
 const Cloud = {
+    loaded: false,        // true once the page has something newer than its built-in copy
     synced: false,        // true once the first copy of the live data has arrived
     exists: false,        // true when the live data document exists
     user: null,
@@ -111,6 +112,7 @@ function cloudBase() {
 }
 
 function cloudApplyRemote(remote) {
+    const first = !Cloud.loaded; Cloud.loaded = true;
     const local = getStore();
     const live = remote;
     // Something typed here is still waiting to be saved: keep it on top of the new live copy.
@@ -124,10 +126,23 @@ function cloudApplyRemote(remote) {
     localStorage.removeItem('avahan_base_2027');
     localStorage.setItem('avahan_data_2027', json);
     localStorage.setItem('avahan_base_2027', JSON.stringify(live));
-    if (shown) return;
+    if (shown && !first) return;
     Cloud._lastJson = json;
     window.dispatchEvent(new CustomEvent('avahan:data'));
 }
+
+/* A first copy from the site's own address (api/site.js). It arrives long before the live connection, and when that
+   connection does not work on someone's network it is asked for again every minute. */
+function cloudEarly() {
+    if (!/^http/.test(location.protocol)) return;
+    fetch('/api/site').then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))).then(d => {
+        if (Cloud.synced && !Cloud.failed) return;          // the live connection was faster
+        if (Cloud.isAdmin) return;                            // never under someone who is editing
+        cloudApplyRemote(d);
+    }).catch(() => { if (Cloud.failed && !Cloud.loaded) { Cloud.loaded = true; window.dispatchEvent(new CustomEvent('avahan:data')); } });
+}
+cloudEarly();
+setInterval(() => { if (!document.hidden && (Cloud.failed || !Cloud.synced)) cloudEarly(); }, 60000);
 
 /* Listen for changes. Called once on every page. */
 function cloudStartLive() {
@@ -147,12 +162,14 @@ function cloudStartLive() {
             console.warn('Live data unavailable', err);
             Cloud.failed = true;
             Cloud.synced = true;
+            cloudEarly();
             Cloud._waiters.splice(0).forEach(fn => fn());
         });
     }).catch(err => {
         console.warn('Firebase did not load', err);
         Cloud.failed = true; Cloud._coreLoading = null;
         Cloud.synced = true;
+        cloudEarly();
         Cloud._waiters.splice(0).forEach(fn => fn());
     });
 }
