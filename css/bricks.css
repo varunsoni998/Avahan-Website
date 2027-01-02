@@ -532,3 +532,15 @@ html.modal-open body { overflow: hidden; }
 #adminModal .wa-links { max-height: none; overflow: visible; }
 #adminModal .wa-links .main > div { display: block; }
 #adminModal .wa-links .main b, #adminModal .wa-links .main span { display: block; text-align: left; }
+
+/* Event window: each button is as wide as its words need */
+@media (min-width: 641px) {
+    #eventModal .modal-actions { flex-wrap: wrap; row-gap: 16px; }
+    #eventModal .modal-actions .btn.grow { flex: 1 1 auto; white-space: nowrap; }
+}
+
+/* Shown while the two rulebooks download */
+.rb-note { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1200; width: max-content; max-width: calc(100vw - 32px); padding: 14px 52px 14px 18px; background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--ink); font-size: 16px; line-height: 1.45; }
+.rb-note b { display: block; }
+.rb-note a { color: var(--blue); font-weight: 700; text-decoration: underline; display: inline-block; padding: 6px 0; margin-right: 18px; }
+.rb-note button { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; background: none; border: 0; color: inherit; font-size: 26px; line-height: 1; cursor: pointer; }

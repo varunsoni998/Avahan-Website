@@ -993,3 +993,24 @@ function formatDate(dateStr) {
         setTimeout(() => { if (!pushed) history.scrollRestoration = 'auto'; }, 100);
     });
 })();
+
+/* ---------- Rulebook: one click downloads both the portrait and the landscape PDF ---------- */
+const RULEBOOK_TALL = 'assets/AVAHAN_2027_Rulebook.pdf', RULEBOOK_WIDE = 'assets/AVAHAN_2027_Rulebook_Landscape.pdf';
+document.addEventListener('click', e => {
+    const link = e.target.closest && e.target.closest(`a[href="${RULEBOOK_TALL}"]`);
+    if (!link || link.closest('.rb-note')) return;   // the first PDF downloads by itself
+    setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = RULEBOOK_WIDE; a.download = ''; a.hidden = true;
+        document.body.appendChild(a); a.click(); a.remove();
+    }, 600);
+    document.querySelectorAll('.rb-note').forEach(n => n.remove());
+    const note = document.createElement('div');
+    note.className = 'rb-note'; note.setAttribute('role', 'status');
+    note.innerHTML = `<b>Downloading 2 rulebooks</b>If one is missing, tap it here:<br>
+        <a href="${RULEBOOK_TALL}" download>Portrait</a><a href="${RULEBOOK_WIDE}" download>Landscape</a>
+        <button type="button" aria-label="Close">&times;</button>`;
+    note.querySelector('button').onclick = () => note.remove();
+    document.body.appendChild(note);
+    setTimeout(() => note.remove(), 15000);
+});
