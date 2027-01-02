@@ -15,7 +15,7 @@ const COMMITTEE_LEVELS = [
 const COMMITTEE = [
     { name: "Dr. Jaydeep Chougale", level: "Faculty Coordinator", post: "Sports Incharge", dept: "", phone: "" },
     { name: "Dr. Vikas Gupta", level: "Faculty Coordinator", post: "Dean of Student Affairs", dept: "", phone: "" },
-    { name: "Milind Sonkar", level: "Head", post: "Sports Secretary", dept: "CIVIL", phone: "+91 99230 16679" },
+    { name: "Milind Sonkar", level: "Head", post: "Sports Secretary", dept: "CIVIL", phone: "" },
     { name: "Jheel Pankaj Siddhpura", level: "Head", post: "Joint Sports Secretary", dept: "EXTC", phone: "" },
     { name: "Pranav Sudhir Balgude", level: "Head", post: "Treasurer", dept: "EXTC", phone: "" },
     { name: "Mehek Rajput", level: "Head", post: "Deputy Sports Secretary and Sponsorship Head", dept: "EXTC", phone: "" },
