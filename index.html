@@ -431,8 +431,9 @@
                 <a href="https://chat.whatsapp.com/KCJFNR4DXec84xSB6KgYnB" data-wa-community target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a>
                 <a href="https://www.instagram.com/avahan_vcet" target="_blank" rel="noopener"><i data-lucide="instagram"></i>@avahan_vcet</a>
                 <a href="#contact"><i data-lucide="mail"></i>Contact</a>
-                <a href="assets/AVAHAN_2027_Intra_Rulebook.pdf" download><i data-lucide="file-text"></i>Intra rulebook</a>
-                <a href="assets/AVAHAN_2027_Rulebook.pdf" download><i data-lucide="file-text"></i>Inter rulebook</a>
+                <a href="assets/AVAHAN_2027_Intra_Rulebook.pdf" data-rulebook="intra" download><i data-lucide="file-text"></i>Intra rulebook</a>
+                <a href="assets/AVAHAN_2027_Rulebook.pdf" data-rulebook="inter" download><i data-lucide="file-text"></i>Inter rulebook</a>
+                <a href="assets/AVAHAN_2027_Intra_Rulebook.pdf" data-rulebook="faculty" data-own hidden download><i data-lucide="file-text"></i>Faculty rulebook</a>
                 <button onclick="openAdminModal()"><i data-lucide="lock"></i>Committee login</button>
             </div>
         </div>
@@ -468,8 +469,9 @@
             <div class="rules-g" id="rbModalRules"></div>
 
             <div class="modal-actions" style="margin-top:24px">
-                <a href="assets/AVAHAN_2027_Intra_Rulebook.pdf" download class="btn btn-primary grow"><i data-lucide="download"></i>Intra rulebook (VCET)</a>
-                <a href="assets/AVAHAN_2027_Rulebook.pdf" download class="btn btn-secondary grow"><i data-lucide="download"></i>Inter rulebook</a>
+                <a href="assets/AVAHAN_2027_Intra_Rulebook.pdf" data-rulebook="intra" download class="btn btn-primary grow"><i data-lucide="download"></i>Intra rulebook (VCET)</a>
+                <a href="assets/AVAHAN_2027_Rulebook.pdf" data-rulebook="inter" download class="btn btn-secondary grow"><i data-lucide="download"></i>Inter rulebook</a>
+                <a href="assets/AVAHAN_2027_Intra_Rulebook.pdf" data-rulebook="faculty" data-own hidden download class="btn btn-secondary grow"><i data-lucide="download"></i>Faculty rulebook</a>
             </div>
         </div>
     </div>
@@ -512,6 +514,7 @@
                     <button onclick="switchAdminTab('tournaments')" class="admin-tab" data-tab="tournaments">Sports &amp; squads <span class="count" id="adminTournCount">0</span></button>
                     <button onclick="switchAdminTab('committee')" class="admin-tab" data-tab="committee">Committee <span class="count" id="adminPeopleCount">0</span></button>
                     <button onclick="switchAdminTab('links')" class="admin-tab" data-tab="links">Contact &amp; WhatsApp</button>
+                    <button onclick="switchAdminTab('rulebooks')" class="admin-tab" data-tab="rulebooks">Rulebooks</button>
                     <button onclick="switchAdminTab('gallery')" class="admin-tab" data-tab="gallery">Videos <span class="count" id="adminGalCount">0</span></button>
                     <button onclick="switchAdminTab('trivia')" class="admin-tab" data-tab="trivia">Trivia <span class="count" id="adminTrivCount">0</span></button>
                     <button onclick="switchAdminTab('export')" class="admin-tab" data-tab="export">Access &amp; backup</button>
@@ -782,6 +785,11 @@
                     <div class="panel" id="adminPayContact"></div>
                 </div>
 
+                <!-- Rulebook PDFs -->
+                <div id="adminTab-rulebooks" class="admin-tab-content hidden stack">
+                    <div class="panel" id="adminRulebooks"></div>
+                </div>
+
                 <!-- Past-edition videos -->
                 <div id="adminTab-gallery" class="admin-tab-content hidden stack">
                     <div>
@@ -882,6 +890,7 @@
     <script src="js/winners.js"></script>
     <script src="js/winners-page.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/rulebooks.js"></script>
     <script src="js/hero.js"></script>
     <script src="js/fx.js"></script>
     <script src="js/scrollfx.js"></script>
@@ -891,5 +900,6 @@
     <script src="js/admin-winners.js"></script>
     <script src="js/admin-forms.js"></script>
     <script src="js/admin-site.js"></script>
+    <script src="js/admin-rulebooks.js"></script>
 </body>
 </html>

@@ -548,7 +548,7 @@ function openEventModal(tournamentId) {
                        : `<span><i data-lucide="user"></i><b>${escapeHtml(h)}</b></span>`; }).join('')}</div>` : ''}
 
         <div class="modal-actions" style="margin-top:24px">
-            <a href="${mode === 'inter' ? 'assets/AVAHAN_2027_Rulebook.pdf' : 'assets/AVAHAN_2027_Intra_Rulebook.pdf'}" download class="btn btn-secondary grow"><i data-lucide="download"></i>Full rulebook</a>
+            ${rulebookOf(mode, 'tall') || rulebookOf(mode, 'wide') ? `<a href="#" role="button" data-rulebook="${mode}" class="btn btn-secondary grow"><i data-lucide="download"></i>Full rulebook</a>` : ''}
             ${regLink(mode) ? `<a href="${escapeHtml(regLink(mode))}" target="_blank" rel="noopener" class="btn btn-secondary grow"><i data-lucide="message-circle"></i>WhatsApp community</a>` : ''}
             <button class="btn btn-primary grow" ${open && hasForm ? '' : 'disabled'}
                 onclick="closeEventModal(); openRegistrationModal('${tourn.id}', '${mode}')">${!open ? 'Registration closed' : hasForm ? 'Register' : 'Form opens soon'}</button>
@@ -995,25 +995,3 @@ function formatDate(dateStr) {
         setTimeout(() => { if (!pushed) history.scrollRestoration = 'auto'; }, 100);
     });
 })();
-
-/* ---------- Rulebooks: one for VCET departments (intra), one for other colleges (inter).
-   One click downloads both the portrait and the landscape PDF ---------- */
-document.addEventListener('click', e => {
-    const link = e.target.closest && e.target.closest('a[download][href$="_Rulebook.pdf"]');
-    if (!link || link.closest('.rb-note')) return;   // the first PDF downloads by itself
-    const tall = link.getAttribute('href'), wide = tall.replace('.pdf', '_Landscape.pdf');
-    setTimeout(() => {
-        const a = document.createElement('a');
-        a.href = wide; a.download = ''; a.hidden = true;
-        document.body.appendChild(a); a.click(); a.remove();
-    }, 600);
-    document.querySelectorAll('.rb-note').forEach(n => n.remove());
-    const note = document.createElement('div');
-    note.className = 'rb-note'; note.setAttribute('role', 'status');
-    note.innerHTML = `<b>Downloading the ${/Intra/.test(tall) ? 'intra' : 'inter'} rulebook, portrait and landscape</b>If one is missing, tap it here:<br>
-        <a href="${tall}" download>Portrait</a><a href="${wide}" download>Landscape</a>
-        <button type="button" aria-label="Close">&times;</button>`;
-    note.querySelector('button').onclick = () => note.remove();
-    document.body.appendChild(note);
-    setTimeout(() => note.remove(), 15000);
-});

@@ -177,7 +177,7 @@ function renderAllAdmin() {
     renderAdminTrivia();
     renderAdminStandings();
     renderAdminAccess();
-    renderAdminCommittee(); renderAdminLinks();
+    renderAdminCommittee(); renderAdminLinks(); renderAdminRulebooks();
     if (typeof renderAdminWinners === 'function') renderAdminWinners();
     refreshIcons();
 }
@@ -191,7 +191,7 @@ window.addEventListener('avahan:data', () => {
     updateAdminCounters();
     renderAdminNews(); renderAdminTournaments(); renderAdminGallery(); renderAdminTrivia();
     if (!typingInBoard) renderAdminStandings();
-    renderAdminCommittee(); renderAdminLinks();
+    renderAdminCommittee(); renderAdminLinks(); renderAdminRulebooks();
     if (typeof renderAdminWinners === 'function') renderAdminWinners();
 });
 

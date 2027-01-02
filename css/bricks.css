@@ -513,8 +513,8 @@ html.modal-open body { overflow: hidden; }
     #adminModal .board-edit .dept-chip { align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 18px; font-size: 16px; }
     /* one-line rows with their buttons at the end */
     #adminModal .row { gap: 8px; }
-    #adminModal .row:not(.link-row):not(.sport-row):not(:has(.input)) { flex-wrap: nowrap; }
-    #adminModal .row:not(.link-row):not(.sport-row):not(:has(.input)) .main { flex: 1 1 0; }
+    #adminModal .row:not(.link-row):not(.rb-row):not(.sport-row):not(:has(.input)) { flex-wrap: nowrap; }
+    #adminModal .row:not(.link-row):not(.rb-row):not(.sport-row):not(:has(.input)) .main { flex: 1 1 0; }
     #adminModal .row .tools { gap: 0; }
     #adminModal #adminPeopleList .row { flex-wrap: wrap; row-gap: 0; padding-bottom: 4px; }
     #adminModal #adminPeopleList .row .main { flex: 1 1 100%; }
@@ -542,9 +542,19 @@ html.modal-open body { overflow: hidden; }
 /* Shown while the two rulebooks download */
 .rb-note { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1200; width: max-content; max-width: calc(100vw - 32px); padding: 14px 52px 14px 18px; background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--ink); font-size: 16px; line-height: 1.45; }
 .rb-note b { display: block; }
+.rb-note .rb-say:not(:empty) { display: block; }
 .rb-note a { color: var(--blue); font-weight: 700; text-decoration: underline; display: inline-block; padding: 6px 0; margin-right: 18px; }
 .rb-note button { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; background: none; border: 0; color: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
 
 /* Department under a committee member's name */
 .hs-dept { font: 700 14px var(--font-ui); color: var(--ink-2); }
 .cluster-label.long span { white-space: normal; overflow: visible; font-size: 14px; line-height: 1.2; }
+
+.footer-links a[hidden], .modal-actions .btn[hidden] { display: none; }
+
+/* Admin: rulebooks */
+#adminModal .rb-rows { max-height: none; margin-bottom: 20px; }
+#adminModal .rb-rows:last-child { margin-bottom: 0; }
+#adminModal .file-btn.disabled, #adminModal .icon-btn:disabled { opacity: .45; pointer-events: none; }
+#adminModal .list-title .muted { font-weight: 500; }
+@media (max-width: 640px) { #adminModal .rb-row { flex-wrap: wrap; gap: 12px; } #adminModal .rb-row .main { flex: 1 1 100%; } #adminModal .rb-row .tools { width: 100%; } #adminModal .rb-row .tools .file-btn { flex: 1; width: auto; } }
