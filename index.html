@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/bricks.css">
     <script>try { if (!sessionStorage.getItem('avahan_intro_seen')) document.documentElement.classList.add('show-intro'); } catch (e) {}</script>
+    <script src="js/brick-fx.js"></script>
     <script>try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('title-pending'); setTimeout(function () { document.documentElement.classList.remove('title-pending'); }, 5000); } } catch (e) {}</script>
 
 
@@ -160,7 +161,7 @@
 
     <!-- The film: plays by itself without sound when it scrolls into view (js/film.js) -->
     <section id="film" class="film" aria-label="The AVAHAN 2027 film">
-        <video id="filmVid" muted loop playsinline preload="none" poster="assets/film-poster.jpg" data-av1="assets/film-1080-av1.mp4" data-hd="assets/film-1080.mp4" data-phone="assets/film-phone.mp4" width="1920" height="804" aria-label="AVAHAN 2027 film: brick athletes break through a wall of doubt"></video>
+        <video id="filmVid" muted loop playsinline preload="none" poster="assets/film-poster.jpg" data-av1="assets/film-1080-av1.mp4" data-hd="assets/film-1080.mp4" data-phone="assets/film-tall.mp4" data-tall-poster="assets/film-tall.jpg" width="1920" height="804" aria-label="AVAHAN 2027 film: brick athletes break through a wall of doubt"></video>
         <div class="film-bar"><div class="wrap">
             <div><b>Let your game speak</b><span>The AVAHAN 2027 film</span></div>
             <button type="button" id="filmBtn" class="btn btn-primary"><i data-lucide="volume-2"></i><span>Watch with sound</span></button>

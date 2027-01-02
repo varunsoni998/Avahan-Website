@@ -76,6 +76,14 @@
             history[already ? 'replaceState' : 'pushState']({ section: name }, '', location.href);
             scrollTo(0, 0);
         };
+        // A quick brick wall passes by when a section opens. Nothing moves while scores are being typed
+        let pass = false;
+        nav.addEventListener('click', e => {
+            const tab = e.target.closest('.admin-tab');
+            if (!tab || pass || !window.BrickFX || BrickFX.off || html.classList.contains('in-section')) return;
+            e.preventDefault(); e.stopPropagation();
+            BrickFX.change(() => { pass = true; try { tab.click(); } finally { pass = false; } }, tab.dataset.tab === 'schedule' ? 'blue' : 'red', null, 210);
+        }, true);
         if (history.state) history.replaceState(null, '', location.href);
 
         window.addEventListener('popstate', () => {

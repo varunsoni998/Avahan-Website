@@ -181,15 +181,24 @@
         last = html; $('view').innerHTML = html;
         document.querySelectorAll('.bracket, .boards').forEach((b, i) => { if (slid[i]) b.scrollLeft = slid[i]; });
     }
+    /* A brick wall passes by when another screen opens; the header and the tabs stay in place */
+    const FX = window.BrickFX && !BrickFX.off ? BrickFX : null;
+    let settle;
+    function snapIn() { const v = $('view'); v.classList.add('fresh'); clearTimeout(settle); settle = setTimeout(() => v.classList.remove('fresh'), 900); const pic = v.querySelector('.cover img'); if (pic && FX) FX.build(pic, 'app'); }
+    function wallTo(to) {
+        if (!FX) return go(to, true);
+        const a = document.querySelector('.top').getBoundingClientRect().bottom, b = document.querySelector('.tabs').getBoundingClientRect().top;
+        FX.change(() => { go(to, true); snapIn(); }, { matches: 'blue', sports: 'red', medals: 'yellow' }[to.tab], { left: 0, top: a, width: document.documentElement.clientWidth, height: b - a }, 230);
+    }
     function go(to, push) { tab = to.tab; sport = to.sport || ''; drawId = to.draw || ''; if (push) history.pushState(to, ''); draw(true); scrollTo(0, 0); }
-    document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b && (b.dataset.tab !== tab || sport)) go({ tab: b.dataset.tab }, true); };
+    document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b && (b.dataset.tab !== tab || sport)) wallTo({ tab: b.dataset.tab }); };
     addEventListener('popstate', e => go(e.state || { tab: 'matches' }));
     $('view').addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         const k = b.dataset;
-        if (k.draw) { const d = data.draws.find(x => x.id === k.draw); if (d && !(sport === d.sport && drawId === d.id)) go({ tab: 'sports', sport: d.sport, draw: d.id }, true); }
+        if (k.draw) { const d = data.draws.find(x => x.id === k.draw); if (d && !(sport === d.sport && drawId === d.id)) wallTo({ tab: 'sports', sport: d.sport, draw: d.id }); }
         else if (k.pickdraw) { drawId = k.pickdraw; history.replaceState({ tab, sport, draw: drawId }, ''); draw(true); }
-        else if (k.sport !== undefined) go({ tab: 'sports', sport: k.sport }, true);
+        else if (k.sport !== undefined) wallTo({ tab: 'sports', sport: k.sport });
         else if (k.side !== undefined) { side = k.side; store.set('side', side); draw(true); }
         else if (k.day) { day = k.day; draw(true); }
         else if (k.all) { all[k.all] = true; draw(true); }
@@ -198,6 +207,7 @@
         else if (k.install !== undefined && install) { const p = install; install = null; p.prompt(); p.userChoice.then(() => draw(true)); }
     });
     if (data) { fresh(); draw(); }
+    if (FX) { const lift = FX.open('blue', 480); setTimeout(() => { lift(); snapIn(); }, 260); }   // the app opens from behind a wall
     tick();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(() => {});
 })();

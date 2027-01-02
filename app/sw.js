@@ -1,6 +1,6 @@
 /* Keeps a copy of the app on the phone, so it still opens without internet. With internet the newest copy is always used. */
-const BOX = 'avahan-live-8';
-const FILES = ['/app/', '/app/app.css', '/app/app.js', '/js/schedule.js', '/app/icon-192.png'];
+const BOX = 'avahan-live-9';
+const FILES = ['/app/', '/app/app.css', '/app/app.js', '/js/schedule.js', '/js/brick-fx.js', '/app/icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(BOX).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('avahan-live') && x !== BOX).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

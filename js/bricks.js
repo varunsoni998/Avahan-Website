@@ -532,7 +532,7 @@ cv.width = cv.height = 1; cv.style.width = W + 'px'; cv.style.height = '34px'; c
             sec.appendChild(row); drawRow(row, si); rows.push([row, si]);
             if (reduce) { row.classList.add('built'); return; }
             const io = new IntersectionObserver(es => es.forEach(e => {
-                if (!e.isIntersecting) return; io.disconnect(); row.classList.add('built');
+                if (!e.isIntersecting) return; io.disconnect(); if (!window.BrickFX || !BrickFX.snap(row)) row.classList.add('built');
             }), { rootMargin: '0px 0px -4% 0px' });
             io.observe(row);
         });

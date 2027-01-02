@@ -48,3 +48,11 @@
 .app-install strong { font-weight: 700; }
 .app-install li svg { width: 18px; height: 18px; vertical-align: -3px; }
 @media (max-width: 374px) { .admin-app #adminModal .admin-head { gap: 10px; } .admin-app .admin-head > img { width: 44px; height: 44px; } .admin-app #adminModal .admin-head h3 { font-size: 23px; } }
+
+/* The tiles click into place like bricks when the home screen opens */
+@media (prefers-reduced-motion: no-preference) {
+    .admin-app:not(.in-section) .admin-nav .admin-tab { animation: clickOn .32s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(var(--n, 6) * 30ms); }
+    .admin-nav .admin-tab:nth-child(1) { --n: 1; } .admin-nav .admin-tab:nth-child(2) { --n: 2; } .admin-nav .admin-tab:nth-child(3) { --n: 3; } .admin-nav .admin-tab:nth-child(4) { --n: 4; } .admin-nav .admin-tab:nth-child(5) { --n: 5; }
+    .admin-nav .admin-tab[data-tab="schedule"] { --n: 0; }
+    @keyframes clickOn { from { opacity: 0; transform: translateY(-20px); } }
+}

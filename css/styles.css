@@ -2274,6 +2274,7 @@ details.add-sport[open] > summary { margin-bottom: 16px; }
 .film-bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 20px; padding-bottom: 20px; }
 .film-bar b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.05; text-transform: uppercase; }
 .film-bar div > span { font-size: 15px; opacity: .75; }
+.film video.tall { aspect-ratio: 964 / 804; }
 @media (max-width: 700px) { .film-bar .wrap { flex-direction: column; align-items: stretch; gap: 14px; } .film-bar b { font-size: 28px; } }
 
 /* Winners on the home page: with one or two winners the cards lie on their side and fill the row */

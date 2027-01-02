@@ -65,7 +65,7 @@
     async function shoot(btn) {
         if (busy) return;
         const mode = btn.dataset.mode, side = btn.dataset.side, goal = btn;
-        const go = () => { location.href = mode + '.html'; };   // intra.html or inter.html
+        const go = () => { const u = mode + '.html'; if (window.BrickFX && BrickFX.go) BrickFX.go(u); else location.href = u; };   // intra.html or inter.html
         if (reduce) { go(); return; }
         busy = true; st.classList.add('busy'); loadExtras();
         if (phone) { boy.scrollIntoView({ behavior: 'smooth', block: 'center' }); await wait(550); }   // bring the kick into view

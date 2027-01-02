@@ -11,6 +11,7 @@
     if (!vid || !btn) return;
     const phone = Math.min(screen.width, screen.height) <= 600;
     const av1 = vid.canPlayType('video/mp4; codecs="av01.0.08M.10"') === 'probably';
+    if (phone) { vid.poster = vid.dataset.tallPoster; vid.classList.add('tall'); }   // phones get the film re-framed shot by shot, twice as tall
     vid.src = phone ? vid.dataset.phone : av1 ? vid.dataset.av1 : vid.dataset.hd;
 
     const conn = navigator.connection || {};
