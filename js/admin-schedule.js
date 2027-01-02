@@ -1,291 +1,323 @@
 /**
- * Committee admin · Schedule & draws: make a draw, then enter the results.
- * Each person picks what they are handling (Intra, Inter or Faculty) and that phone remembers it. Several people can
- * work at the same time. Saved in the live record site/schedule, which only the participants' app reads.
+ * Committee admin · Schedule & draws
+ * ----------------------------------
+ * Pick Intra, Inter or Faculty, tap a sport, make its draw, then score it match by match.
+ * Everything is saved while it is typed, in the live record site/schedule (only the participants' app reads it), so
+ * several people can work on the same sport and see each other's numbers appear.
  */
-const Sched = { draws: [], ready: false, view: 'sport', side: 'intra', sport: 'tourn-box-cricket', cat: '', counts: {}, names: '', opt: null, draft: null, edit: '' };
-try { Object.assign(Sched, JSON.parse(localStorage.getItem('avahan_sched') || '{}')); } catch (e) {}
+const Sched = { live: [], draws: [], ready: false, side: 'intra', sport: '', cat: '', teams: {}, names: '', opt: null, draft: null, swap: '', open: null, edit: '', ops: new Map() };
+try { Object.assign(Sched, JSON.parse(localStorage.getItem('avahan_sched') || '{}'), { sport: '' }); } catch (e) {}
 const SCHED_SIDES = { intra: 'Intra', inter: 'Inter', faculty: 'Faculty' };
 
-/* Listen once a committee member is in */
+/* ---------- Live copy and saving ----------
+   Sched.live is what is saved. Changes wait in Sched.ops, are shown at once, and are sent one batch after the other on top
+   of the newest saved copy. So nobody's work is overwritten: only the boxes that were really changed are written. */
 function schedStart() {
     if (Sched.on || !Cloud._fs) return;
     Sched.on = true;
     Cloud._fs.onSnapshot(Cloud._fs.doc(Cloud._db, 'site', 'schedule'), snap => {
-        try { Sched.live = snap.exists() ? JSON.parse(snap.data().json || '{}').draws || [] : []; Sched.ready = true; Sched.failed = false; } catch (e) { Sched.failed = true; }
-        if (!Sched.saving) { Sched.draws = Sched.live; renderAdminSchedule(); }
+        try { Sched.live = snap.exists() ? JSON.parse(snap.data().json || '{}').draws || [] : []; Sched.failed = false; } catch (e) { Sched.failed = true; }
+        Sched.flash = Sched.ready; Sched.ready = true;
+        schedLook();
     }, () => { Sched.failed = true; renderAdminSchedule(); });
-    setInterval(() => { if (!document.hidden && Sched.ready && document.getElementById('adminTab-schedule').offsetParent) renderAdminSchedule(); }, 60000);   // the times move on
+    setInterval(() => { const tab = document.getElementById('adminTab-schedule'); if (!document.hidden && Sched.ready && tab && tab.offsetParent) renderAdminSchedule(); }, 60000);   // the times move on
 }
-
-/* change(draws) runs on the newest live copy, so nobody's work is overwritten. It returns a message when it cannot be done. */
-async function schedSave(change, done) {
-    if (!Cloud.isAdmin || !Sched.ready) { adminToast('The schedule has not loaded. Reload the page and try again.', 'err'); return false; }
-    const local = JSON.parse(JSON.stringify(Sched.draws)), no = change(local);
-    if (no) { adminToast(no, 'err'); Sched.force = true; renderAdminSchedule(); return false; }
-    Sched.draws = local; Sched.saving = (Sched.saving || 0) + 1;
-    Sched.queue = (Sched.queue || Promise.resolve()).then(() => schedSend(change, done));
-    renderAdminSchedule(); cloudStatus('saving');
-    return Sched.queue;
+function schedLook() {
+    const draws = JSON.parse(JSON.stringify(Sched.live));
+    Sched.ops.forEach(op => op.change(draws));
+    Sched.draws = draws;
+    renderAdminSchedule();
 }
-/* One after the other, so a score and its winner are never mixed up */
-async function schedSend(change, done) {
-    let fail = '', fresh = null;
+/* change(draws) returns a message when it cannot be done. It may run more than once, so it always says what the result is.
+   key: for typing, a newer value replaces the one that is still waiting. */
+function schedSave(change, done, key) {
+    if (!Cloud.isAdmin || !Sched.ready) { adminToast('The schedule has not loaded. Reload the page and try again.', 'err'); return Promise.resolve(false); }
+    const no = change(JSON.parse(JSON.stringify(Sched.draws)));
+    if (no) { adminToast(no, 'err'); renderAdminSchedule(); return Promise.resolve(false); }
+    return new Promise(ok => {
+        const old = key && Sched.ops.get(key);
+        if (old && !old.sent) { old.change = change; old.ok(true); old.ok = ok; } else Sched.ops.set(key && !old ? key : newId('o'), { change, done, ok });
+        schedLook(); cloudStatus('saving');
+        clearTimeout(Sched.timer); Sched.timer = setTimeout(schedSend, key ? 500 : 0);
+    });
+}
+async function schedSend() {
+    if (Sched.sending || !Sched.ops.size) return;
+    clearTimeout(Sched.timer);
+    const batch = [...Sched.ops]; batch.forEach(([, op]) => { op.sent = true; });
+    Sched.sending = true;
+    let error = null, fresh = null;
     try {
         const { runTransaction, doc } = Cloud._fs, ref = doc(Cloud._db, 'site', 'schedule');
         await runTransaction(Cloud._db, async tx => {
             const snap = await tx.get(ref), draws = (snap.exists() ? JSON.parse(snap.data().json || '{}') : {}).draws || [];
-            fail = change(draws) || '';
-            if (fail) return;
+            batch.forEach(([, op]) => { op.no = op.change(draws) || ''; });
             const json = JSON.stringify({ draws });
-            if (json.length > 900000) { fail = 'The schedule is full. Delete an old draw first.'; return; }
-            tx.set(ref, { json });
-            fresh = draws;
+            if (json.length > 900000) throw Object.assign(new Error('full'), { code: 'full' });
+            tx.set(ref, { json }); fresh = draws;
         });
-    } catch (e) { console.warn(e); fail = 'Not saved. Check the internet connection and try again.'; }
-    Sched.saving--;
-    if (!Sched.saving) Sched.draws = fresh || Sched.live || Sched.draws;
-    cloudStatus(fail ? 'error' : 'saved', fail ? 'Not saved' : '');
-    if (fail) adminToast(fail, 'err'); else if (done) adminToast(done);
-    renderAdminSchedule();
-    return !fail;
+    } catch (e) { console.warn(e); error = e; }
+    Sched.sending = false;
+    if (error && !/full|permission/.test(error.code || '')) {   // no internet, or two people at the very same moment: keep it and try again
+        batch.forEach(([, op]) => { op.sent = false; });
+        Sched.tries = (Sched.tries || 0) + 1;
+        if (Sched.tries > 2) { cloudStatus('error', 'Not saved yet, trying again'); if (Sched.tries === 3) adminToast('No internet. Your changes are kept here and saved as soon as it is back. Keep this page open.', 'err'); }
+        Sched.timer = setTimeout(schedSend, Math.min(8000, 400 * Sched.tries + Math.random() * 400));
+        return;
+    }
+    Sched.tries = 0;
+    batch.forEach(([k, op]) => { Sched.ops.delete(k); const no = error ? (error.code === 'full' ? 'The schedule is full. Delete an old draw first.' : 'Not saved: this account is not allowed to make changes.') : op.no; if (no) adminToast(no, 'err'); else if (op.done) adminToast(op.done); op.ok(!no); });
+    if (fresh) Sched.live = fresh;
+    cloudStatus(error ? 'error' : Sched.ops.size ? 'saving' : 'saved', error ? 'Not saved' : '');
+    schedLook();
+    if (Sched.ops.size) Sched.timer = setTimeout(schedSend, 300);
 }
+window.addEventListener('beforeunload', e => { if (Sched.ops.size) { schedSend(); e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && Sched.ops.size) schedSend(); });
 
-const schedSports = () => (getStore().tournaments || []).filter(t => DRAW_SPORTS[t.id] && (t[Sched.side] || (t.forms && t.forms.shared && Sched.side !== 'faculty')));
-const schedSport = id => (getStore().tournaments || []).find(t => t.id === id) || { sport: 'Sport' };
-const schedMode = () => { const t = schedSport(Sched.sport); return t.forms && t.forms.shared ? 'all' : Sched.side; };   // Hyrox has one event for both
+/* ---------- What is open ---------- */
+const schedTourn = id => (getStore().tournaments || []).find(t => t.id === id) || { sport: 'Sport' };
+const schedShared = t => !!(t.forms && t.forms.shared);   // Hyrox has one event for Intra and Inter
+const schedSports = () => (getStore().tournaments || []).filter(t => DRAW_SPORTS[t.id] && (t[Sched.side] || (schedShared(t) && Sched.side !== 'faculty')));
+const schedMode = () => schedShared(schedTourn(Sched.sport)) ? 'all' : Sched.side;
 const schedMine = d => d.mode === Sched.side || (d.mode === 'all' && Sched.side !== 'faculty');
 const schedDraw = () => Sched.draws.find(d => d.sport === Sched.sport && d.mode === schedMode() && d.cat === Sched.cat);
-const drawName = d => [schedSport(d.sport).sport, d.cat].filter(Boolean).join(' · ');
+const drawName = d => [schedTourn(d.sport).sport, d.cat].filter(Boolean).join(' · ');
+const inAdminApp = () => document.documentElement.classList.contains('admin-app');
 function schedPick(change) {
-    Object.assign(Sched, change, { draft: null, edit: '', opt: null, counts: {}, names: '' });
-    if (!schedSports().some(t => t.id === Sched.sport)) Sched.sport = (schedSports()[0] || {}).id;
-    const cats = drawCats(Sched.sport);
-    if (!cats.includes(Sched.cat)) Sched.cat = cats[0];
-    const there = !change.cat && !schedDraw() && Sched.draws.find(d => d.sport === Sched.sport && schedMine(d));   // open the draw that exists
-    if (there) Sched.cat = there.cat;
-    try { localStorage.setItem('avahan_sched', JSON.stringify({ view: Sched.view, side: Sched.side, sport: Sched.sport, cat: Sched.cat })); } catch (e) {}
-    Sched.force = true; renderAdminSchedule();
+    const into = change.sport && !Sched.sport;
+    Object.assign(Sched, change, { draft: null, swap: '', edit: '', open: null, opt: null, teams: {}, names: '' });
+    if (Sched.sport && !schedSports().some(t => t.id === Sched.sport)) Sched.sport = '';
+    if (Sched.sport) {
+        const cats = drawCats(Sched.sport);
+        if (!cats.includes(Sched.cat)) Sched.cat = cats[0];
+        const there = !change.cat && !schedDraw() && Sched.draws.find(d => d.sport === Sched.sport && schedMine(d));   // open the draw that exists
+        if (there) Sched.cat = there.cat;
+        if (into && inAdminApp()) history.pushState({ section: 'schedule', sport: 1 }, '', location.href);
+    }
+    try { localStorage.setItem('avahan_sched', JSON.stringify({ side: Sched.side })); } catch (e) {}
+    if (document.activeElement) document.activeElement.blur();
+    renderAdminSchedule();
+    if (change.sport !== undefined) { const top = document.getElementById('adminSchedule'); if (inAdminApp()) scrollTo(0, 0); else top.scrollIntoView({ block: 'start' }); }
 }
+const schedAll = () => inAdminApp() && history.state && history.state.sport ? history.back() : schedPick({ sport: '' });
+/* The phone's back button: from a sport to the list. Used by js/admin-app.js */
+function schedBack() { if (!Sched.sport) return false; schedPick({ sport: '' }); return true; }
 
-/* ---------- Drawing the section ---------- */
+/* ---------- Putting it on the screen ----------
+   Only what changed is touched, so a box keeps its cursor while other people's numbers come in. */
+function schedMorph(from, to) {
+    const A = [...from.childNodes], B = [...to.childNodes];
+    for (let i = 0; i < Math.max(A.length, B.length); i++) {
+        const a = A[i], b = B[i];
+        if (!a) from.append(b);
+        else if (!b) a.remove();
+        else if (a.nodeType === 1 && b.nodeType === 1 && a.dataset.lucide && a.dataset.lucide === b.dataset.lucide) continue;   // the same icon
+        else if (a.nodeName !== b.nodeName || (a.nodeType === 1 && a.dataset.key !== b.dataset.key)) a.replaceWith(b);
+        else if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; }
+        else if (a.nodeType === 1) {
+            const busy = a === document.activeElement;
+            [...a.attributes].forEach(x => { if (!b.hasAttribute(x.name) && x.name !== 'open') a.removeAttribute(x.name); });
+            [...b.attributes].forEach(x => { if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value); });
+            if (/^(INPUT|TEXTAREA)$/.test(a.nodeName)) {
+                if (!busy && a.value !== b.value) { a.value = b.value; if (Sched.flash) { a.classList.add('sc-new'); } }
+            } else { schedMorph(a, b); if (a.nodeName === 'SELECT' && !busy) a.value = b.value; }
+        }
+    }
+}
 function renderAdminSchedule() {
     const box = document.getElementById('adminSchedule');
     if (!box) return;
     schedStart();
-    const wait = (Sched.hold || 0) - Date.now();   // a tap that left a score box must still land on its button
-    if (wait > 0 && !Sched.force) { clearTimeout(Sched.holdT); Sched.holdT = setTimeout(renderAdminSchedule, wait + 10); return; }
-    const typing = document.activeElement;
-    if (typing && box.contains(typing) && /^(INPUT|TEXTAREA)$/.test(typing.tagName) && !Sched.force) { Sched.later = true; return; }
-    Sched.force = Sched.later = false;
-    if (!Sched.ready) { box.innerHTML = `<div class="panel"><p class="muted">${Sched.failed ? 'The schedule could not load. Check the internet connection and reload the page.' : 'Loading the schedule…'}</p></div>`; return; }
-    if (!schedSports().some(t => t.id === Sched.sport)) Sched.sport = (schedSports()[0] || {}).id;
-    if (!drawCats(Sched.sport).includes(Sched.cat)) Sched.cat = drawCats(Sched.sport)[0];
-    const two = (list, key) => list.map(([k, n]) => `<button type="button" class="${Sched[key] === k ? 'active' : ''}" aria-pressed="${Sched[key] === k}" onclick="schedPick({${key}:'${k}'})">${n}</button>`).join('');
-    box.innerHTML = `<div class="sc-who"><b>I am handling</b><div class="sc-sides">${two(Object.entries(SCHED_SIDES), 'side')}</div></div>
-        <div class="segmented sc-view">${two([['sport', 'Draws'], ['now', 'Enter results']], 'view')}</div>
-        ${Sched.view === 'now' ? schedNowHtml() : schedSportHtml()}
-        <a class="sc-see" href="/app/" target="_blank" rel="noopener"><i data-lucide="external-link"></i>See the participants’ app</a>`;
+    const next = document.createElement('div');
+    next.innerHTML = !Sched.ready ? `<p class="muted">${Sched.failed ? 'The schedule could not load. Check the internet connection and reload the page.' : 'Loading the schedule…'}</p>`
+        : Sched.sport ? schedSportHtml() : schedListHtml();
+    schedMorph(box, next); Sched.flash = false;
     refreshIcons();
 }
-document.addEventListener('focusout', e => { if (Sched.later && e.target.closest && e.target.closest('#adminSchedule')) setTimeout(renderAdminSchedule, 60); });
-
-function schedNowHtml() {
-    const mine = Sched.draws.filter(schedMine), name = SCHED_SIDES[Sched.side];
-    if (!mine.length) return `<div class="panel"><h4><i data-lucide="calendar-clock"></i>No ${name} draws yet</h4><p class="muted">Make one under “Draws”. Its matches then wait here for their results, in the order they are played.</p></div>`;
-    const open = timeline(mine, Date.now()).filter(({ d, m }) => m.s !== 'done' && (d.solo || (m.a && m.b)));
-    open.sort((x, y) => (y.m.s === 'live') - (x.m.s === 'live'));
-    if (!open.length) return '<div class="panel"><p class="muted">Every match that can be played has a result.</p></div>';
-    return `<div class="sc-list">${open.slice(0, 20).map(x => schedMatchHtml(x.d, x.m, x.w, true)).join('')}</div>${open.length > 20 ? `<p class="muted">${open.length - 20} more after these.</p>` : ''}`;
-}
-
-function schedSportHtml() {
-    const d = schedDraw(), cats = drawCats(Sched.sport);
-    const made = (id, cat) => Sched.draws.some(x => x.sport === id && schedMine(x) && (cat === undefined || x.cat === cat));
-    return `<div class="panel sc-pick">
-            <select class="input" aria-label="Sport" onchange="schedPick({sport:this.value})">${schedSports().map(x => `<option value="${x.id}" ${x.id === Sched.sport ? 'selected' : ''}>${escapeHtml(x.sport)}${made(x.id) ? ' ✓' : ''}</option>`).join('')}</select>
-            ${cats.length < 2 ? '' : `<div class="sc-chips" role="group" aria-label="Category">${cats.map(k => `<button type="button" class="${Sched.cat === k ? 'on' : ''}" aria-pressed="${Sched.cat === k}" onclick="schedPick({cat:'${k}'})">${k}${made(Sched.sport, k) ? ' ✓' : ''}</button>`).join('')}</div>`}
-        </div>
-        ${Sched.draft ? schedDraftHtml() : d ? schedDrawHtml(d) : schedFormHtml()}`;
-}
-const schedField = (label, html) => `<div class="field"><label>${label}${html}</label></div>`;
+const schedTabs = (list, on, call) => `<div class="sc-sides">${list.map(([k, n]) => `<button type="button" class="${k === on ? 'active' : ''}" aria-pressed="${k === on}" onclick="${call}('${k}')">${n}</button>`).join('')}</div>`;
+const schedSide = side => schedPick({ side, sport: '' });
+/* Every box has its name above it */
+const schedBox = (name, html, cls) => `<label class="sc-box ${cls || ''}"><span>${name}</span>${html}</label>`;
 const schedDays = (on, change) => `<select class="input" onchange="${change}">${FEST_DAYS.map(d => `<option value="${d}" ${d === on ? 'selected' : ''}>${sayDay(d)}</option>`).join('')}</select>`;
 
-/* Step 1: who plays, and when the first match starts */
-function schedFormHtml() {
-    const t = schedSport(Sched.sport), solo = drawSolo(Sched.sport), depts = !solo && Sched.side === 'intra' && DRAW_TEAM_CATS.includes(Sched.cat);
+/* Screen 1: the sports */
+function schedListHtml() {
+    return `${schedTabs(Object.entries(SCHED_SIDES), Sched.side, 'schedSide')}
+        <div class="sc-sports">${schedSports().map(t => {
+            const draws = Sched.draws.filter(d => d.sport === t.id && schedMine(d)), all = draws.flatMap(d => d.matches), over = all.filter(m => m.s === 'done').length;
+            const say = all.some(m => m.s === 'live') ? '<em class="sc-live">On now</em>' : !draws.length ? '<span>Make the draw</span>' : over === all.length ? '<span>Finished</span>' : `<span>${over} of ${all.length} played</span>`;
+            return `<button type="button" data-key="${t.id}" class="${draws.length ? 'made' : ''}" onclick="schedPick({sport:'${t.id}'})"><img src="/app/s/${drawArt(t.id)}.webp" alt="" width="80" height="45"><b>${escapeHtml(t.sport)}</b>${say}<i data-lucide="chevron-right"></i></button>`;
+        }).join('')}</div>
+        <a class="sc-see" href="/app/" target="_blank" rel="noopener">See the participants’ app</a>`;
+}
+
+/* Screen 2: one sport */
+function schedSportHtml() {
+    const d = schedDraw(), cats = drawCats(Sched.sport), t = schedTourn(Sched.sport);
+    return `<div class="sc-title"><button type="button" class="icon-btn" aria-label="All sports" onclick="schedAll()"><i data-lucide="arrow-left"></i></button><h4>${escapeHtml(t.sport)}</h4><span>${schedMode() === 'all' ? 'Intra and Inter' : SCHED_SIDES[Sched.side]}</span></div>
+        ${cats.length > 1 ? `<div class="sc-chips" role="group" aria-label="Category">${cats.map(k => `<button type="button" class="${Sched.cat === k ? 'on' : ''}" aria-pressed="${Sched.cat === k}" onclick="schedPick({cat:'${k}'})">${k}</button>`).join('')}</div>` : ''}
+        <div data-key="${Sched.sport}${Sched.cat}${Sched.draft ? 'draft' : d ? d.id : 'new'}" class="sc-page">${Sched.draft ? schedDraftHtml() : d ? schedDrawHtml(d) : schedFormHtml(t)}</div>`;
+}
+
+/* No draw yet: who plays, and when it starts */
+function schedFormHtml(t) {
+    const solo = drawSolo(Sched.sport), depts = !solo && Sched.side === 'intra' && DRAW_TEAM_CATS.includes(Sched.cat);
     const o = Sched.opt = Sched.opt || { day: FEST_DAYS[0], t: '09:00', at: DRAW_SPORTS[Sched.sport][2], v: t.venue || '' };
     const what = solo ? (Sched.sport === 'tourn-hyrox' ? 'Teams' : 'Lifters') : /oubles/.test(Sched.cat) ? 'Pairs' : /Singles|kg|Open/.test(Sched.cat) ? 'Players' : 'Teams';
-    return `<div class="panel"><h4><i data-lucide="users"></i>Who is playing?</h4>
-        ${depts ? `<div class="sc-depts">${AVAHAN_DEPARTMENTS.map(d => `<button type="button" class="${Sched.counts[d] ? 'on' : ''}" onclick="schedDept('${d}')">${DEPT_SHORT[d] || d}${Sched.counts[d] ? `<b>${Sched.counts[d]}</b>` : ''}</button>`).join('')}</div>
-        <p class="sc-hint">One tap is one team. Tap again for a second or third team, and once more to clear. <button type="button" class="sc-link" onclick="schedAllDepts()">Add every department</button></p>`
-        : schedField(`${what}, one on each line${solo ? '. You can also add them later' : ''}`, `<textarea class="input" rows="5" placeholder="${what === 'Teams' ? (Sched.side === 'inter' ? 'St. John College&#10;Thakur College' : 'Team Thunder&#10;Team Bolt') : what === 'Pairs' ? 'Aditya and Sneha&#10;Rohan and Meera' : 'Aditya Raut&#10;Sneha Patil'}" oninput="Sched.names=this.value; schedCount()">${escapeHtml(Sched.names)}</textarea>`)}
-        <div class="sc-when">${schedField('Day', schedDays(o.day, 'Sched.opt.day=this.value'))}${schedField(solo ? 'Starts at' : 'First match at', `<input class="input" type="time" value="${o.t}" onchange="Sched.opt.t=this.value">`)}
-            ${solo ? '' : schedField('Matches at once', `<input class="input" type="number" inputmode="numeric" min="1" max="30" value="${o.at}" onchange="Sched.opt.at=this.value">`)}
-            ${schedField('Venue', `<input class="input" maxlength="50" value="${escapeHtml(o.v)}" onchange="Sched.opt.v=this.value">`)}</div>
-        <button type="button" class="btn btn-primary" id="schedMake" onclick="${solo ? 'schedAddSolo()' : 'schedMakeDraft(true)'}">${solo ? 'Put it live' : 'Make the draw'}</button>
-        <p class="sc-hint" id="schedCount"></p></div>`;
+    const n = schedTeams().length;
+    return `<div class="panel">
+        ${depts ? `<p class="sc-lead">Tap every team that is playing</p><div class="sc-teams">${AVAHAN_DEPARTMENTS.map(d => { const s = DEPT_SHORT[d] || d; return `<div><b>${s}</b>${[...'ABCD'].slice(0, DEPT_TEAM_LIMIT[d] || DEPT_TEAM_LIMIT.default).map(l => `<button type="button" class="${Sched.teams[`${s} ${l}`] ? 'on' : ''}" aria-pressed="${!!Sched.teams[`${s} ${l}`]}" aria-label="${s} ${l}" onclick="schedTeam('${s} ${l}')">${l}</button>`).join('')}</div>`; }).join('')}</div>`
+        : schedBox(`${what}: write one on each line`, `<textarea class="input" rows="6" oninput="Sched.names=this.value;renderAdminSchedule()">${escapeHtml(Sched.names)}</textarea>`)}
+        <div class="sc-row">${schedBox('Day', schedDays(o.day, 'Sched.opt.day=this.value'))}${schedBox(solo ? 'Starts at' : 'First match at', `<input class="input" type="time" value="${o.t}" onchange="Sched.opt.t=this.value">`)}</div>
+        <details class="sc-more"><summary>Venue${solo ? '' : ' and courts'}</summary><div class="sc-row">${schedBox('Venue', `<input class="input" maxlength="50" value="${escapeHtml(o.v)}" onchange="Sched.opt.v=this.value">`)}${solo ? '' : schedBox('Matches at the same time', `<input class="input" type="number" inputmode="numeric" min="1" max="30" value="${o.at}" onchange="Sched.opt.at=this.value">`)}</div></details>
+        <button type="button" class="btn btn-primary btn-block" id="schedMake" onclick="${solo ? 'schedAddSolo()' : 'schedMakeDraft()'}">${solo ? 'Put it live' : n > 1 ? `Make the draw for ${n}` : 'Make the draw'}</button></div>`;
 }
 const schedNames = () => Sched.names.split('\n').map(s => s.trim().slice(0, 60)).filter(Boolean);
-const schedTeams = () => teamNames(Object.fromEntries(AVAHAN_DEPARTMENTS.filter(d => Sched.counts[d]).map(d => [DEPT_SHORT[d] || d, Sched.counts[d]]))).concat(schedNames());
-function schedCount() { const n = schedTeams().length, el = document.getElementById('schedCount'); if (el) el.textContent = n ? `${n} so far` : ''; }
-function schedDept(d) {
-    const max = DEPT_TEAM_LIMIT[d] || DEPT_TEAM_LIMIT.default;
-    Sched.counts[d] = ((Sched.counts[d] || 0) + 1) % (max + 1);
-    renderAdminSchedule(); schedCount();
-}
-function schedAllDepts() { AVAHAN_DEPARTMENTS.forEach(d => { Sched.counts[d] = Sched.counts[d] || 1; }); renderAdminSchedule(); schedCount(); }
+const schedTeams = () => AVAHAN_DEPARTMENTS.flatMap(d => [...'ABCD'].map(l => `${DEPT_SHORT[d] || d} ${l}`)).filter(n => Sched.teams[n]).concat(schedNames());
+function schedTeam(n) { Sched.teams[n] = !Sched.teams[n]; renderAdminSchedule(); }
 function schedReady(names, least) {
     const twice = names.find((n, i) => names.findIndex(x => x.toLowerCase() === n.toLowerCase()) !== i);
-    const no = names.length < least ? 'Add at least two.' : twice ? `“${twice}” is in the list twice.` : !Sched.opt.t ? 'Choose the time it starts.' : '';
+    const no = names.length < least ? 'Choose at least two.' : twice ? `“${twice}” is in the list twice.` : !Sched.opt.t ? 'Choose the time it starts.' : '';
     if (no) adminToast(no, 'err');
     return !no;
 }
 
-/* Step 2: look at it, then put it live */
-function schedMakeDraft(mix) {
-    const names = schedTeams(), o = Sched.opt, days = Sched.draft ? Object.fromEntries(Sched.draft.matches.map(m => [m.r, m.day])) : {};
+/* The new draw, before anyone sees it */
+function schedMakeDraft() {
+    const names = schedTeams(), o = Sched.opt;
     if (!schedReady(names, 2)) return;
-    Sched.draft = { id: newId('d'), sport: Sched.sport, mode: schedMode(), cat: Sched.cat, t: o.t, at: Math.max(1, Math.min(30, +o.at || 1)), matches: makeKnockout(names, { mix, day: o.day, v: o.v }) };
-    Sched.draft.matches.forEach(m => { m.day = days[m.r] || m.day; });
-    Sched.force = true; renderAdminSchedule();
+    Sched.draft = { id: newId('d'), sport: Sched.sport, mode: schedMode(), cat: Sched.cat, t: o.t, at: Math.max(1, Math.min(30, +o.at || 1)), matches: makeKnockout(names, { day: o.day, v: o.v }) };
+    Sched.swap = '';
+    renderAdminSchedule();
     document.getElementById('adminSchedule').scrollIntoView({ block: 'start' });
 }
-/* Moving a round to another day takes the later rounds along */
-function schedRoundDay(d, r, day) { d.matches.forEach(m => { if (!m.s && !m.l && (m.r === r || (m.r > r && m.day < day))) m.day = day; }); }
+function schedSwap(mid, s) {
+    const at = `${mid}|${s}`, m = findMatch(Sched.draft, mid);
+    if (!Sched.swap) Sched.swap = at;
+    else { const [id, side] = Sched.swap.split('|'), o = findMatch(Sched.draft, id); [m[s], o[side]] = [o[side], m[s]]; Sched.swap = ''; }
+    renderAdminSchedule();
+}
 const schedRounds = d => [...d.matches.reduce((map, m) => { const k = roundName(d, m); map.set(k, (map.get(k) || []).concat(m)); return map; }, new Map())];
 function schedDraftHtml() {
-    const d = Sched.draft, t = timesOf(d, Date.now()), sides = d.matches.filter(m => m.a).length + d.matches.filter(m => m.b).length;
-    return `<div class="panel"><h4><i data-lucide="eye"></i>Check the draw</h4>
-        <p class="sc-hint">${sides} teams, ${d.matches.length} ${d.matches.length === 1 ? 'match' : 'matches'}. Nobody else can see this yet.</p>
-        <div class="sc-acts"><button type="button" class="btn btn-primary" onclick="schedPublish()">Put it live</button><button type="button" class="btn btn-secondary" onclick="schedMakeDraft(true)"><i data-lucide="shuffle"></i>Mix again</button>
-        <button type="button" class="sc-link" onclick="schedMakeDraft(false)">Use the order I typed</button><button type="button" class="sc-link" onclick="Sched.draft=null;renderAdminSchedule();schedCount()">Back</button></div>
-        <div class="sc-draft">${schedRounds(d).map(([name, list]) => `<div class="sc-rhead"><b>${name}</b>${schedDays(list[0].day, `schedRoundDay(Sched.draft,${list[0].r},this.value);Sched.force=true;renderAdminSchedule()`).replace('<select', `<select aria-label="Day of the ${name}"`)}</div>${list.map(m => `<div class="sc-line"><i>${m.n}</i><span>${escapeHtml(sideName(d, m, 'a'))} <em>v</em> ${escapeHtml(sideName(d, m, 'b'))}</span><time>${sayWhen(t[m.id])}</time></div>`).join('')}`).join('')}</div>
-        <p class="sc-hint">Only the first time is fixed. The others move by themselves when matches run long or short.</p></div>`;
+    const d = Sched.draft, side = (m, s) => m[s] ? `<button type="button" class="${Sched.swap === `${m.id}|${s}` ? 'on' : ''}" onclick="schedSwap('${m.id}','${s}')">${escapeHtml(m[s])}</button>` : `<span>${escapeHtml(sideName(d, m, s))}</span>`;
+    return `<div class="panel"><p class="sc-lead">Is this right? Only you can see it</p>
+        <div class="sc-row"><button type="button" class="btn btn-primary" onclick="schedPublish()">Put it live</button><button type="button" class="btn btn-secondary" onclick="schedMakeDraft()">Mix again</button></div>
+        <p class="sc-hint">To swap two teams, tap one and then the other. <button type="button" class="sc-link" onclick="Sched.draft=null;renderAdminSchedule()">Go back</button></p>
+        <div class="sc-draft">${schedRounds(d).map(([name, list]) => `<p>${name}</p>${list.map(m => `<div data-key="${m.id}"><i>${m.n}</i>${side(m, 'a')}<em>v</em>${side(m, 'b')}</div>`).join('')}`).join('')}</div></div>`;
 }
-const schedSame = (draws, d) => draws.some(x => x.sport === d.sport && x.mode === d.mode && x.cat === d.cat);
-async function schedPublish() {
+const schedSame = (draws, d) => draws.some(x => x.sport === d.sport && x.mode === d.mode && x.cat === d.cat && x.id !== d.id);
+const schedPush = (draws, d, say) => { if (schedSame(draws, d)) return say; if (!draws.some(x => x.id === d.id)) draws.push(JSON.parse(JSON.stringify(d))); };
+function schedPublish() {
     const d = Sched.draft;
-    if (!d) return;
-    Sched.draft = null;
-    const ok = await schedSave(draws => { if (schedSame(draws, d)) return 'Someone else has just made this draw.'; draws.push(JSON.parse(JSON.stringify(d))); }, 'The draw is live in the participants’ app');
-    if (!ok && !schedDraw()) { Sched.draft = d; renderAdminSchedule(); }
+    Sched.draft = null; Sched.open = null;
+    schedSave(draws => schedPush(draws, d, 'Someone else has just made this draw.'), 'The draw is live');
 }
 function schedAddSolo() {
     const o = Sched.opt, names = schedNames();
     if (!schedReady(names, 0)) return;
     const d = { id: newId('d'), sport: Sched.sport, mode: schedMode(), cat: Sched.cat, solo: true, t: o.t, at: 1, matches: [{ id: newId('m'), n: 1, r: 0, day: o.day, v: o.v, s: '', e: names.map(n => ({ id: newId('e'), n })) }] };
-    Sched.force = true;
-    schedSave(draws => { if (schedSame(draws, d)) return 'Someone else has just added this.'; draws.push(JSON.parse(JSON.stringify(d))); }, 'It is live in the participants’ app');
+    schedSave(draws => schedPush(draws, d, 'Someone else has just added this.'), 'It is live');
 }
 
-/* Step 3: the draw, with a place for every result */
+/* The draw: a line for every match, and the one being played is open */
 function schedDrawHtml(d) {
-    const t = timesOf(d, Date.now()), set = Sched.edit === d.id, todo = schedRounds(d).filter(([, l]) => l.some(m => !m.s && !m.l));
-    return `<div class="sc-bar"><button type="button" class="sc-link" aria-expanded="${set}" onclick="schedEdit('${d.id}')">Day and venue</button>${d.solo ? '' : `<button type="button" class="sc-link" onclick="schedAddMatch('${d.id}')">Add a match</button>`}<button type="button" class="sc-link danger" onclick="schedDelete('${d.id}')">Delete</button></div>
-        ${set ? `<div class="panel"><div class="sc-when">${todo.map(([name, l]) => schedField(d.solo ? 'Day' : name, schedDays(l.find(m => !m.s).day, `schedOn('${d.id}','',d=>schedRoundDay(d,${l[0].r},'DAY'))`).replace("'DAY'", 'day').replace('onchange="', 'onchange="const day=this.value;'))).join('')}
-            ${schedField('First match at', `<input class="input" type="time" value="${d.t}" onchange="schedDrawSet('${d.id}','t',this.value)">`)}
-            ${d.solo ? '' : schedField('Matches at once', `<input class="input" type="number" inputmode="numeric" min="1" max="30" value="${d.at}" onchange="schedDrawSet('${d.id}','at',Math.max(1,Math.min(30,+this.value||1)))">`)}
-            ${schedField('Venue', `<input class="input" maxlength="50" value="${escapeHtml((d.matches.find(m => !m.s) || d.matches[0] || {}).v || '')}" onchange="schedDrawSet('${d.id}','v',this.value)">`)}</div><button type="button" class="sc-link" onclick="schedEdit('')">Close</button></div>` : ''}
-        ${schedRounds(d).map(([name, list]) => `${d.solo ? '' : `<p class="list-title">${escapeHtml(name)}</p>`}<div class="sc-list">${list.map(m => schedMatchHtml(d, m, t[m.id])).join('')}</div>`).join('')}`;
+    const t = timesOf(d, Date.now()), queue = d.matches.filter(m => !m.s && m.a && m.b).sort((x, y) => (t[x.id].day + String(1e4 + t[x.id].min)).localeCompare(t[y.id].day + String(1e4 + t[y.id].min)) || x.n - y.n);
+    const first = !d.matches.some(m => m.s === 'live') && queue[0], open = m => m.s === 'live' ? Sched.open !== '-' + m.id : Sched.open === m.id || (!Sched.open && first && first.id === m.id);
+    const body = d.solo ? d.matches.map(m => schedPeople(d, m)).join('')
+        : schedRounds(d).map(([name, list]) => `<div data-key="${name}"><p class="sc-round">${escapeHtml(name)}</p>${list.map(m => schedMatch(d, m, t[m.id], open(m))).join('')}</div>`).join('');
+    return `${body}<details class="sc-more"><summary>Change the day, time or venue</summary><div class="sc-row">
+            ${schedRounds(d).filter(([, l]) => l.some(m => !m.s && !m.l)).map(([name, l]) => schedBox(d.solo ? 'Day' : `${name}: day`, schedDays(l.find(m => !m.s).day, `schedRound('${d.id}',${l[0].r},this.value)`))).join('')}
+            ${schedBox(d.solo ? 'Starts at' : 'First match at', `<input class="input" type="time" value="${d.t}" onchange="schedSet('${d.id}','','t',this.value)">`)}
+            ${schedBox('Venue', `<input class="input" maxlength="50" value="${escapeHtml((d.matches.find(m => !m.s) || d.matches[0] || {}).v || '')}" onchange="schedVenue('${d.id}',this.value)">`)}
+            ${d.solo ? '' : schedBox('Matches at the same time', `<input class="input" type="number" inputmode="numeric" min="1" max="30" value="${d.at}" onchange="schedSet('${d.id}','','at',Math.max(1,Math.min(30,+this.value||1)))">`)}</div>
+            <div class="sc-links">${d.solo ? '' : `<button type="button" class="sc-link" onclick="schedAddMatch('${d.id}')">Add a match, such as third place</button>`}<button type="button" class="sc-link danger" onclick="schedDelete('${d.id}')">Delete this draw</button></div></details>`;
 }
-/* The boxes for a score: f is a list of fields, first adds the trophies */
-function schedGrid(d, m, f, first) {
-    const at = `'${d.id}','${m.id}'`, won = s => m.s === 'done' && m.w === s;
-    const val = (s, key) => escapeHtml(part(m, s, key));
-    const input = (s, [key, label, kind]) => kind === '+'
-        ? `<span class="sc-step"><button type="button" aria-label="One less: ${label}, ${escapeHtml(m[s])}" onclick="schedStep(${at},'${s}','${key}',-1)">−</button><input class="input" inputmode="numeric" maxlength="3" aria-label="${label}: ${escapeHtml(m[s])}" data-k="${s}${key}" value="${val(s, key)}" placeholder="0" oninput="schedPeek(${at},'${s}','${key}',this)" onchange="schedScore(${at},'${s}','${key}',this.value)"><button type="button" aria-label="One more: ${label}, ${escapeHtml(m[s])}" onclick="schedStep(${at},'${s}','${key}',1)">+</button></span>`
-        : `<input class="input" inputmode="${kind === 't' ? 'decimal' : 'numeric'}" maxlength="5" aria-label="${label}: ${escapeHtml(m[s])}" data-k="${s}${key}" value="${val(s, key)}" oninput="schedPeek(${at},'${s}','${key}',this)" onchange="schedScore(${at},'${s}','${key}',this.value)">`;
-    return `<div class="sc-score${f.some(x => x[2] === '+') ? ' step' : ''}" style="--n:${Math.max(1, f.length)}"><span></span>${f.map(x => `<small>${x[1]}</small>`).join('')}${first ? '<small>Won</small>' : '<small></small>'}
-        ${['a', 'b'].map(s => `<span class="nm${won(s) ? ' won' : ''}">${escapeHtml(sideName(d, m, s))}</span>${f.map(x => input(s, x)).join('')}${first ? `<button type="button" class="sc-cup${won(s) ? ' on' : ''}" aria-pressed="${won(s)}" aria-label="${escapeHtml(sideName(d, m, s))} won" onclick="schedWin(${at},'${s}')"><i data-lucide="trophy"></i></button>` : '<span></span>'}`).join('')}</div>`;
+function schedMatch(d, m, w, open) {
+    const at = `'${d.id}','${m.id}'`, known = m.a && m.b, over = m.s === 'done', nm = s => `<span class="${over && m.w === s ? 'won' : m[s] ? '' : 'wait'}">${escapeHtml(sideName(d, m, s))}${m.s && shortScore(d, m, s) !== '' ? `<b>${escapeHtml(shortScore(d, m, s))}</b>` : ''}</span>`;
+    const state = m.s === 'live' ? '<em class="sc-live">On now</em>' : over ? '<em>Over</em>' : `<em>${w.day === indiaNow(Date.now()).day ? sayWhen(w).replace('About ', 'about<br>') : sayDay(w.day) + '<br>' + sayWhen(w).replace('About', 'about')}</em>`;
+    let inside = '';
+    if (open) {
+        if (Sched.edit === m.id) inside = `<div class="sc-row">${['a', 'b'].filter(s => !m['f' + s] && !over).map(s => schedBox(`Team ${s === 'a' ? 1 : 2}`, `<input class="input" maxlength="60" value="${escapeHtml(m[s])}" onchange="schedSet(${at},'${s}',this.value)">`)).join('')}
+                ${m.s ? '' : schedBox('Day', schedDays(m.day, `schedSet(${at},'day',this.value)`)) + schedBox('Exact time (if it has one)', `<input class="input" type="time" value="${m.t || ''}" onchange="schedSet(${at},'t',this.value)">`)}
+                ${schedBox('Venue', `<input class="input" maxlength="50" value="${escapeHtml(m.v || '')}" onchange="schedSet(${at},'v',this.value)">`)}${m.l ? schedBox('Name of this match', `<input class="input" maxlength="30" value="${escapeHtml(m.l)}" onchange="schedSet(${at},'l',this.value)">`) : ''}</div>
+                <div class="sc-links"><button type="button" class="sc-link" onclick="schedEdit('')">Done</button>${m.l ? `<button type="button" class="sc-link danger" onclick="schedRemove(${at})">Remove this match</button>` : ''}</div>`;
+        else if (over) inside = `<div class="sc-links"><button type="button" class="sc-link" onclick="schedWin(${at},'')">Wrong result? Open it again</button></div>`;
+        else if (!known) inside = '<p class="sc-hint">The teams come from the matches before this one.</p>';
+        else if (!m.s) inside = `<button type="button" class="btn btn-primary btn-block" onclick="schedLive(${at},true)">Start the match</button>`;
+        else inside = schedScores(d, m, at);
+        if (!over && Sched.edit !== m.id) inside += `<div class="sc-links"><button type="button" class="sc-link" onclick="schedEdit('${m.id}')">Edit teams${m.s ? '' : ', time'} or venue</button>${m.s === 'live' ? `<button type="button" class="sc-link" onclick="schedLive(${at},false)">It has not started</button>` : ''}</div>`;
+    }
+    return `<article data-key="${m.id}" class="sc-match ${m.s || 'wait'}${open ? ' open' : ''}"><button type="button" class="sc-line" aria-expanded="${open}" onclick="schedOpen('${m.id}',${open},${m.s === 'live'})"><i>${m.n}</i><div>${nm('a')}${nm('b')}</div>${state}</button>${inside ? `<div class="sc-in">${inside}</div>` : ''}</article>`;
 }
-const schedTie = (d, m) => { const k = scoreKind(d); return k.tie && isLevel(d, m) ? `<p class="sc-hint">It is level. Enter the ${k.tie[1].toLowerCase()}, or tap the trophy of the winner.</p>${schedGrid(d, m, [k.tie])}` : ''; };
-function schedFoot(d, m) {
-    const at = `'${d.id}','${m.id}'`, k = scoreKind(d);
-    if (!d.solo && !(m.a && m.b)) return '';
-    if (m.s === 'done') return d.solo ? `<button type="button" class="sc-start" onclick="schedFinish(${at})">Open it again</button>` : '';
-    const lead = d.solo ? '' : leader(d, m);
-    return (m.s === 'live' ? '' : `<button type="button" class="sc-start" onclick="schedLive(${at})">Start</button>`)
-        + (lead ? `<button type="button" class="sc-start go" onclick="schedWin(${at},'${lead}')">Finish: ${escapeHtml(m[lead])} won</button>` : d.solo && (m.e || []).some(k.has) ? `<button type="button" class="sc-start go" onclick="schedFinish(${at})">Finish</button>` : '');
+function schedScores(d, m, at) {
+    const k = scoreKind(d), lead = leader(d, m), level = k.tie && isLevel(d, m), fields = (k.fields || []).concat(level ? [k.tie] : []);
+    const input = (s, [key, name, kind]) => {
+        const box = `<input class="input" inputmode="${kind === 't' ? 'decimal' : 'numeric'}" maxlength="5" aria-label="${name}, ${escapeHtml(m[s])}" value="${escapeHtml(part(m, s, key) || (kind === '+' ? '0' : ''))}" oninput="schedScore(${at},'${s}','${key}',this)">`;
+        return kind === '+' ? `<div class="sc-box step"><span>${name}</span><div><button type="button" aria-label="One less: ${name}, ${escapeHtml(m[s])}" onclick="schedStep(${at},'${s}','${key}',-1)">−</button>${box}<button type="button" aria-label="One more: ${name}, ${escapeHtml(m[s])}" onclick="schedStep(${at},'${s}','${key}',1)">+</button></div></div>` : schedBox(name, box);
+    };
+    return `${['a', 'b'].map(s => `<div class="sc-side" data-key="${s}"><b>${escapeHtml(m[s])}</b>${fields.length ? `<div class="sc-nums">${fields.map(f => input(s, f)).join('')}</div>` : ''}</div>`).join('')}
+        <p class="sc-lead">${level ? `It is level. Add the ${k.tie[1].toLowerCase()}, or choose the winner` : 'When it is over, tap the winner'}</p>
+        <div class="sc-row">${['a', 'b'].map(s => `<button type="button" class="sc-win${lead === s ? ' lead' : ''}" onclick="schedWin(${at},'${s}')">${escapeHtml(m[s])} won</button>`).join('')}</div>`;
 }
-/* While a score is being typed, the Finish button already follows along */
-function schedPeek(did, mid, s, key, el) {
-    const d = Sched.draws.find(x => x.id === did), box = el.closest('.sc-match');
-    if (!d || !box) return;
-    const m = JSON.parse(JSON.stringify(findMatch(d, mid) || {}));
-    schedPut(m, s, key, el.value.trim());
-    box.querySelectorAll('input[data-k]').forEach(x => schedPut(m, x.dataset.k[0], x.dataset.k.slice(1), x.value.trim()));
-    box.querySelector('.sc-foot').innerHTML = schedFoot(d, m);
-    const tie = box.querySelector('.sc-tie');
-    if (tie && !tie.contains(el)) { tie.innerHTML = schedTie(d, m); }
+/* Deadlift and Hyrox: a card for everyone, and the ranking makes itself */
+function schedPeople(d, m) {
+    const k = scoreKind(d), at = `'${d.id}','${m.id}'`, place = Object.fromEntries(ranking(d, m).filter(k.has).map((e, i) => [e.id, i + 1]));
+    return `<div data-key="${m.id}">${(m.e || []).map(e => `<div class="sc-person" data-key="${e.id}"><i class="${place[e.id] ? 'on' : ''}">${place[e.id] || '–'}</i>${schedBox('Name', `<input class="input" maxlength="60" value="${escapeHtml(e.n || '')}" oninput="schedEntry(${at},'${e.id}','n',this)">`, 'wide')}
+            <div class="sc-nums">${k.list.map(([key, name]) => schedBox(name, `<input class="input" inputmode="${key === 'm' ? 'text' : 'decimal'}" maxlength="8" value="${escapeHtml(e[key] || '')}" oninput="schedEntry(${at},'${e.id}','${key}',this)">`)).join('')}</div>
+            <button type="button" class="icon-btn" aria-label="Remove ${escapeHtml(e.n || 'this one')}" onclick="schedDropEntry(${at},'${e.id}')"><i data-lucide="x"></i></button></div>`).join('')}
+        <div class="sc-row"><button type="button" class="btn btn-secondary" onclick="schedAddEntry(${at})">Add a ${k.who}</button>${m.s === 'done' ? `<button type="button" class="btn btn-secondary" onclick="schedFinish(${at},false)">Open it again</button>` : `<button type="button" class="btn btn-primary" onclick="schedFinish(${at},true)">Finish</button>`}</div></div>`;
 }
-function schedMatchHtml(d, m, w, full) {
-    const at = `'${d.id}','${m.id}'`, edit = Sched.edit === m.id, ready = d.solo || (m.a && m.b), k = scoreKind(d);
-    const when = m.s === 'live' ? '<em class="sc-live">On now</em>' : m.s === 'done' ? '<em class="sc-done">Finished</em>' : `${sayDay((w || m).day)}, ${sayWhen(w).replace('About', 'about')}`;
-    const head = `<div class="sc-head"><div><b>${full ? escapeHtml(drawName(d)) : d.solo ? 'Results' : 'Match ' + m.n}</b>${full && !d.solo ? `<span>${escapeHtml(roundName(d, m))} · match ${m.n}</span>` : ''}</div>
-        <button type="button" class="sc-time" aria-label="Change this ${d.solo ? 'event' : 'match'}" aria-expanded="${edit}" onclick="schedEdit('${m.id}')">${when}${d.solo ? '' : '<i data-lucide="pencil"></i>'}</button></div>`;
-    const body = d.solo ? schedListHtml(d, m, at) : !ready ? `<p class="sc-wait">${escapeHtml(sideName(d, m, 'a'))} <em>v</em> ${escapeHtml(sideName(d, m, 'b'))}</p>`
-        : schedGrid(d, m, k.fields, true) + `<div class="sc-tie">${schedTie(d, m)}</div>`;
-    return `<article class="sc-match ${m.s || 'wait'}${d.solo ? ' solo' : ''}">${head}${edit && !d.solo ? `<div class="sc-when sc-edit">
-            ${m.s ? '' : schedField('Day', schedDays(m.day, `schedSet(${at},'day',this.value)`)) + schedField('Fixed time, if it has one', `<input class="input" type="time" value="${m.t || ''}" onchange="schedSet(${at},'t',this.value)">`)}
-            ${schedField('Venue', `<input class="input" maxlength="50" value="${escapeHtml(m.v || '')}" onchange="schedSet(${at},'v',this.value)">`)}
-            ${m.s === 'done' ? '' : ['a', 'b'].filter(s => !m['f' + s]).map(s => schedField(`Team ${s === 'a' ? 1 : 2}`, `<input class="input" maxlength="60" value="${escapeHtml(m[s])}" onchange="schedSet(${at},'${s}',this.value)">`)).join('')}
-            ${m.l ? schedField('Name of the match', `<input class="input" maxlength="30" value="${escapeHtml(m.l)}" onchange="schedSet(${at},'l',this.value)">`) + `<button type="button" class="sc-link danger" onclick="schedRemove(${at})">Remove this match</button>` : ''}
-            ${m.s === 'live' ? `<button type="button" class="sc-link" onclick="schedLive(${at})">It has not started</button>` : ''}<button type="button" class="sc-link" onclick="schedEdit('')">Close</button></div>` : ''}${body}<div class="sc-foot">${schedFoot(d, m)}</div></article>`;
-}
-/* Deadlift and Hyrox: a row for everyone, the ranking makes itself */
-function schedListHtml(d, m, at) {
-    const k = scoreKind(d), place = Object.fromEntries(ranking(d, m).filter(k.has).map((e, i) => [e.id, i + 1]));
-    return `<div class="sc-ent" style="--n:${k.list.length}"><div class="sc-erow head"><span></span><small>${k.who === 'team' ? 'Team' : 'Lifter'}</small>${k.list.map(x => `<small>${x[1]}</small>`).join('')}<span></span></div>
-        ${(m.e || []).map(e => `<div class="sc-erow"><b>${place[e.id] || ''}</b><input class="input" maxlength="60" aria-label="Name" placeholder="Name" value="${escapeHtml(e.n || '')}" onchange="schedEntry(${at},'${e.id}','n',this.value)">${k.list.map(([key, label]) => `<input class="input" inputmode="${key === 'm' ? 'text' : 'decimal'}" maxlength="8" placeholder="${key === 'm' ? 'Time, like 12:40' : label}" aria-label="${label}: ${escapeHtml(e.n || '')}" value="${escapeHtml(e[key] || '')}" onchange="schedEntry(${at},'${e.id}','${key}',this.value)">`).join('')}<button type="button" class="icon-btn" aria-label="Remove ${escapeHtml(e.n || 'this row')}" onclick="schedDropEntry(${at},'${e.id}')"><i data-lucide="x"></i></button></div>`).join('')}</div>
-        <button type="button" class="sc-link" onclick="schedAddEntry(${at})">Add a ${k.who}</button>`;
-}
-function schedEdit(id) { Sched.edit = Sched.edit === id ? '' : id; Sched.force = true; renderAdminSchedule(); }
 
 /* ---------- Changes ---------- */
-const schedOn = (did, mid, fn, done) => schedSave(draws => {
+const schedOn = (did, mid, fn, done, key) => schedSave(draws => {
     const d = draws.find(x => x.id === did), m = d && (mid ? findMatch(d, mid) : d);
-    return m ? fn(m, d, draws) || '' : 'Someone else has removed this.';
-}, done);
-const schedBlur = () => { if (document.activeElement) document.activeElement.blur(); Sched.hold = 0; };
-const schedGo = m => { if (!m.s) { m.s = 'live'; m.st = m.st || Date.now(); } };   // the first score means it has started
-function schedWin(did, mid, side) { schedBlur(); const now = Date.now(); schedOn(did, mid, (m, d) => setWinner(d, mid, side, now)); }
+    return m ? fn(m, d) || '' : 'Someone else has removed this.';
+}, done, key);
+const schedGo = (m, now) => { if (!m.s) { m.s = 'live'; m.st = now; } };   // the first number means it has started
+function schedOpen(id, open, live) { Sched.open = open ? (live ? '-' + id : '-') : id; Sched.edit = ''; renderAdminSchedule(); }
+function schedEdit(id) { if (id) Sched.open = id; Sched.edit = id; renderAdminSchedule(); }
 function schedPut(m, s, key, v) { m.sc = m.sc || {}; m.sc[s] = m.sc[s] || {}; if (v === '') delete m.sc[s][key]; else m.sc[s][key] = v; }
-function schedScore(did, mid, s, key, v) {
-    Sched.hold = Date.now() + 300; v = v.trim().replace(',', '.');
-    if (v && !/^\d+(\.\d+)?$/.test(v)) { adminToast('Only numbers here.', 'err'); Sched.hold = 0; Sched.force = true; renderAdminSchedule(); return; }
-    schedOn(did, mid, m => { schedPut(m, s, key, v); if (v) schedGo(m); });
+function schedScore(did, mid, s, key, el) {
+    const v = el.value.replace(',', '.').replace(/[^\d.]/g, '');
+    if (v !== el.value) el.value = v;
+    const now = Date.now();
+    schedOn(did, mid, m => { schedPut(m, s, key, v); schedGo(m, now); }, '', [mid, s, key].join());
 }
-function schedStep(did, mid, s, key, by) { schedBlur(); schedOn(did, mid, m => { schedPut(m, s, key, String(Math.max(0, num(part(m, s, key)) + by))); schedGo(m); }); }
-function schedLive(did, mid) { schedBlur(); const now = Date.now(); schedOn(did, mid, m => { if (m.s === 'live') { m.s = ''; delete m.st; } else { m.s = 'live'; m.st = now; } }); }
-function schedFinish(did, mid) { schedBlur(); const now = Date.now(); schedOn(did, mid, m => { if (m.s === 'done') { m.s = 'live'; delete m.ft; } else { m.s = 'done'; m.ft = now; } }); }
-function schedEntry(did, mid, eid, key, v) { Sched.hold = Date.now() + 300; schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (!e) return 'Someone else has removed this row.'; e[key] = v.trim(); if (key !== 'n' && e[key]) schedGo(m); }); }
-function schedAddEntry(did, mid) { const id = newId('e'); schedOn(did, mid, m => { (m.e = m.e || []).push({ id, n: '' }); }); }
+function schedStep(did, mid, s, key, by) {
+    const d = Sched.draws.find(x => x.id === did), m = d && findMatch(d, mid);
+    if (!m) return;
+    const v = String(Math.max(0, num(part(m, s, key)) + by)), now = Date.now();
+    schedOn(did, mid, x => { schedPut(x, s, key, v); schedGo(x, now); }, '', [mid, s, key].join());
+}
+function schedWin(did, mid, side) { const now = Date.now(); Sched.open = side ? null : mid; schedOn(did, mid, (m, d) => setWinner(d, mid, side, now)); }
+function schedLive(did, mid, on) { const now = Date.now(); Sched.open = on ? null : mid; schedOn(did, mid, m => { if (on) schedGo(m, now); else if (m.s === 'live') { m.s = ''; delete m.st; } }); }
+function schedFinish(did, mid, on) { const now = Date.now(); schedOn(did, mid, (m, d) => { if (on && !(m.e || []).some(scoreKind(d).has)) return 'Enter at least one result first.'; if (on) { m.s = 'done'; m.ft = m.ft || now; } else { m.s = 'live'; delete m.ft; } }); }
+function schedEntry(did, mid, eid, key, el) { const v = el.value, now = Date.now(); schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (!e) return 'Someone else has removed this one.'; e[key] = v.trim(); if (key !== 'n' && e[key]) schedGo(m, now); }, '', [eid, key].join()); }
+function schedAddEntry(did, mid) { const id = newId('e'); schedOn(did, mid, m => { m.e = m.e || []; if (!m.e.some(e => e.id === id)) m.e.push({ id, n: '' }); }); }
 async function schedDropEntry(did, mid, eid) {
     const d = Sched.draws.find(x => x.id === did), e = d && (findMatch(d, mid).e || []).find(x => x.id === eid);
-    if (e && e.n && !await adminAsk(`Remove ${e.n}?`, 'The result of this row goes too.', { yes: 'Remove' })) return;
+    if (e && e.n && !await adminAsk(`Remove ${e.n}?`, 'The result goes too.', { yes: 'Remove' })) return;
     schedOn(did, mid, m => { m.e = (m.e || []).filter(x => x.id !== eid); });
 }
 function schedSet(did, mid, key, v) {
-    Sched.hold = Date.now() + 300; v = v.trim();
-    if (!v && !/^[vt]$/.test(key)) { adminToast('This cannot be empty.', 'err'); Sched.force = true; renderAdminSchedule(); return; }
+    v = typeof v === 'string' ? v.trim() : v;
+    if (!v && !(mid && /^[vt]$/.test(key))) { adminToast('This cannot be empty.', 'err'); renderAdminSchedule(); return; }
     schedOn(did, mid, m => { if (v) m[key] = v; else delete m[key]; });
 }
-function schedDrawSet(did, key, v) {
-    if (key === 't' && !v) return;
-    Sched.hold = Date.now() + 300;
-    schedOn(did, '', d => { if (key === 'v') d.matches.forEach(m => { if (!m.s) m.v = v.trim(); }); else d[key] = v; });
-}
+function schedVenue(did, v) { schedOn(did, '', d => { d.matches.forEach(m => { if (!m.s) m.v = v.trim(); }); }); }
+/* Moving a round to another day takes the later rounds along */
+function schedRound(did, r, day) { schedOn(did, '', d => { d.matches.forEach(m => { if (!m.s && !m.l && (m.r === r || (m.r > r && m.day < day))) m.day = day; }); }); }
 async function schedAddMatch(did) {
-    const name = await adminAsk('Add a match', 'Give it a name. Then type the two teams.', { ask: 'Third place', yes: 'Add' });
+    const name = await adminAsk('Add a match', 'What is it called? You can then set its teams.', { ask: 'Third place', yes: 'Add' });
     if (!name) return;
     const id = newId('m');
-    Sched.edit = id;
-    schedOn(did, '', d => { const last = d.matches[d.matches.length - 1] || {}; d.matches.push({ id, n: Math.max(0, ...d.matches.map(m => m.n)) + 1, r: lastRound(d), l: name, a: 'Team 1', b: 'Team 2', day: last.day || FEST_DAYS[0], v: last.v || '', s: '', w: '' }); });
+    Sched.open = Sched.edit = id;
+    schedOn(did, '', d => { if (findMatch(d, id)) return; const last = d.matches[d.matches.length - 1] || {}; d.matches.push({ id, n: Math.max(0, ...d.matches.map(m => m.n)) + 1, r: lastRound(d), l: name, a: 'Team 1', b: 'Team 2', day: last.day || FEST_DAYS[0], v: last.v || '', s: '', w: '' }); });
 }
 function schedRemove(did, mid) { schedOn(did, '', d => { d.matches = d.matches.filter(m => m.id !== mid); }, 'Match removed'); }
 async function schedDelete(did) {
     const d = Sched.draws.find(x => x.id === did);
-    if (!d || !await adminAsk(`Delete ${drawName(d)} (${DRAW_MODES[d.mode]})?`, 'Its matches and results disappear from the participants’ app. This cannot be undone.', { yes: 'Delete' })) return;
+    if (!d || !await adminAsk(`Delete ${drawName(d)}?`, 'Its matches and results disappear for everyone. This cannot be undone.', { yes: 'Delete' })) return;
     schedSave(draws => { const i = draws.findIndex(x => x.id === did); if (i >= 0) draws.splice(i, 1); }, 'Deleted');
 }

@@ -19,16 +19,16 @@ const DRAW_MODES = { intra: 'Intra', inter: 'Inter', faculty: 'Faculty', all: 'I
    kind 'n' a number, '+' a small number with + and − buttons, 't' a time or a decimal.
    tie: asked only when the main numbers are level. */
 const SCORES = {
-    goals: { fields: [['g', 'Goals', '+']], tie: ['p', 'Penalties scored', '+'], unit: 'goals' },
+    goals: { fields: [['g', 'Goals', '+']], tie: ['p', 'Penalties', '+'], unit: 'goals' },
     cricket: { fields: [['r', 'Runs', 'n'], ['w', 'Wickets', 'n'], ['o', 'Overs', 't']], tie: ['s', 'Super over runs', 'n'], unit: 'runs' },
-    raids: { fields: [['p', 'Points', 'n']], tie: ['x', 'Points in the 5 extra raids', 'n'], unit: 'points' },
+    raids: { fields: [['p', 'Points', 'n']], tie: ['x', 'Extra raid points', 'n'], unit: 'points' },
     points: { fields: [['p', 'Points', 'n']], unit: 'points' },
     sets: { fields: [['1', 'Set 1', 'n'], ['2', 'Set 2', 'n'], ['3', 'Set 3', 'n']], sets: true, unit: 'sets' },
     rounds: { fields: [['n', 'Rounds won', '+']], unit: 'rounds' },
     boards: { fields: [['n', 'Games won', 't']], unit: 'games' },
     win: { fields: [] },
-    lift: { list: [['k', 'Lift, kg', 't'], ['g', 'GL points', 't']], by: (x, y) => num(y.g) - num(x.g) || num(y.k) - num(x.k), who: 'lifter', has: e => e.g || e.k },
-    race: { list: [['m', 'Time, min:sec', 't']], by: (x, y) => raceTime(x.m) - raceTime(y.m), who: 'team', has: e => e.m }
+    lift: { list: [['k', 'Weight (kg)', 't'], ['g', 'GL points', 't']], by: (x, y) => num(y.g) - num(x.g) || num(y.k) - num(x.k), who: 'lifter', has: e => e.g || e.k },
+    race: { list: [['m', 'Time (min:sec)', 't']], by: (x, y) => raceTime(x.m) - raceTime(y.m), who: 'team', has: e => e.m }
 };
 const DRAW_SPORTS = {   // art, usual minutes (only for the first guess of a time), matches at once, categories, how it is scored
     'tourn-box-cricket': ['box-cricket-boys', 30, 1, , 'cricket'], 'tourn-girls-cricket': ['box-cricket-girls', 25, 1, , 'cricket'], 'tourn-overarm-cricket': ['overarm-cricket', 40, 1, , 'cricket'],
@@ -54,10 +54,7 @@ const sayTime = t => t ? sayMin(toMin(t)) : '';
 const sayDay = d => d ? `${+d.slice(8)} Jan` : 'Day soon';
 const indiaNow = ms => { const s = new Date(ms).toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }); return { day: s.slice(0, 10), min: toMin(s.slice(11, 16)) }; };
 
-/* Three COMPS teams become COMPS A, COMPS B and COMPS C. One stays COMPS. */
-function teamNames(counts) {
-    return Object.entries(counts).flatMap(([d, n]) => n > 1 ? [...Array(n)].map((_, i) => `${d} ${'ABCDEFGH'[i]}`) : n ? [d] : []);
-}
+/* Department teams are called COMPS A, COMPS B and so on */
 const teamBase = s => String(s || '').replace(/ [A-H]$/, '');
 
 /* A knockout draw. Byes are spread out, and two teams of one department do not meet in round 1 if it can be avoided */
@@ -88,7 +85,7 @@ function makeKnockout(names, opt) {
    Only the first match of a day has a set time. The rest follow it: when a match ends late or early, everything behind it
    moves too. The pace comes from the matches of this draw that are already over. */
 function paceOf(d) {
-    const took = d.matches.filter(m => m.st && m.ft && m.ft > m.st).map(m => (m.ft - m.st) / 6e4).filter(x => x >= 1 && x <= 180);
+    const took = d.matches.filter(m => m.st && m.ft && m.ft > m.st).map(m => (m.ft - m.st) / 6e4).filter(x => x >= ((DRAW_SPORTS[d.sport] || [0, 20])[1] || 20) / 4 && x <= 180);
     return took.length > 1 ? took.reduce((a, b) => a + b, 0) / took.length : (DRAW_SPORTS[d.sport] || [0, 20])[1] || 20;
 }
 /* A match that was not played on its day goes to the front of the next one. From 8 pm on, today is over. */
@@ -163,17 +160,18 @@ function shortScore(d, m, s) {
 const ranking = (d, m) => { const k = scoreKind(d); return (m.e || []).slice().sort((x, y) => !!k.has(y) - !!k.has(x) || (k.has(x) ? k.by(x, y) : 0)); };
 const entryText = (d, e) => scoreKind(d) === SCORES.lift ? [e.g ? `${e.g} GL` : '', e.k ? `${e.k} kg` : ''] : [e.m || '', ''];
 
-/* Marks the winner and moves it into the next match. Returns a message when that is not possible. */
+/* Marks the winner and moves it into the next match; side '' takes the result back.
+   Doing it twice changes nothing. Returns a message when it is not possible. */
 function setWinner(d, id, side, ms) {
     const m = findMatch(d, id);
     if (!m) return 'This match was removed.';
     if (!m.a || !m.b) return 'Both teams must be known first.';
-    const undo = m.s === 'done' && m.w === side;
+    if (side ? m.s === 'done' && m.w === side : m.s !== 'done') return '';
     const next = d.matches.find(x => x.fa === id || x.fb === id);
-    if (next && next.s && m.s === 'done') return `Match ${next.n} has already started. Undo that one first.`;
-    m.w = undo ? '' : side; m.s = undo ? '' : 'done';
-    if (undo) { delete m.ft; delete m.st; } else if (!m.ft) m.ft = ms || Date.now();
-    if (next) next[next.fa === id ? 'a' : 'b'] = undo ? '' : m[side];
+    if (next && next.s && m.s === 'done') return `Match ${next.n} has already started. Take that one back first.`;
+    m.w = side; m.s = side ? 'done' : 'live';
+    if (!side) delete m.ft; else if (!m.ft) m.ft = ms || Date.now();
+    if (next) next[next.fa === id ? 'a' : 'b'] = side ? m[side] : '';
     return '';
 }
 const allMatches = draws => draws.flatMap(d => d.matches.map(m => ({ d, m })));

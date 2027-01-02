@@ -46,7 +46,7 @@
         const bar = document.createElement('div');
         bar.className = 'app-bar';
         bar.innerHTML = '<button type="button" class="icon-btn" aria-label="Back to all sections"><i data-lucide="arrow-left"></i></button><b></b>';
-        bar.querySelector('button').onclick = () => history.state && history.state.section ? history.back() : goHome();
+        bar.querySelector('button').onclick = () => typeof Sched !== 'undefined' && Sched.sport && document.querySelector('.admin-tab.active[data-tab=schedule]') ? schedAll() : history.state && history.state.section ? history.back() : goHome();
         panel.prepend(bar);
         bar.append($('cloudStatus'));
 
@@ -65,6 +65,7 @@
         window.addEventListener('popstate', () => {
             const ask = document.querySelector('.admin-ask [data-no]');
             if (ask) { ask.click(); history.pushState({ section: 'open' }, '', location.href); return; }   // back closes a question first
+            if (html.classList.contains('in-section') && typeof schedBack === 'function' && document.querySelector('.admin-tab.active[data-tab=schedule]') && schedBack()) return;   // from one sport to the list of sports
             goHome();
         });
 
