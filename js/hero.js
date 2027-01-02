@@ -68,6 +68,7 @@
         const go = () => { const u = mode + '.html'; if (window.BrickFX && BrickFX.go) BrickFX.go(u); else location.href = u; };   // intra.html or inter.html
         if (reduce) { go(); return; }
         busy = true; st.classList.add('busy'); loadExtras();
+        if (window.BrickFX && BrickFX.ready) BrickFX.ready(mode + '.html');
         if (phone) { boy.scrollIntoView({ behavior: 'smooth', block: 'center' }); await wait(550); }   // bring the kick into view
         // 20 frames in a 5 x 4 sheet
         kick.style.backgroundImage = `url(${A}kick-${side}.webp)`;
