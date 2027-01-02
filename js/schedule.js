@@ -70,6 +70,12 @@ function deptOf(s) {
     return [s, tail && tail[1]].map(x => teamBase(String(x || '').trim()).toUpperCase()).find(x => DRAW_DEPTS.includes(x)) || '';
 }
 
+/* A player with a branch is kept as 'Aditya Raut, COMPS'. personOf gives [name, branch]; sideHtml shows the branch small, after the name */
+function personOf(s) { const p = String(s || '').match(/^(.+?),\s*([A-Z-]+)$/); return p && DRAW_DEPTS.includes(p[2]) ? [p[1], p[2]] : [String(s || ''), '']; }
+const sideHtml = (s, esc) => { const [n, d] = personOf(s); return esc(n) + (d ? ` <small class="br">${d}</small>` : ''); };
+/* Singles and arm wrestling: one player against another */
+const drawPlayers = (sport, cat) => /Singles/.test(cat || '') || sport === 'tourn-armwrestling';
+
 /* A knockout draw. Byes are spread out, and two teams of one department do not meet in round 1 if it can be avoided */
 function makeKnockout(names, opt) {
     let list = names.slice();

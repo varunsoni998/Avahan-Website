@@ -65,3 +65,5 @@ dialog { width: min(100%, 600px); max-width: none; max-height: 88dvh; margin: au
     .fresh :nth-child(1) { --n: 0; } .fresh :nth-child(2) { --n: 1; } .fresh :nth-child(3) { --n: 2; } .fresh :nth-child(4) { --n: 3; } .fresh :nth-child(5) { --n: 4; } .fresh :nth-child(6) { --n: 5; }
     @keyframes clickOn { from { opacity: 0; transform: translateY(-22px); } }
 }
+
+.nm { min-width: 0; } small.br { display: inline !important; font-size: .78em !important; font-weight: 700; opacity: .72; white-space: nowrap; color: inherit !important; }

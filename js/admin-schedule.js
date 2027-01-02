@@ -5,7 +5,7 @@
  * Everything is saved while it is typed, in the live record site/schedule (only the participants' app reads it), so
  * several people can work on the same sport and see each other's numbers appear.
  */
-const Sched = { live: [], draws: [], ready: false, side: 'intra', sport: '', cat: '', teams: {}, names: '', opt: null, draft: null, swap: '', open: null, edit: '', ops: new Map() };
+const Sched = { live: [], draws: [], ready: false, side: 'intra', sport: '', cat: '', teams: {}, names: '', players: [], opt: null, draft: null, swap: '', open: null, edit: '', ops: new Map() };
 try { Object.assign(Sched, JSON.parse(localStorage.getItem('avahan_sched') || '{}'), { sport: '' }); } catch (e) {}
 const SCHED_SIDES = { intra: 'Intra', inter: 'Inter', faculty: 'Faculty' };
 
@@ -88,7 +88,7 @@ const drawName = d => [schedTourn(d.sport).sport, d.cat].filter(Boolean).join(' 
 const inAdminApp = () => document.documentElement.classList.contains('admin-app');
 function schedPick(change) {
     const into = change.sport && !Sched.sport;
-    Object.assign(Sched, change, { draft: null, swap: '', edit: '', open: null, opt: null, teams: {}, names: '' });
+    Object.assign(Sched, change, { draft: null, swap: '', edit: '', open: null, opt: null, teams: {}, names: '', players: [] });
     if (Sched.sport && !schedSports().some(t => t.id === Sched.sport)) Sched.sport = '';
     if (Sched.sport) {
         const cats = drawCats(Sched.sport);
@@ -170,22 +170,49 @@ function schedSportHtml() {
 
 /* No draw yet: who plays, and when it starts */
 function schedFormHtml(t) {
-    const solo = drawSolo(Sched.sport), depts = !solo && Sched.side === 'intra';   // in Intra everyone plays for a department; only deadlift and Hyrox go by name
+    const solo = drawSolo(Sched.sport), byName = schedByName(), depts = !solo && !byName && Sched.side === 'intra';   // Intra: teams are tapped; single players are written with their branch
     const o = Sched.opt = Sched.opt || { day: FEST_DAYS[0], t: '09:00', at: DRAW_SPORTS[Sched.sport][2], v: t.venue || '' };
     const what = solo ? (Sched.sport === 'tourn-hyrox' ? 'Teams' : 'Lifters') : /oubles/.test(Sched.cat) ? 'Pairs' : /Singles|kg|Open/.test(Sched.cat) ? 'Players' : 'Teams';
     const n = schedTeams().length;
     return `<div class="panel">
-        ${depts ? `<div class="sc-top"><p class="sc-lead">Tap every team that is playing</p>${n ? '<button type="button" class="sc-clear" onclick="schedClearTeams()">Clear</button>' : ''}</div><div class="sc-teams">${AVAHAN_DEPARTMENTS.map(d => { const s = DEPT_SHORT[d] || d; return `<div><b><img src="/app/j/${s.toLowerCase()}-small.webp" alt="" width="34" height="36">${s}</b>${[...'ABCD'].slice(0, DEPT_TEAM_LIMIT[d] || DEPT_TEAM_LIMIT.default).map(l => `<button type="button" class="${Sched.teams[`${s} ${l}`] ? 'on' : ''}" aria-pressed="${!!Sched.teams[`${s} ${l}`]}" aria-label="${s} ${l}" onclick="schedTeam('${s} ${l}')">${l}</button>`).join('')}</div>`; }).join('')}</div>`
+        ${byName ? schedPlayersHtml(n) : depts ? `<div class="sc-top"><p class="sc-lead">Tap every team that is playing</p>${n ? '<button type="button" class="sc-clear" onclick="schedClearTeams()">Clear</button>' : ''}</div><div class="sc-teams">${AVAHAN_DEPARTMENTS.map(d => { const s = DEPT_SHORT[d] || d; return `<div><b><img src="/app/j/${s.toLowerCase()}-small.webp" alt="" width="34" height="36">${s}</b>${[...'ABCD'].slice(0, DEPT_TEAM_LIMIT[d] || DEPT_TEAM_LIMIT.default).map(l => `<button type="button" class="${Sched.teams[`${s} ${l}`] ? 'on' : ''}" aria-pressed="${!!Sched.teams[`${s} ${l}`]}" aria-label="${s} ${l}" onclick="schedTeam('${s} ${l}')">${l}</button>`).join('')}</div>`; }).join('')}</div>`
         : (n ? '<div class="sc-top"><span></span><button type="button" class="sc-clear" onclick="schedClearTeams()">Clear</button></div>' : '<div class="sc-top"></div>') + schedBox(`${what}: write one on each line`, `<textarea class="input" rows="6" oninput="Sched.names=this.value;renderAdminSchedule()">${escapeHtml(Sched.names)}</textarea>`)}
         <div class="sc-row">${schedBox('Day', schedDays(o.day, 'Sched.opt.day=this.value'))}${schedBox(solo ? 'Starts at' : 'First match at', `<input class="input" type="time" value="${o.t}" onchange="Sched.opt.t=this.value">`)}</div>
         <details class="sc-more"><summary>Venue${solo ? '' : ' and courts'}</summary><div class="sc-row">${schedBox('Venue', `<input class="input" maxlength="50" value="${escapeHtml(o.v)}" onchange="Sched.opt.v=this.value">`)}${solo ? '' : schedBox('Matches at the same time', `<input class="input" type="number" inputmode="numeric" min="1" max="30" value="${o.at}" onchange="Sched.opt.at=this.value">`)}</div></details>
         <button type="button" class="btn btn-primary btn-block" id="schedMake" onclick="${solo ? 'schedAddSolo()' : 'schedMakeDraft()'}">${solo ? 'Put it live' : n > 1 ? `Make the draw for ${n}` : 'Make the draw'}</button></div>`;
 }
 const schedNames = () => Sched.names.split('\n').map(s => s.trim().slice(0, 60)).filter(Boolean);
-const schedTeams = () => AVAHAN_DEPARTMENTS.flatMap(d => [...'ABCD'].map(l => `${DEPT_SHORT[d] || d} ${l}`)).filter(n => Sched.teams[n]).concat(schedNames());
+/* Intra events for one player at a time: a name and a branch for each. Typing in the last line adds the next one */
+const schedByName = () => Sched.side === 'intra' && schedMode() === 'intra' && (drawPlayers(Sched.sport, Sched.cat) || Sched.sport === 'tourn-deadlift');
+const schedRow = (n, d) => ({ id: newId('p'), n: n || '', d: d || '' });
+const schedBranch = (on, call) => `<select class="input" aria-label="Branch" onchange="${call}"><option value="">Choose</option>${DRAW_DEPTS.map(x => `<option ${x === on ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+function schedPlayersHtml(n) {
+    while (Sched.players.length < 4 || Sched.players[Sched.players.length - 1].n) Sched.players.push(schedRow());
+    return `<div class="sc-top"><p class="sc-lead">Write every ${Sched.sport === 'tourn-deadlift' ? 'lifter' : 'player'} and choose the branch</p>${n ? '<button type="button" class="sc-clear" onclick="schedClearTeams()">Clear</button>' : ''}</div>
+        <div class="sc-players"><p><span></span><span>Name</span><span>Branch</span></p>${Sched.players.map((p, i) => `<div data-key="${p.id}"><i>${i + 1}</i><input class="input" maxlength="40" autocomplete="off" aria-label="Name of player ${i + 1}" value="${escapeHtml(p.n)}" oninput="schedPlayer('${p.id}','n',this.value)" onkeydown="schedNext(event,this)" onpaste="schedPaste(event,'${p.id}')">${schedBranch(p.d, `schedPlayer('${p.id}','d',this.value)`)}</div>`).join('')}</div>
+        <p class="sc-hint">You can also paste a whole list, one player on each line, such as: Aditya Raut, COMPS</p>`;
+}
+function schedPlayer(id, key, v) { const p = Sched.players.find(x => x.id === id); if (!p) return; p[key] = v; renderAdminSchedule(); }
+function schedNext(e, el) { if (e.key !== 'Enter') return; e.preventDefault(); const all = [...document.querySelectorAll('.sc-players input')], next = all[all.indexOf(el) + 1]; if (next) next.focus(); }
+function schedPaste(e, id) {
+    const lines = (e.clipboardData.getData('text') || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (lines.length < 2 && !/[,\t(]/.test(lines[0] || '')) return;
+    e.preventDefault();
+    const rows = lines.map(l => { const p = l.replace(/^\d+[.)]\s*/, '').split(/[,\t(]/), last = p.length > 1 ? p.pop().replace(/[)\s]+$/, '').trim().toUpperCase() : '', d = deptOf(last) || DEPT_SHORT[last] || ''; return schedRow((d || !last ? p.join(' ') : l).replace(/[,\t()]+/g, ' ').trim().slice(0, 40), DRAW_DEPTS.includes(d) ? d : ''); });
+    Sched.players.splice(Sched.players.findIndex(x => x.id === id), 1, ...rows);
+    Sched.players = Sched.players.filter(p => p.n);
+    document.activeElement.blur(); renderAdminSchedule();
+}
+const schedWritten = () => Sched.players.map(p => [p.n.replace(/[,()]+/g, ' ').replace(/\s+/g, ' ').trim(), p.d]).filter(([n]) => n);
+const schedTeams = () => schedByName() ? schedWritten().map(([n, d]) => d ? `${n}, ${d}` : n) : AVAHAN_DEPARTMENTS.flatMap(d => [...'ABCD'].map(l => `${DEPT_SHORT[d] || d} ${l}`)).filter(n => Sched.teams[n]).concat(schedNames());
 function schedTeam(n) { Sched.teams[n] = !Sched.teams[n]; renderAdminSchedule(); }
-function schedClearTeams() { Sched.teams = {}; Sched.names = ''; if (document.activeElement) document.activeElement.blur(); renderAdminSchedule(); }
+function schedClearTeams() { Sched.teams = {}; Sched.names = ''; Sched.players = []; if (document.activeElement) document.activeElement.blur(); renderAdminSchedule(); }
 function schedReady(names, least) {
+    if (schedByName() && Sched.sport !== 'tourn-deadlift') {
+        const rows = schedWritten(), none = rows.find(([, d]) => !d), full = DRAW_DEPTS.find(d => rows.filter(r => r[1] === d).length > (d === 'ASH' ? 4 : 3));
+        const stop = rows.length < 2 ? 'Write at least two players.' : none ? `Choose the branch of ${none[0]}.` : full ? `${full} has ${rows.filter(r => r[1] === full).length} players. Each branch can enter 3, and ASH 4.` : '';
+        if (stop) { adminToast(stop, 'err'); return false; }
+    }
     const twice = names.find((n, i) => names.findIndex(x => x.toLowerCase() === n.toLowerCase()) !== i);
     const no = names.length < least ? 'Choose at least two.' : twice ? `“${twice}” is in the list twice.` : !Sched.opt.t ? 'Choose the time it starts.' : '';
     if (no) adminToast(no, 'err');
@@ -209,10 +236,10 @@ function schedSwap(mid, s) {
 }
 const schedRounds = d => [...d.matches.reduce((map, m) => { const k = roundName(d, m); map.set(k, (map.get(k) || []).concat(m)); return map; }, new Map())];
 function schedDraftHtml() {
-    const d = Sched.draft, side = (m, s) => m[s] ? `<button type="button" class="${Sched.swap === `${m.id}|${s}` ? 'on' : ''}" onclick="schedSwap('${m.id}','${s}')">${escapeHtml(m[s])}</button>` : `<span>${escapeHtml(sideName(d, m, s))}</span>`;
+    const d = Sched.draft, side = (m, s) => m[s] ? `<button type="button" class="${Sched.swap === `${m.id}|${s}` ? 'on' : ''}" onclick="schedSwap('${m.id}','${s}')"><span class="nm">${sideHtml(m[s], escapeHtml)}</span></button>` : `<span>${escapeHtml(sideName(d, m, s))}</span>`;
     return `<div class="panel"><p class="sc-lead">Is this right? Only you can see it</p>
         <div class="sc-row"><button type="button" class="btn btn-primary" onclick="schedPublish()">Put it live</button><button type="button" class="btn btn-secondary" onclick="schedMakeDraft()">Mix again</button></div>
-        <p class="sc-hint">To swap two teams, tap one and then the other. <button type="button" class="sc-link" onclick="Sched.draft=null;renderAdminSchedule()">Go back</button></p>
+        <p class="sc-hint">To swap two ${drawPlayers(d.sport, d.cat) ? 'players' : 'teams'}, tap one and then the other. <button type="button" class="sc-link" onclick="Sched.draft=null;renderAdminSchedule()">Go back</button></p>
         <div class="sc-draft">${schedRounds(d).map(([name, list]) => `<p>${name}</p>${list.map(m => `<div data-key="${m.id}"><i>${m.n}</i>${side(m, 'a')}<em>v</em>${side(m, 'b')}</div>`).join('')}`).join('')}</div></div>`;
 }
 const schedSame = (draws, d) => draws.some(x => x.sport === d.sport && x.mode === d.mode && x.cat === d.cat && x.id !== d.id);
@@ -223,7 +250,7 @@ function schedPublish() {
     schedSave(draws => schedPush(draws, d, 'Someone else has just made this draw.'), 'The draw is live');
 }
 function schedAddSolo() {
-    const o = Sched.opt, names = schedNames();
+    const o = Sched.opt, names = schedByName() ? schedTeams() : schedNames();
     if (!schedReady(names, 0)) return;
     const d = { id: newId('d'), sport: Sched.sport, mode: schedMode(), cat: Sched.cat, solo: true, t: o.t, at: 1, matches: [{ id: newId('m'), n: 1, r: 0, day: o.day, v: o.v, s: '', e: names.map(n => { const dep = deptOf(n); return Object.assign({ id: newId('e'), n: dep ? n.replace(/\s*[,(][^,(]*$/, '').trim() || n : n }, dep ? { d: dep } : {}); }) }] };
     schedSave(draws => schedPush(draws, d, 'Someone else has just added this.'), 'It is live');
@@ -243,11 +270,11 @@ function schedDrawHtml(d) {
             <div class="sc-links">${d.solo ? '' : `<button type="button" class="sc-link" onclick="schedAddMatch('${d.id}')">Add a match, such as third place</button>`}${d.matches.some(m => m.s || m.sc || (m.e || []).some(scoreKind(d).has || (() => false))) ? `<button type="button" class="sc-link danger" onclick="schedClearAll('${d.id}')">Clear all results</button>` : ''}<button type="button" class="sc-link danger" onclick="schedDelete('${d.id}')">Delete this draw</button></div></details>`;
 }
 function schedMatch(d, m, w, open) {
-    const at = `'${d.id}','${m.id}'`, known = m.a && m.b, over = m.s === 'done', nm = s => `<span class="${over && m.w === s ? 'won' : m[s] ? '' : 'wait'}">${escapeHtml(sideName(d, m, s))}${m.s && shortScore(d, m, s) !== '' ? `<b>${escapeHtml(shortScore(d, m, s))}</b>` : ''}</span>`;
+    const at = `'${d.id}','${m.id}'`, known = m.a && m.b, over = m.s === 'done', nm = s => `<span class="${over && m.w === s ? 'won' : m[s] ? '' : 'wait'}"><span class="nm">${sideHtml(sideName(d, m, s), escapeHtml)}</span>${m.s && shortScore(d, m, s) !== '' ? `<b>${escapeHtml(shortScore(d, m, s))}</b>` : ''}</span>`;
     const state = m.s === 'live' ? '<em class="sc-live">On now</em>' : over ? '<em>Over</em>' : `<em>${w.day === indiaNow(Date.now()).day ? sayWhen(w).replace('About ', 'about<br>') : sayDay(w.day) + '<br>' + sayWhen(w).replace('About', 'about')}</em>`;
     let inside = '';
     if (open) {
-        if (Sched.edit === m.id) inside = `<div class="sc-row">${['a', 'b'].filter(s => !m['f' + s] && !over).map(s => schedBox(`Team ${s === 'a' ? 1 : 2}`, `<input class="input" maxlength="60" value="${escapeHtml(m[s])}" onchange="schedSet(${at},'${s}',this.value)">`)).join('')}
+        if (Sched.edit === m.id) inside = `<div class="sc-row">${['a', 'b'].filter(s => !m['f' + s] && !over).map(s => d.mode === 'intra' && drawPlayers(d.sport, d.cat) ? schedBox(`Player ${s === 'a' ? 1 : 2}`, `<input class="input" maxlength="40" value="${escapeHtml(personOf(m[s])[0])}" onchange="schedPerson(${at},'${s}',0,this.value)">`) + schedBox('Branch', schedBranch(personOf(m[s])[1], `schedPerson(${at},'${s}',1,this.value)`)) : schedBox(`Team ${s === 'a' ? 1 : 2}`, `<input class="input" maxlength="60" value="${escapeHtml(m[s])}" onchange="schedSet(${at},'${s}',this.value)">`)).join('')}
                 ${m.s ? '' : schedBox('Day', schedDays(m.day, `schedSet(${at},'day',this.value)`)) + schedBox('Exact time (if it has one)', `<input class="input" type="time" value="${m.t || ''}" onchange="schedSet(${at},'t',this.value)">`)}
                 ${schedBox('Venue', `<input class="input" maxlength="50" value="${escapeHtml(m.v || '')}" onchange="schedSet(${at},'v',this.value)">`)}${m.l ? schedBox('Name of this match', `<input class="input" maxlength="30" value="${escapeHtml(m.l)}" onchange="schedSet(${at},'l',this.value)">`) : ''}</div>
                 <div class="sc-links"><button type="button" class="sc-link" onclick="schedEdit('')">Done</button>${m.l ? `<button type="button" class="sc-link danger" onclick="schedRemove(${at})">Remove this match</button>` : ''}</div>`;
@@ -255,7 +282,7 @@ function schedMatch(d, m, w, open) {
         else if (!known) inside = '<p class="sc-hint">The teams come from the matches before this one.</p>';
         else if (!m.s) inside = `<button type="button" class="btn btn-primary btn-block" onclick="schedLive(${at},true)">Start the match</button>`;
         else inside = schedScores(d, m, at);
-        if (!over && Sched.edit !== m.id) inside += `<div class="sc-links"><button type="button" class="sc-link" onclick="schedEdit('${m.id}')">Edit teams${m.s ? '' : ', time'} or venue</button>${m.s === 'live' ? `<button type="button" class="sc-link" onclick="schedLive(${at},false)">It has not started</button>${hasScore(d, m) ? `<button type="button" class="sc-link danger" onclick="schedClear(${at})">Clear the score</button>` : ''}` : ''}</div>`;
+        if (!over && Sched.edit !== m.id) inside += `<div class="sc-links"><button type="button" class="sc-link" onclick="schedEdit('${m.id}')">Edit ${drawPlayers(d.sport, d.cat) ? 'players' : 'teams'}${m.s ? '' : ', time'} or venue</button>${m.s === 'live' ? `<button type="button" class="sc-link" onclick="schedLive(${at},false)">It has not started</button>${hasScore(d, m) ? `<button type="button" class="sc-link danger" onclick="schedClear(${at})">Clear the score</button>` : ''}` : ''}</div>`;
     }
     return `<article data-key="${m.id}" class="sc-match ${m.s || 'wait'}${open ? ' open' : ''}"><button type="button" class="sc-line" aria-expanded="${open}" onclick="schedOpen('${m.id}',${open},${m.s === 'live'})"><i>${m.n}</i><div>${nm('a')}${nm('b')}</div>${state}</button>${inside ? `<div class="sc-in">${inside}</div>` : ''}</article>`;
 }
@@ -265,15 +292,15 @@ function schedScores(d, m, at) {
         const box = `<input class="input" inputmode="${kind === 't' ? 'decimal' : 'numeric'}" maxlength="5" aria-label="${name}, ${escapeHtml(m[s])}" value="${escapeHtml(part(m, s, key) || (kind === '+' ? '0' : ''))}" oninput="schedScore(${at},'${s}','${key}',this)">`;
         return kind === '+' ? `<div class="sc-box step"><span>${name}</span><div><button type="button" aria-label="One less: ${name}, ${escapeHtml(m[s])}" onclick="schedStep(${at},'${s}','${key}',-1)">−</button>${box}<button type="button" aria-label="One more: ${name}, ${escapeHtml(m[s])}" onclick="schedStep(${at},'${s}','${key}',1)">+</button></div></div>` : schedBox(name, box);
     };
-    return `${['a', 'b'].map(s => `<div class="sc-side" data-key="${s}"><b>${escapeHtml(m[s])}</b>${fields.length ? `<div class="sc-nums">${fields.map(f => input(s, f)).join('')}</div>` : ''}</div>`).join('')}
+    return `${['a', 'b'].map(s => `<div class="sc-side" data-key="${s}"><b>${sideHtml(m[s], escapeHtml)}</b>${fields.length ? `<div class="sc-nums">${fields.map(f => input(s, f)).join('')}</div>` : ''}</div>`).join('')}
         <p class="sc-lead">${level ? `It is level. Add the ${k.tie[1].toLowerCase()}, or choose the winner` : 'When it is over, tap the winner'}</p>
-        <div class="sc-row">${['a', 'b'].map(s => `<button type="button" class="sc-win${lead === s ? ' lead' : ''}" onclick="schedWin(${at},'${s}')">${escapeHtml(m[s])} won</button>`).join('')}</div>`;
+        <div class="sc-row">${['a', 'b'].map(s => `<button type="button" class="sc-win${lead === s ? ' lead' : ''}" onclick="schedWin(${at},'${s}')">${escapeHtml(personOf(m[s])[0])} won</button>`).join('')}</div>`;
 }
 /* Deadlift and Hyrox: a card for everyone, and the ranking makes itself */
 function schedPeople(d, m) {
     const k = scoreKind(d), at = `'${d.id}','${m.id}'`, place = Object.fromEntries(ranking(d, m).filter(k.has).map((e, i) => [e.id, i + 1]));
     return `<div data-key="${m.id}">${(m.e || []).map(e => `<div class="sc-person" data-key="${e.id}"><i class="${place[e.id] ? 'on' : ''}">${place[e.id] || '–'}</i>${schedBox('Name', `<input class="input" maxlength="60" value="${escapeHtml(e.n || '')}" oninput="schedEntry(${at},'${e.id}','n',this)">`, 'wide')}
-            ${d.mode === 'intra' || d.mode === 'all' ? schedBox('Department', `<select class="input" onchange="schedDept(${at},'${e.id}',this.value)"><option value="">${d.mode === 'all' ? 'Other college' : 'Choose'}</option>${DRAW_DEPTS.map(x => `<option ${x === entryDept(e) ? 'selected' : ''}>${x}</option>`).join('')}</select>`, 'dept') : ''}
+            ${d.mode === 'intra' || d.mode === 'all' ? schedBox('Branch', `<select class="input" onchange="schedDept(${at},'${e.id}',this.value)"><option value="">${d.mode === 'all' ? 'Other college' : 'Choose'}</option>${DRAW_DEPTS.map(x => `<option ${x === entryDept(e) ? 'selected' : ''}>${x}</option>`).join('')}</select>`, 'dept') : ''}
             <div class="sc-nums">${k.list.map(([key, name]) => schedBox(name, `<input class="input" inputmode="${key === 'm' ? 'text' : 'decimal'}" maxlength="8" value="${escapeHtml(e[key] || '')}" oninput="schedEntry(${at},'${e.id}','${key}',this)">`)).join('')}</div>
             ${k === SCORES.lift ? `<div class="sc-gl"><div role="group" aria-label="Boy or girl">${[['', 'Boy'], ['f', 'Girl']].map(([v, n]) => `<button type="button" class="${(e.x || '') === v ? 'on' : ''}" aria-pressed="${(e.x || '') === v}" onclick="schedSex(${at},'${e.id}','${v}')">${n}</button>`).join('')}</div><span>GL points<b>${glPoints(e) ? glPoints(e).toFixed(2) : '–'}</b></span></div>` : ''}
             <button type="button" class="icon-btn" aria-label="Remove ${escapeHtml(e.n || 'this one')}" onclick="schedDropEntry(${at},'${e.id}')"><i data-lucide="x"></i></button></div>`).join('')}
@@ -281,6 +308,7 @@ function schedPeople(d, m) {
 }
 
 /* ---------- Changes ---------- */
+function schedPerson(did, mid, s, i, v) { v = v.replace(/[,()]+/g, ' ').trim(); if (!i && !v) { adminToast('This cannot be empty.', 'err'); renderAdminSchedule(); return; } schedOn(did, mid, m => { const p = personOf(m[s]); p[i] = v; m[s] = p.filter(Boolean).join(', '); }); }
 const schedOn = (did, mid, fn, done, key) => schedSave(draws => {
     const d = draws.find(x => x.id === did), m = d && (mid ? findMatch(d, mid) : d);
     return m ? fn(m, d) || '' : 'Someone else has removed this.';
@@ -303,7 +331,7 @@ function schedStep(did, mid, s, key, by) {
 }
 function schedWin(did, mid, side) { const now = Date.now(); Sched.open = side ? null : mid; schedOn(did, mid, (m, d) => setWinner(d, mid, side, now)); }
 function schedLive(did, mid, on) { const now = Date.now(); Sched.open = on ? null : mid; schedOn(did, mid, m => { if (on) schedGo(m, now); else if (m.s === 'live') { m.s = ''; delete m.st; } }); }
-function schedFinish(did, mid, on) { const now = Date.now(); schedOn(did, mid, (m, d) => { if (on && !(m.e || []).some(scoreKind(d).has)) return 'Enter at least one result first.'; const who = on && d.mode === 'intra' && ranking(d, m).filter(scoreKind(d).has).slice(0, 3).find(e => !entryDept(e)); if (who) return `Choose the department of ${who.n || 'every winner'} first, for the medals.`; if (on) { m.s = 'done'; m.ft = m.ft || now; } else { m.s = 'live'; delete m.ft; } }); }
+function schedFinish(did, mid, on) { const now = Date.now(); schedOn(did, mid, (m, d) => { if (on && !(m.e || []).some(scoreKind(d).has)) return 'Enter at least one result first.'; const who = on && d.mode === 'intra' && ranking(d, m).filter(scoreKind(d).has).slice(0, 3).find(e => !entryDept(e)); if (who) return `Choose the branch of ${who.n || 'every winner'} first, for the medals.`; if (on) { m.s = 'done'; m.ft = m.ft || now; } else { m.s = 'live'; delete m.ft; } }); }
 function schedEntry(did, mid, eid, key, el) { const v = el.value, now = Date.now(); schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (!e) return 'Someone else has removed this one.'; e[key] = v.trim(); if (/^[km]$/.test(key) && e[key]) schedGo(m, now); }, '', [eid, key].join()); }
 function schedSex(did, mid, eid, v) { schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (e) { if (v) e.x = v; else delete e.x; } }); }
 function schedDept(did, mid, eid, v) { schedOn(did, mid, m => { const e = (m.e || []).find(x => x.id === eid); if (e) { if (v) e.d = v; else delete e.d; } }); }

@@ -50,6 +50,7 @@
     const mineIn = ({ d, m }) => isMine(m.a) || isMine(m.b) || (d.solo && (m.e || []).some(e => isMine(e.n) || mine.includes(entryDept(e))));
     /* Departments wear their jersey from the website. Every other team or player gets a toy brick in a colour of its own,
        with the first letters of the name; two that meet never have the same colour (not: the name of the other one) */
+    const nm = s => sideHtml(s, esc);   // a player's branch comes small, after the name
     const isDept = n => !!deptOf(n);
     const colour = n => [...n.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % BRICKS.length;
     function badge(name, big, not) {
@@ -61,11 +62,11 @@
     const sides = () => `<div class="sides" role="group" aria-label="Which matches">${[['', 'All'], ['intra', 'Intra'], ['inter', 'Inter'], ['faculty', 'Faculty']].map(([k, n]) => `<button type="button" data-side="${k}" class="${k === side ? 'on' : ''}" aria-pressed="${k === side}">${n}</button>`).join('')}</div>`;
     const when = w => !w ? '' : w.set ? sayMin(w.min) : `<small>about</small>${sayMin(Math.ceil(w.min / 5) * 5)}`;
     const empty = (t, p) => `<div class="empty"><div>${badge('EXTC', 1)}${badge('COMPS', 1)}${badge('IT', 1)}</div><b>${t}</b><p>${p || 'They show up here by themselves.'}</p></div>`;
-    const ranks = (d, m, most) => { const k = scoreKind(d); return ranking(d, m).filter(e => e.n && (most > 50 || k.has(e))).slice(0, most).map((e, i) => { const [big, small] = entryText(d, e), on = k.has(e); return `<li class="${on ? '' : 'wait'}${isMine(e.n) || mine.includes(entryDept(e)) ? ' mine' : ''}"><i>${on ? i + 1 : ''}</i><span>${entryDept(e) ? badge(entryDept(e)) : ''}${esc(e.n)}</span>${on ? `<b>${esc(big || small)}</b>${big && small ? `<small>${esc(small)}</small>` : ''}` : ''}</li>`; }).join(''); };
+    const ranks = (d, m, most) => { const k = scoreKind(d); return ranking(d, m).filter(e => e.n && (most > 50 || k.has(e))).slice(0, most).map((e, i) => { const [big, small] = entryText(d, e), on = k.has(e); return `<li class="${on ? '' : 'wait'}${isMine(e.n) || mine.includes(entryDept(e)) ? ' mine' : ''}"><i>${on ? i + 1 : ''}</i><span>${entryDept(e) ? badge(entryDept(e)) : ''}<span class="nm">${esc(e.n)}${entryDept(e) ? ` <small class="br">${entryDept(e)}</small>` : ''}</span></span>${on ? `<b>${esc(big || small)}</b>${big && small ? `<small>${esc(small)}</small>` : ''}` : ''}</li>`; }).join(''); };
 
     /* The scoreboard of a match being played */
     function board({ d, m }) {
-        const team = s => { const [big, small] = scoreText(d, m, s); return `<div>${badge(m[s], 1, s === 'b' && m.a)}<span>${esc(m[s])}</span>${big !== '' ? `<b>${esc(big)}</b>` : ''}<small>${esc(small)}</small></div>`; };
+        const team = s => { const [big, small] = scoreText(d, m, s); return `<div>${badge(m[s], 1, s === 'b' && m.a)}<span>${nm(m[s])}</span>${big !== '' ? `<b>${esc(big)}</b>` : ''}<small>${esc(small)}</small></div>`; };
         return `<button type="button" class="board" data-draw="${d.id}"><span class="pic"><img src="/app/b/${drawArt(d.sport)}.webp" alt="" width="720" height="405"><em>On now</em></span>
             <span class="cap"><b>${esc(title(d))}</b>${d.solo ? '' : esc(roundName(d, m)) + ' · '}${DRAW_MODES[d.mode]}</span>
             ${d.solo ? `<ol class="rank">${ranks(d, m, 3) || '<li class="wait"><i></i><span>It has just started</span></li>'}</ol>` : `<div class="vs">${team('a')}${team('b')}</div>`}<span class="at">${esc(m.v || '')}</span></button>`;
@@ -73,7 +74,7 @@
     /* One line in a list */
     function line({ d, m, w }) {
         const over = m.s === 'done', top = d.solo && over ? ranking(d, m)[0] : null;
-        const team = s => `<span class="${over ? (m.w === s ? 'won' : 'lost') : ''}${m[s] ? '' : ' wait'}">${badge(m[s], 0, s === 'b' && m.a)}${esc(sideName(d, m, s))}${over && shortScore(d, m, s) !== '' ? `<b>${esc(shortScore(d, m, s))}</b>` : over && m.w === s ? '<b>Won</b>' : ''}</span>`;
+        const team = s => `<span class="${over ? (m.w === s ? 'won' : 'lost') : ''}${m[s] ? '' : ' wait'}">${badge(m[s], 0, s === 'b' && m.a)}<span class="nm">${nm(sideName(d, m, s))}</span>${over && shortScore(d, m, s) !== '' ? `<b>${esc(shortScore(d, m, s))}</b>` : over && m.w === s ? '<b>Won</b>' : ''}</span>`;
         const wait = !m.s && w && w.day === today() && !w.set ? (w.before ? `${w.before} ${w.before === 1 ? 'match' : 'matches'} before` : 'Next to play') : '';
         return `<button type="button" class="line${mineIn({ d, m }) ? ' mine' : ''}" data-draw="${d.id}"><time>${over ? 'Result' : when(w)}</time><span class="who"><small>${esc(title(d))}${d.solo ? '' : ' · ' + esc(roundName(d, m))}</small>${d.solo ? (top ? `<span class="won">${esc(top.n)}<b>${esc(entryText(d, top)[0])}</b></span>` : `<span>${esc((m.e || []).filter(e => e.n).length || '')} ${scoreKind(d).who === 'team' ? 'teams' : 'lifters'}</span>`) : team('a') + team('b')}${over ? '' : `<small>${esc(m.v || '')}${wait ? ` · ${wait}` : ''}</small>`}</span></button>`;
     }
@@ -122,7 +123,7 @@
         const T = timesOf(d, Date.now()), live = d.matches.filter(m => m.s === 'live'), win = champion(d), label = x => [DRAW_MODES[x.mode], x.cat].filter(Boolean).join(' · ');
         return `<div class="cover"><img src="/app/b/${drawArt(sport)}.webp" alt="" width="720" height="405"><button type="button" data-sport="">All sports</button><h1>${esc(sportName(sport))}</h1></div>
             ${draws.length > 1 ? `<div class="chips" role="group" aria-label="Which draw">${draws.map(x => `<button type="button" data-pickdraw="${x.id}" class="${x === d ? 'on' : ''}" aria-pressed="${x === d}">${esc(label(x))}</button>`).join('')}</div>` : `<p class="quiet">${esc(label(d))}</p>`}
-            ${win ? `<p class="champ">${badge(d.solo && entryDept(ranking(d, d.matches[0])[0]) || win, 1)}<span>Winner<b>${esc(win)}</b></span></p>` : ''}
+            ${win ? `<p class="champ">${badge(d.solo && entryDept(ranking(d, d.matches[0])[0]) || win, 1)}<span>Winner<b>${nm(win)}</b></span></p>` : ''}
             ${d.solo ? d.matches.map(m => `<p class="quiet">${m.s === 'live' ? 'On now' : m.s === 'done' ? 'Finished' : `${sayDay(T[m.id].day)}, ${sayWhen(T[m.id])}`} · ${esc(m.v || '')}</p><ol class="rank long">${ranks(d, m, 999) || '<li class="wait"><i></i><span>The names come soon</span></li>'}</ol>`).join('')
                 : (live.length ? `<div class="boards${live.length > 1 ? ' many' : ''} bare">${live.map(m => board({ d, m })).join('')}</div>` : '') + bracket(d, T) + (d.matches.some(m => m.l) ? `<h2>More matches</h2><div class="lines">${d.matches.filter(m => m.l).map(m => line({ d, m, w: T[m.id] })).join('')}</div>` : '')}`;
     }
@@ -135,7 +136,7 @@
         // only a few matches in round 1: list them from the top instead of leaving them far apart
         const few = cols.length > 1 && cols[0].filter(Boolean).length * 2 <= cols[0].length;
         if (few) cols[0] = cols[0].filter(Boolean);
-        const team = (m, s) => `<p class="${m.s === 'done' ? (m.w === s ? 'won' : 'lost') : ''}${m[s] ? '' : ' wait'}${isMine(m[s]) ? ' me' : ''}">${m[s] ? badge(m[s], 0, s === 'b' && m.a) : ''}<span>${esc(sideName(d, m, s))}</span>${m.s && shortScore(d, m, s) !== '' ? `<b>${esc(shortScore(d, m, s))}</b>` : ''}</p>`;
+        const team = (m, s) => `<p class="${m.s === 'done' ? (m.w === s ? 'won' : 'lost') : ''}${m[s] ? '' : ' wait'}${isMine(m[s]) ? ' me' : ''}">${m[s] ? badge(m[s], 0, s === 'b' && m.a) : ''}<span><span class="nm">${nm(sideName(d, m, s))}</span></span>${m.s && shortScore(d, m, s) !== '' ? `<b>${esc(shortScore(d, m, s))}</b>` : ''}</p>`;
         return `<div class="bracket" tabindex="0" aria-label="The draw. Slide sideways for the later rounds">${cols.map((c, i) => `<section${few && !i ? ' class="few"' : ''}><h3>${roundName(d, c.find(Boolean))}</h3><div>${c.map(m => `<div class="slot${m ? '' : ' bye'}${i < cols.length - 1 && !(few && !i) ? ' out' : ''}">${m ? `<div class="bm ${m.s}${(m.fa || m.fb) && !(few && i === 1) ? ' fed' : ''}"><small>${m.s === 'live' ? '<em>On now</em>' : m.s === 'done' ? 'Result' : `${sayDay(T[m.id].day)}, ${sayWhen(T[m.id]).replace('About', 'about')}`}<i>${m.n}</i></small>${team(m, 'a')}${team(m, 'b')}</div>` : ''}</div>`).join('')}</div></section>`).join('')}</div>`;
     }
 
@@ -153,7 +154,7 @@
 
     /* ---------- Your team ---------- */
     function openFollow() {
-        const people = [...new Set((data ? allMatches(data.draws) : []).flatMap(({ m }) => [m.a, m.b, ...(m.e || []).map(e => e.n)]).filter(n => n && !isDept(n)))].sort();
+        const people = [...new Set((data ? allMatches(data.draws) : []).flatMap(({ m }) => [m.a, m.b, ...(m.e || []).map(e => e.n)]).filter(n => n && !DEPTS.includes(teamBase(n))))].sort();
         const pick = n => `<button type="button" class="${mine.includes(n) ? 'on' : ''}" data-pick="${esc(n)}" aria-pressed="${mine.includes(n)}">${badge(n)}${esc(n)}</button>`;
         const found = q => { const l = people.filter(n => n.toLowerCase().includes(q.toLowerCase())); return l.slice(0, 40).map(pick).join('') || '<p class="quiet">No one with that name in a draw yet.</p>'; };
         const s = $('sheet');
